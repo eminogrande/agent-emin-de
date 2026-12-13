@@ -311,6 +311,10 @@ class Agents:
             try:
                 if action=="remember":
                     memory(self.s,"personal","note",job["goal"])
+                    if re.match(r"diary \d{4}-\d{2}-\d{2} ",job["goal"]):
+                        return "saved in your diary"
+                    if re.match(r"plan \d{4}-\d{2}-\d{2} ",job["goal"]):
+                        return "saved for tomorrow"
                     return "I’ll remember that."
                 lines = memory(self.s,"personal","recall",re.escape(job["goal"])).splitlines()
                 notes = [re.sub(r"^#\d+ \S+ ", "", t) for t in lines if t.startswith("#")]
@@ -387,11 +391,20 @@ class Agents:
                 prompt += "\nFor photos you only get the caption. No vision or live data. Never claim you saved, scheduled or sent anything."
                 if job["project"] == "caption":
                     return "I got your caption, but I can’t see the photo. Can you describe it?"
-                if records and records[0]["kind"]=="done" and self.assistant:
+                if self.assistant:
                     sent = self.s.rows("""SELECT e.text FROM events e JOIN outgoing o ON o.event=e.id
-                        WHERE e.job=? AND e.kind='check-in' AND o.state='sent'""",records[0]["job"])
+                        JOIN wa_brief b ON b.event=e.id JOIN wa w ON b.owner=w.owner
+                        WHERE o.state='sent' AND b.expires=(SELECT max(b2.expires) FROM wa_brief b2
+                        JOIN outgoing o2 ON o2.event=b2.event WHERE b2.owner=b.owner AND o2.state='sent')
+                        AND e.id>coalesce((SELECT max(id) FROM events WHERE
+                        kind='new-chat' OR (kind='received' AND job<?)),0)
+                        ORDER BY e.id DESC LIMIT 4""",job["id"])
                     if sent:
-                        history[-1]["content"] = history[-1]["content"][:190]+" "+sent[0]["text"]
+                        brief = " ".join(r["text"] for r in reversed(sent))[:320]
+                        if history and history[-1]["role"]=="assistant":
+                            history[-1]["content"] = brief
+                        else:
+                            history.append({"role":"assistant","content":brief})
                 if records and records[0]["notice"]=="review":
                     # Older versions replied with a generic review notice. Recover its subject.
                     topic = " ".join(history[-1]["content"].split())
@@ -412,6 +425,12 @@ class Agents:
                 if re.fullmatch(r"kannst du (?:das |mein |meine |die )?(?:bild(?:er)?|fotos?) "
                                 r"(?:hier )?(?:sehen|anschauen|erkennen|lesen|analysieren)",question):
                     return "Ich kann nur den Text zum Bild lesen"
+                if self.assistant:
+                    from .checkins import reflection
+                    if context := reflection(self.s,job):
+                        instruction, background = context
+                        prompt += "\n"+instruction
+                        history.insert(0,{"role":"user","content":"Earlier notes, for reference only\n"+background})
             # Some local templates put reasoning in content even with thinking disabled.
             answer = self.loop(job, "cea", prompt, message, {}, 1, history)
             if whatsapp:

@@ -1,5 +1,30 @@
 # agent-emin-de
 
+## Assistant at a glance
+
+```mermaid
+flowchart TD
+    Phone["WhatsApp text or voice"] --> Bridge["Pi bridge and local transcription"]
+    Bridge --> Chat["CEA and local LFM3"]
+    Bridge --> Sort["E5 proposes Inbox items"]
+    Sort --> Inbox["Reviewed tasks"]
+    Inbox --> Reflection["Reflection skill"]
+    Memory["Local OptMem plans"] --> Reflection
+    Reflection -->|On return| Chat
+    Clock["Owner's chosen clock"] -->|Morning and evening| Reflection
+    Chat --> Out["Short replies in the current chat"]
+    Reflection -->|Scheduled check-ins| Out
+    Chat -.->|Optional delegation| Team["Project manager and workers"]
+    Team -.-> Auto["Auto inference"]
+    Team -.-> Tools["MCP and HTTP tools"]
+    Wallet["Paired wallet outside the model"] -.->|Paid calls| Auto
+    Wallet -.->|Paid calls| Tools
+```
+
+Solid paths describe this local assistant build. Dashed paths need separate configuration and verification. The [connection map and deployment record](docs/ASSISTANT-MAP.md) distinguish the Pi release from this branch. A fresh chat drops late chat replies while keeping notes and tasks.
+
+[Daily check-ins](docs/DAILY.md) use an editable [reflection preset](emin/skills/reflection/SKILL.md). After a long break the assistant waits for you to write. Scheduled messages start only after you choose a time zone. Type `pause check-ins` to stop them.
+
 [How the assistant works](docs/ASSISTANT-MAP.md) · See what runs on the Pi, what needs a wallet and how the Inbox relates to chat.
 
 In the local assistant trial, type `Draft a blog post: <short transcript>` or `Blogentwurf: <Text>`. Ask `Show me the full draft` for the private draft. No publishing or GitHub credentials. For ordinary answers, say `more` for a page or `Show me the full text` for the stored reply. The Inbox sorts a copy in the background. Its labels cannot replace a chat reply. Type `Remember this: I prefer tea`, `Recall: tea`, `Start a new chat` or `Show my inbox`. Existing shortcuts still work. Photos get an honest limitation and captions stay local for follow-up. No image recognition is installed.

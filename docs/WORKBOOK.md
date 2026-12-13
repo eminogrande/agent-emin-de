@@ -38,3 +38,23 @@ A review notice left the owner asking what had been recorded. The next turn coul
 Replayed an older review event in English and German. Both follow-ups recovered the Berlin article request. Compared several short prompts on the same LFM3 text weights. The prior prompt stopped the extended phone run on case 17. The selected version delivered all 18 cases and recalled the bike name in both languages. One German answer kept talking. The food answer was wrong and a private repository question elicited process commentary. Do not treat delivery as an accuracy score.
 
 Tested the cooldown with a simulated clock. Voice tests used supplied transcript text, not a live microphone. On the Pi, verify speech recognition, a correction at the end of a long note and an actual return after inactivity.
+
+## 2026-12-13 · One day as an integration test
+
+The owner wanted to experience scheduled work across memory, open tasks and chat. Use a [built-in daily preset](DAILY.md) so a weak model does not need to remember how to schedule it. The automatic daytime nudge replaces the older return-only prompt. Private journaling requires an explicit note. Daily messages never authorize work.
+
+A disposable rehearsal with local LFM3, E5, OptMem and SQLite saved a journal note and a plan to call Lina. The morning after reopening the store mentioned Lina and the reviewed blog draft. It omitted the diary. LFM3 answered the follow-up with Lina. A new train ticket task surfaced after ten quiet hours. Pausing prevented the next evening message.
+
+The first idle trial ended at 7 pm, inside quiet hours. Replaying one hour earlier produced a nudge. Test both cases. All 18 conversation scenarios reached the outbox but some answers were poor or cut off. Keep those separate from scheduling reliability. Physical phone delivery remains to be confirmed.
+
+## 2026-12-13 · Wait for the owner to come back
+
+Correction to the earlier day test. Ten hours is the threshold for reading context on the next incoming chat. Silence alone should never trigger outreach. The two scheduled check-ins require a chosen time zone. Put wording and timing in the editable [reflection preset](../emin/skills/reflection/SKILL.md), with delivery and owner checks in the bridge.
+
+A first trial mixed old notes into the new user message. LFM3 answered the Italy question and then asked about train tickets. Keeping background in earlier history instead let it reply just “rome”. After another simulated gap, “hey” produced “hey” and “still want to check those train tickets?” in the same run. No extra model call. The disposable test exercises local E5, OptMem, a restart, the Inbox and a captured outbox. The model can vary. Confirm on the Pi before claiming phone delivery.
+
+## 2026-12-13 · Follow the work across repositories
+
+The owner asked for a visual record across releases. Keep deployment evidence and plans separate. The [map](ASSISTANT-MAP.md) links the three release histories. A successful tools review does not verify a wallet switch or sponsored inference.
+
+Pi 010 reported an old voice preview arriving in a fresh chat. Reproduced it with synthetic data both after a late completion and between bubbles. Filtering only the chat history missed delivery. Check the job at queue and delivery time. Both regression tests now pass, including a reminder that must survive reset. Drain old unsent messages before upgrading.
