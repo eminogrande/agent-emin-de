@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 · Opt-in local conversation
+
+- Added local-only chat for WhatsApp and the terminal. It keeps SOUL and recent conversation, pauses work, and never sends tools, credentials or payment requests. A failed local request stays local. Default routing is unchanged.
+
 ## 2026-12-12 · WhatsApp voice downloads
 
 - Preserve the signed query that the live media API adds to voice downloads. Keep the exact HTTPS host, media path, size, both digests, and no-redirect checks. Distinguish download and decoding failures without exposing URLs or credentials.

@@ -61,6 +61,41 @@ class Light(unittest.TestCase):
             self.assertEqual(body,{"model":"lfm","stream":False,"max_tokens":32,
                                    "messages":[{"role":"user","content":"How are you?"}]})
 
+    def test_local_cea_whatsapp_chat_stays_on_loopback(self):
+        whatsapp.init(self.s)
+        self.a.cfg.update(cea_model="local",local_fallback=True)
+        self.a.cfg["local"].update(model="lfm",x402=True,key_env="UNSET",
+                                   request={"model":"auto","tools":["dispatch"]})
+        def chat(mid,text):
+            m={"type":"text","from":"user:a","id":mid,"text":{"body":text}}
+            whatsapp.ingest(self.s,{"next_offset":1,"entry":[{"changes":[
+                {"field":"messages","value":{"messages":[m]}}]}]})
+            return self.s.claim("chat")
+
+        response={"choices":[{"message":{"content":"Yes"},"finish_reason":"stop"}]}
+        with patch("emin.pay.post",return_value=(response,{})) as post:
+            self.a.run(chat("one","Are you awake?"))
+            self.a.run(chat("two","How are you?"))
+            self.assertEqual(post.call_count,2)
+            _,_,agent,spec,body=post.call_args.args
+            self.assertEqual(agent,"cea")
+            self.assertEqual(spec,{"url":self.a.cfg["local"]["url"],"model":"lfm","loopback":True})
+            self.assertEqual(body["model"],"lfm")
+            self.assertNotIn("tools",body)
+            self.assertIn(self.a.soul.strip(),body["messages"][0]["content"])
+            self.assertEqual([x["content"] for x in body["messages"][1:]],
+                             ["Are you awake?","Yes","How are you?"])
+            self.s.submit("test","Run a project")
+            self.a.run(self.s.claim("work"))
+            self.assertEqual(post.call_count,2)
+            post.side_effect=OSError("offline")
+            self.a.run(chat("three","Still there?"))
+            self.assertEqual(post.call_count,3)
+            self.assertEqual(post.call_args.args[3],spec)
+        self.assertEqual([x["state"] for x in self.s.rows("SELECT state FROM jobs ORDER BY id")],
+                         ["done","done","paused","paused"])
+        self.assertFalse(self.s.rows("SELECT * FROM charges"))
+
     def test_owner_only_voice_deduplicated(self):
         whatsapp.init(self.s)
         audio={"from":"user:a","type":"audio","id":"x","audio":{"id":"one","voice":True}}

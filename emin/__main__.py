@@ -62,6 +62,8 @@ def main():
         from .catalog import Catalog
         from . import pay
         cfg = configuration(s.home)
+        if cfg["cea_model"] == "local":
+            p.error("Tools are disabled during local conversation.")
         if not args:
             p.error("tool <operation> [JSON object or - for stdin]")
         op = args[0]

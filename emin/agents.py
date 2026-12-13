@@ -130,7 +130,9 @@ class Agents:
 
     def infer(self,job,agent,messages,schemas,provider):
         cfg = self.cfg[provider]
-        if provider=="free":
+        if provider=="local":
+            cfg = {"url":diagnostics.endpoint(cfg["url"]), "model":cfg["model"], "loopback":True}
+        elif provider=="free":
             # Never send an API key or sign a 402 from the starter endpoint.
             cfg = {"url":cfg["url"], "model":"free"}
         elif provider=="auto":
@@ -140,9 +142,11 @@ class Agents:
         if schemas:
             data["tools"] = schemas
         try:
-            r, _ = pay.post(self.s, job, agent, cfg, data,
-                            timeout=(25 if provider=="free" else 8) if agent == "cea" else 90)
+            timeout = {"local":70, "free":25}.get(provider,8) if agent == "cea" else 90
+            r, _ = pay.post(self.s, job, agent, cfg, data, timeout=timeout)
         except OSError as exc:
+            if provider == "local":
+                raise RuntimeError("Local chat unavailable. No other model was contacted.") from exc
             if provider != "free":
                 raise
             reason = f"HTTP {exc.code}" if isinstance(exc,urllib.error.HTTPError) else "network error"
@@ -270,6 +274,9 @@ class Agents:
                               job["id"])
         history = [{"role": "user" if x["kind"] == "received" else "assistant", "content": x["text"]}
                    for x in reversed(records)]
+        if self.cfg["cea_model"] == "local":
+            prompt = self.soul.strip() + "\nChat only. No tools or payments. Never ask for secrets."
+            return self.loop(job, "cea", prompt, job["goal"], {}, 1, history)
         active = self.s.rows("""SELECT id,state,substr(goal,1,72) goal FROM jobs
             WHERE kind='work' AND state IN ('running','queued','paused')
             ORDER BY state='paused', id DESC LIMIT 4""") if "dispatch" in actions else []
@@ -385,6 +392,8 @@ class Agents:
 
     def run(self, job):
         try:
+            if job["kind"] == "work" and self.cfg["cea_model"] == "local":
+                raise RuntimeError("Work paused during local conversation.")
             if job["kind"] == "local":
                 result = self.local(job)
             else:
