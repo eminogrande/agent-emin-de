@@ -44,7 +44,7 @@ If a reply fails, immediately send e.g. `/feedback Wrong action. I was quoting t
 
 ## Compare changes
 
-Run `python3 -m emin.metrics` on the Pi for aggregate counts across up to 100 recent WhatsApp chat jobs. The report excludes message text and arguments. Check the number of metered calls alongside token totals. Pauses, repeated calls and suppressed claims are review signals. A success response alone cannot prove a task was completed. Review false actions, missed constraints, dead ends, wrong answers and needless calls first. Compare median time and token use only for runs with similar inputs and the same capabilities.
+Run `python3 -m emin.metrics` on the Pi for aggregate counts across up to 100 recent WhatsApp chat jobs. The report excludes message text and arguments. `finish_reasons` counts known local `finish_reason` values: `stop` means a normal ending, `length` means the model reached the output limit. Missing or unknown values do not count. In WhatsApp, a cut-off plain text reply ends with an ellipsis. Check the number of metered calls alongside token totals. Pauses, repeated calls and suppressed claims are review signals. A success response alone cannot prove a task was completed. Review false actions, missed constraints, dead ends, wrong answers and needless calls first. Compare median time and token use only for runs with similar inputs and the same capabilities.
 
 Run `python3 scripts/daily.py --port 9933` against the existing loopback chat server for isolated tool scenarios. Replace the port if needed. Keep paid paths separate. Before enabling real actions, verify the target result, no duplicate action on retry, and no execution for negations, quotations or corrections. Treat a false receipt as a failure even with zero charges.
 

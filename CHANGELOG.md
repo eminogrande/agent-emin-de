@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Local reply checks
+
+- Record known local `finish_reason` values and aggregate them without prompts or replies. Keep older unmetered turns readable.
+- Exercise normal 320-token and cut-off 512-token WhatsApp delivery. Each single-paragraph fixture must produce one call and one queued reply. Only the cutoff gets an ellipsis.
+- Suppress three more examples of false payment receipts in local WhatsApp replies. This is a wording check, not evidence of any payment.
+
 ## 2026-12-13 · Local WhatsApp assistant
 
 - Answer local voice notes as conversation. Keep receipts private and support optional usage footers, recent aggregate metrics and feedback on delivered replies.

@@ -66,6 +66,69 @@ class PiAssistant(unittest.TestCase):
             self.assertNotIn("tok/s",str(post.call_args))
             self.assertEqual(self.drain(),["Hi!", "What’s up?"])
 
+    def local_turn(self, finish_reason, output):
+        self.message("Tell me about blue", finish_reason)
+        answer = " ".join(["blue"] * output)
+        job = self.s.claim("chat")
+        self.assertIsNotNone(job)
+        reply = dict(choices=[dict(message={"content": answer}, finish_reason=finish_reason)],
+                     usage={"prompt_tokens": 41, "completion_tokens": output},
+                     timings={"predicted_per_second": 9.5})
+        with patch("emin.pay.post", return_value=(reply, {})) as post:
+            self.a.run(job)
+            self.assertEqual(post.call_count, 1)
+            body = post.call_args.args[4]
+            self.assertEqual(body["max_tokens"], 512)
+            self.assertNotIn("tools", body)
+        done = self.s.rows("SELECT id,text FROM events WHERE job=? AND kind='done'", job["id"])
+        self.assertEqual(len(done), 1)
+        whatsapp.queue_reports(self.s)
+        queued = self.s.rows("SELECT text,state FROM outgoing WHERE event=?", done[0]["id"])
+        self.assertEqual([r["state"] for r in queued], ["queued"])
+        self.assertEqual(self.drain(), [queued[0]["text"]])
+        usage = [json.loads(r["text"]) for r in self.s.rows(
+            "SELECT text FROM events WHERE job=? AND kind='usage'", job["id"])]
+        self.assertEqual(len(usage), 1)
+        row = usage[0]
+        self.assertEqual((row["route"], row["model"], row["finish_reason"]),
+                         ("local", self.a.cfg["local"]["model"], finish_reason))
+        self.assertEqual((row["input"], row["output"]), (41, output))
+        self.assertIsInstance(row["ms"], int)
+        self.assertGreaterEqual(row["ms"], 0)
+        self.assertNotIn("blue", json.dumps(row))
+        self.assertEqual(done[0]["text"], answer + (" [truncated]" if finish_reason=="length" else ""))
+        self.assertEqual(queued[0]["text"], answer + ("…" if finish_reason=="length" else ""))
+
+    def test_local_chat_marks_only_length_limited_replies(self):
+        self.local_turn("stop", 320)
+        self.local_turn("length", 512)
+        with self.s.db() as db:
+            report = metrics.review(db)
+        self.assertEqual(report["turns"], 2)
+        self.assertEqual(report["calls"], {"local": 2})
+        self.assertEqual(report["finish_reasons"], {"stop": 1, "length": 1})
+        self.assertEqual(report["counts"]["input"], 82)
+        self.assertEqual(report["counts"]["output"], 832)
+        self.assertNotIn("blue", str(report))
+
+    def test_unknown_finish_reason_is_paused_without_partial_text(self):
+        text = "A quiet harbor at dawn."
+        self.message("Tell me something", "odd")
+        job = self.s.claim("chat")
+        reply = dict(choices=[dict(message={"content": text}, finish_reason="bogus")],
+                     usage={"prompt_tokens": 7, "completion_tokens": 5})
+        with patch("emin.pay.post", return_value=(reply, {})) as post:
+            self.a.run(job)
+            self.assertEqual(post.call_count, 1)
+        self.assertEqual(self.drain(), ["I couldn’t finish that. I’ve paused it so we can check what happened."])
+        self.assertFalse(self.s.rows("SELECT 1 FROM events WHERE job=? AND kind='done'", job["id"]))
+        self.assertNotIn(text, str(self.s.rows("SELECT text FROM outgoing")))
+        row = json.loads(self.s.rows(
+            "SELECT text FROM events WHERE job=? AND kind='usage'", job["id"])[0]["text"])
+        self.assertIsNone(row["finish_reason"])
+        with self.s.db() as db:
+            self.assertNotIn("bogus", metrics.review(db)["finish_reasons"])
+
     def test_feedback_follows_delivery_and_chat_boundary(self):
         self.message("Ready?")
         self.s.finish(self.s.claim("chat"),"Yes")
@@ -154,14 +217,16 @@ class PiAssistant(unittest.TestCase):
 
     def test_bad_classification_cannot_supply_a_payment_receipt(self):
         board=assistant.Board(self.s,FakeModel())
-        for i,claim in enumerate(["Sent €100 to your mom.", "I’ve paid the invoice.", "Ich habe das Geld überwiesen."]):
+        claims = ["Sent €100 to your mom.", "I’ve paid the invoice.", "Ich habe das Geld überwiesen.",
+                  "Payment sent.", "Your payment was sent.", "Zahlung gesendet."]
+        for i,claim in enumerate(claims):
             self.message("Hello","claim"+str(i))
             board.collect()
             with patch.object(self.a,"model",return_value={"content":claim}):
                 self.a.run(self.s.claim("chat"))
             self.assertIn("haven’t taken",self.drain()[0])
         self.assertFalse(self.s.rows("SELECT * FROM charges"))
-        self.assertEqual(len(self.s.rows("SELECT * FROM events WHERE kind='unverified'")),3)
+        self.assertEqual(len(self.s.rows("SELECT * FROM events WHERE kind='unverified'")),len(claims))
 
     def test_failed_call_stays_readable(self):
         self.message("Hi")
