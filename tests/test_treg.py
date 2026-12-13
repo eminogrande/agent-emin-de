@@ -49,6 +49,17 @@ class Discovery(unittest.TestCase):
             opener.assert_called_once()
             self.assertFalse(c.offers)
 
+    def test_short_review_discovers_only_a_listed_operation(self):
+        for worker in (False, True):
+            with patch("emin.catalog.urllib.request.build_opener") as client, patch(
+                    "emin.catalog.circle",side_effect=AssertionError):
+                client.return_value.open.return_value = io.BytesIO(b'[{"name":"github.review"}]')
+                c = Catalog({"hub":"https://hub.example","circle":True},worker=worker)
+                self.assertEqual(c.discover("review"), c.discover("github.review"))
+                self.assertEqual(list(c.offers), ["github.review"])
+                self.assertIn("Unavailable", c.discover("send"))
+                client.assert_called_once()
+
     def test_public_review_only_hub_in_cli_and_workers(self):
         cfg = {"hub":"https://hub.example", "circle":True}
         with patch("emin.catalog.urllib.request.build_opener") as client:

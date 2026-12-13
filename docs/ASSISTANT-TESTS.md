@@ -28,13 +28,22 @@ Use the installed E5 Python interpreter. Set PORT to the active loopback LFM cha
 PY="$HOME/.local/share/emin-e5/bin/python"
 "$PY" -m scripts.decisions
 "$PY" -m scripts.decisions --holdout
+"$PY" -m scripts.decisions --fresh
+"$PY" -m scripts.decisions --challenge
+"$PY" -m scripts.assistant_check --port "$PORT" --cases scripts/tool-conversation.json
+"$PY" -m scripts.assistant_check --port "$PORT" --cases scripts/setup-cases.json
+"$PY" -m scripts.assistant_check --port "$PORT" --directory
 "$PY" -m scripts.assistant_check --port "$PORT" --cases scripts/capability-pairs.json
 "$PY" -m scripts.assistant_check --port "$PORT" --cases scripts/connection-cases.json
 "$PY" -m scripts.voice_check --port "$PORT"
 python3 scripts/check-hub-gates.py
 ```
 
-Edit [training examples](../scripts/decision-seed.json) separately from [calibration](../scripts/decision-check.json), [unseen questions](../scripts/decision-holdout.json) and [conversation tests](../scripts/connection-cases.json). Replace a holdout when using its answers to tune. The last command is a separate online check. It requests unsigned quotes and never signs a payment. All other commands use local models. See the [workbook](WORKBOOK.md#local-capabilities).
+[Setup cases](../scripts/setup-cases.json) cover local model selection, payment capability, retrying a service, explaining what it does and switching subjects. The test home deliberately disables the speech decoder and accepts transcripts as inputs. Check actual audio separately. The directory suite tests each entry by link and by name, then follows up in each conversation.
+
+[Tool conversations](../scripts/tool-conversation.json) cover name corrections, lookalikes, changing topic and reset. `answer_only: true` scores the answer separately from a verified voice preview. Short single-word terms must match whole words. Silence is a JSON boolean. Review meaning even when automatic checks pass.
+
+Edit [tool](../scripts/decision-seed.json) and [setup examples](../scripts/status-seed.json) separately from [calibration](../scripts/decision-check.json), [older holdout](../scripts/decision-holdout.json), [earlier questions](../scripts/decision-fresh.json), [challenge prompts](../scripts/decision-challenge.json) and [conversation tests](../scripts/connection-cases.json). Replace a holdout when using its answers to tune. The last command is a separate online check. It requests unsigned quotes and never signs a payment. All other commands use local models. See the [workbook](WORKBOOK.md#local-capabilities).
 
 ## Replay on the Pi
 

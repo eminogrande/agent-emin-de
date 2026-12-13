@@ -7,7 +7,7 @@ import socket
 import urllib.parse
 import urllib.request
 
-from . import pay
+from . import features, pay
 
 CIRCLE = "https://api.circle.com/v2/x402/discovery/resources"
 ROOT = "https://{}.paymentrequired.com"
@@ -20,18 +20,23 @@ DIRECT = {
     "vault.list": ("vault", "/vault/list", "{} list saved IDs"),
     "vault.get": ("vault", "/vault/get", "id: read private record"),
     "vault.put": ("vault", "/vault/put", "type: contact|login|agent-memory, data: object, id optional"),
-    **{"mail."+a: ("mail", "/v1/"+a, "email inbox") for a in
-        ("create_inbox","read_inbox","get_conversation","send_email")},
+    "mail.create_inbox": ("mail", "/v1/create_inbox", "{} create a private address. Keep mailbox_key private."),
+    "mail.read_inbox": ("mail", "/v1/read_inbox", "mailbox_key, optional limit. List conversations."),
+    "mail.get_conversation": ("mail", "/v1/get_conversation", "mailbox_key, conversation_id from read_inbox"),
+    "mail.send_email": ("mail", "/v1/send_email", "mailbox_key, to, subject, text. Sends now."),
 }
 HUB = {
-    "memory.note":"text up to 280 bytes, no secrets", "memory.recall":"term to find", "memory.wake":"{} recent notes",
+    "memory.wake":"{} recent notes", "memory.recall":"term to find notes", "memory.note":"save text up to 280 bytes, no secrets",
     "agents.create":"role pma or ewa, task, optional at Unix time. isolated Orb",
-    "agents.steer":"id task", "tasks.create":"operation reminder or github.issues or github.repos or gmail.search, args, at Unix seconds, interval seconds, runs, optional until",
-    "tasks.events":"after sequence", "tasks.list":"{} saved schedules", "github.repos":"{} list repositories",
+    "agents.steer":"id task",
+    "tasks.list":"{} saved schedules", "tasks.events":"after sequence, returns results",
+    "tasks.create":"operation reminder or github.issues or github.repos or gmail.search, args, at Unix seconds, interval seconds, runs, optional until",
+    "github.repos":"{} list repositories",
     "github.review":"repo owner/name, path, task. Read-only Orb. Poll tasks.status with id.",
-    "github.issues":"repo owner/name", "github.create_issue":"repo owner/name, title, optional body. Publishes.",
-    "gmail.search":"query", "gmail.read":"id from gmail.search", "gmail.send":"to, subject, body. Sends now.",
-    **{s+".connect":"return authorization URL" for s in ("github","gmail")},
+    "github.issues":"repo owner/name, list issues", "github.create_issue":"repo owner/name, title, optional body. Publishes.",
+    "gmail.search":"query to find emails", "gmail.read":"id from gmail.search",
+    **{s+".connect":"{} get a link for the owner to approve" for s in ("github","gmail")},
+    "gmail.send":"to, subject, body. Sends now.",
     **{"tasks."+a:"id from tasks.list" for a in ("status","pause","resume","stop")},
 }
 
@@ -113,8 +118,13 @@ class Catalog:
             self.local.update({k:(ROOT.format(host)+path,desc) for k,(host,path,desc) in DIRECT.items()
                                if not worker or host not in ("vault","browser","mail")})
         if cfg.get("hub"):
-            self.local.update({k:(cfg["hub"].rstrip("/")+"/v1/"+k,v) for k,v in HUB.items()
-                               if not k.startswith("memory.") or (cfg.get("memory")=="hosted" and cfg.get("features",{}).get("memory",True) is True)})
+            for key, usage in HUB.items():
+                if key.startswith("memory.") and (cfg.get("memory") != "hosted" or
+                                                    not features.permits(cfg, "memory", "hosted")):
+                    continue
+                if key.startswith("tasks.") and not features.permits(cfg, "reminders", "hosted"):
+                    continue
+                self.local[key] = (cfg["hub"].rstrip("/")+"/v1/"+key, usage)
 
     def discover_local(self,op):
         if op.startswith(("github.", "gmail.")) and self.cfg.get("hub") and not self.checked:
@@ -142,40 +152,59 @@ class Catalog:
         self.checked = True
 
     def discover(self,query):
+        if not features.permits(self.cfg, "discovery", "hosted"):
+            return "Online discovery is off."
         query = query.strip().lower()
         if re.match(r"treg\b", query):
             if self.cfg.get("treg") is not True:
                 return "Treg discovery is off."
             return treg_search(query[4:].strip())
+        # Accept both "github review" and "github.review". Match names before
+        # descriptions so gmail.search never advertises a prepaid schedule.
+        group, _, action = query.partition(" ")
+        named = group + "." + "_".join(action.split())
+        if named in HUB or named in DIRECT:
+            query = named
+        service = group.partition(".")[0]
+        if self.worker and service in ("browser","vault","mail"):
+            return "Owner only. No call was made."
         connector = re.search(r"\b(github|gmail)\b", query)
-        if connector and self.cfg.get("hub") and not self.checked:
+        short = [k for k in HUB if k.split(".")[1] == query]
+        if self.cfg.get("hub") and not self.checked and (connector or
+                any(k.startswith(("github.", "gmail.")) for k in short) or
+                (self.worker and query not in DIRECT)):
             self.available()
-        if connector and not any(k.startswith(connector[1]+".") for k in self.local):
-            return "Unavailable here. No call was made."
-        if self.worker:
-            if query.split(".")[0] in ("browser","vault","mail"):
-                return "Owner only. No call was made."
-            if self.cfg.get("hub") and not self.checked and query not in DIRECT:
-                self.available()
-        if (self.worker or connector) and query in HUB and query not in self.local:
-            return "Unavailable here. No call was made."
+        if short:
+            choices = [k for k in short if k in self.local]
+            if not choices:
+                return "Unavailable here. No call was made."
+            if len(short) > 1:
+                return "Specify the service. Find " + " or ".join(choices) + "."
+            query = choices[0]
         if query in self.local:
             self.discover_local(query)
             return json.dumps([{"id":query,"usage":self.local[query][1]}], separators=(",",":"))
+        if connector:
+            service = connector[1]
+        scoped = any(k.startswith(service+".") for k in (*HUB, *DIRECT))
+        if scoped and (query.startswith(service+".") or not any(k.startswith(service+".") for k in self.local)):
+            return "Unavailable here. No call was made."
         terms = set(query.replace("."," ").split())
         matches = []
         for key,(url,usage) in self.local.items():
+            if scoped and not key.startswith(service+"."):
+                continue
             if not self.checked and key.startswith(("github.", "gmail.")):
                 continue
             words = set((key+" "+usage).lower().replace("."," ").replace("_"," ").split())
             score = len(words & terms)
             if score:
-                matches.append((-score,key,usage,url))
+                matches.append((score,key,usage,url))
         result = []
-        for _,key,usage,url in sorted(matches)[:3]:
+        for _,key,usage,url in sorted(matches, key=lambda row: -row[0])[:3]:
             self.offers[key] = {"url":url,"x402":True}
             result.append({"id":key,"usage":usage})
-        if not connector and self.cfg.get("circle") and len(result)<3:
+        if not scoped and self.cfg.get("circle") and len(result)<3:
             try:
                 for url,desc,amount,to in circle(query):
                     if private_target(url) or any(x["url"]==url for x in self.offers.values()):

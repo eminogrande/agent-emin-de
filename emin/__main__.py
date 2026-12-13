@@ -8,7 +8,7 @@ import sys
 import threading
 from pathlib import Path
 
-from . import diagnostics, runtime
+from . import diagnostics, features, runtime
 from .agents import configuration, memory, status
 from .pay import wallet
 
@@ -28,6 +28,8 @@ def main():
     if cmd == "init":
         print(s.home)
     elif cmd == "transcribe":
+        if not features.enabled(s, "voice"):
+            p.error("Local voice is off.")
         from .voice import transcribe, LIMIT
         if len(args)!=1:
             p.error("transcribe FILE")
@@ -48,6 +50,8 @@ def main():
     elif cmd == "send":
         emit(runtime.command(s, " ".join(args)))
     elif cmd in ("note", "recall"):
+        if not features.enabled(s, "memory"):
+            p.error("Local notes are off.")
         print(memory(s, args[0], cmd, " ".join(args[1:])))
     elif cmd == "charges":
         emit(s.rows("SELECT * FROM charges ORDER BY at DESC LIMIT 100"))

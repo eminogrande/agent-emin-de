@@ -87,8 +87,8 @@ if __name__ == "__main__":
                  "paid":"https://auto.paymentrequired.com/v1/chat/completions"}
     if sys.argv[1:]==["--inventory"]:
         # Only the public first-party MCP addresses from the published directory.
-        services="wallet banking iban calls router remit mail inbox vault buybitcoin tools"
-        endpoints={"list/"+k:f"https://{k}.paymentrequired.com/mcp" for k in services.split()}
+        from emin.links import MCP
+        endpoints={"list/"+host.split(".")[0]:f"https://{host}/mcp" for host in sorted(MCP)}
     elif sys.argv[1:]:
         sys.exit("Usage: python scripts/check-services.py [--inventory]")
     with ThreadPoolExecutor(max_workers=4) as pool:

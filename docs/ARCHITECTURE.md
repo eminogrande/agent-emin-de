@@ -1,10 +1,26 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
+## How the assistant answers a setup question
+
+[Follow a WhatsApp message through the agent](SETUP.md#one-message-on-the-pi). The local assistant shares one E5 vector across two small classifiers for capability and setup questions. [Current settings](../emin/profile.py) and [the service directory](../emin/links.py) supply evidence. If someone asks what a known service does, use its public description. If they ask to test it, check the connection state. The WhatsApp prompt and personal memory need no architecture manual. The [worker catalog](../emin/catalog.py) offers one known operation for an exact query and asks which service to use for ambiguous names.
+
+## One choice per capability
+
+[![Available and proposed ways to run each module](modules.svg)](ASSISTANT-MAP.md#where-each-module-runs)
+
+Location belongs to each capability. A device needs only the coordinator, a local input and local inference for a basic disconnected chat. A connected device can omit local generation and use Auto. Other agents should be able to call individual capabilities through the same small input and output contract. The wallet signs paid requests outside the model.
+
+**Design rule for both paths.** Resolve one destination before execution. Keep the chosen store explicit. If the device loses connectivity, never repeat an uncertain remote write locally. Reconcile the receipt first. Keep synchronization a separate owner choice. An owner who enabled local voice has not authorized uploading a recording.
+
+[Current interfaces and missing equivalents](ASSISTANT-MAP.md#where-each-module-runs) · [Exact model names](DECISIONS.md#exact-models)
+
 ## Offline components
 
 [Local and hosted diagrams, switches and launch commands](LOCAL-TOOLS.md) · [Source map](ASSISTANT-MAP.md) · [Results](WORKBOOK.md#local-capabilities)
 
-The owner bridge asks the existing loopback E5 service for the topic of an active WhatsApp chat job by ID. The six-label classifier can only select public feature descriptions. A failed request or low score falls through to ordinary chat. The separate Inbox classifier continues proposing labels. Teach affects the Inbox alone.
+The owner bridge asks the existing loopback E5 service for the topic of an active WhatsApp chat job by ID. The seven-label classifier selects public feature descriptions. A supplied name prompts a clarification only after a tool conversation. An uncertain pair of questions can use an enabled feature description for the first part and one chat turn for the second. A failed request falls through to ordinary chat. The original stays in the journal. The separate Inbox classifier continues proposing labels. Teach affects the Inbox alone.
+
+The [location filter](../emin/features.py) limits which paths already configured clients can use. Local owner requests stay local. Hosted memory still requires explicit hosted memory mode. Hosted schedules use the hub task API. Each request has one destination. [Examples](LOCAL-TOOLS.md#pick-what-runs)
 
 The trusted CLI and MCP stdio processes share one adapter. They can run without chat inference. Only enabled groups are exposed. No network listener is created by the adapter. Owner-scoped hosted tools and Auto stay on the existing x402 path. The optional Treg catalog returns price estimates with no executable offers.
 
@@ -26,7 +42,7 @@ The [daily preset](DAILY.md) separates time from conversation. The poller queues
 
 Typed owner draft requests reuse the local queue. The loopback model gets only the source and editing instruction with a 384-token limit. No action tools or remote fallback. Stop is required for completion. A private notice replaces automatic delivery of the body. The latest completed, delivered draft in this conversation is readable on request. A later failed or pending draft blocks replay of its predecessor through the draft shortcut. The existing local model slot is shared, so long drafts may still delay chat.
 
-[Local link checks](../emin/links.py) run inside the local assistant before generation. A standalone domain or a short tool question checks the bundled [directory](../emin/services.json) and configured URLs. The default directory is a snapshot of the [public catalog](https://paymentrequired.com/tools.json) plus the hub and links to treg and Circle. This is a static snapshot. A small vocabulary selects directory reads and the local profile explains which operations are possible. Match only exact hosts and supported paths. Unknown matches give no evidence of service availability. No URL fetch, credentials, install, account connection or payment. A tool-link event records the matching key or an empty value. Only the immediately preceding completed chat in this session can provide a follow-up match. Hosted worker discovery is independent.
+[Local link checks](../emin/links.py) run inside the local assistant before generation. A standalone domain, recognized name in a tool question or short link request checks the bundled [directory](../emin/services.json) and configured URLs. The default directory is a snapshot of the [public catalog](https://paymentrequired.com/tools.json) plus the hub and links to treg and Circle. The offline discovery adapter exposes only this static snapshot, never private configuration. A small vocabulary selects directory reads and the local profile explains which operations are possible. Match only exact hosts and supported paths. Unknown matches give no evidence of service availability. No URL fetch, credentials, install, account connection or payment. A tool-link event records the matching key or an empty value. Only the immediately preceding completed chat in this session can provide a follow-up match. The catalog answers what a service does. A name alone cannot install it, claim an account or authorize a call. Hosted worker discovery is independent.
 
 For direct questions about access to tasks and notes, the bridge explains the typed request requirement. A direct recap can join the recent voice topics when all completed replies in the four-event window have one. It is scoped to this conversation and does not search a full day. Otherwise the model handles the request.
 

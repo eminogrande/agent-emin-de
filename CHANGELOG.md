@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-13 · Explain a service or check its connection
+
+- Separate requests to explain a named service from requests to try it. Prefer a confident specific intent to a generic list of tools. Keep both paths read-only.
+- Add a [nine-turn follow-up](scripts/setup-cases.json) that switches between testing IBAN, asking about the service and asking what an IBAN is. Document the [routing decision](docs/SETUP.md) and the [results](docs/WORKBOOK.md#setup-and-follow-ups).
+
+## 2026-12-13 · Setup questions and service follow-ups
+
+- Answer local model, voice and wallet questions from device settings. Add [a small setup view](docs/SETUP.md) for explicit CLI and MCP clients. No wallet contents or private identifiers enter it.
+- Score setup and retry examples using the existing E5 embedding. Keep one recent setup exchange when two readouts would otherwise occupy the entire chat context. The journal stays intact.
+- Check public services by name, link and follow-up. Restrict public MCP aliases to verified hosts. Describe the wallet mailbox separately from the local task Inbox.
+- Give local callers shorter corrections for invalid input. Narrow worker discovery to the requested operation and make ambiguous names require a service. Clarify the four owner-only mail operations.
+- Extend the [Pi preflight](scripts/pi-assistant.sh), [replays](scripts/setup-cases.json), [architecture](docs/ARCHITECTURE.md) and [workbook](docs/WORKBOOK.md#setup-and-follow-ups).
+
+## 2026-12-13 · Tool questions and service discovery
+
+- Ground installation answers in enabled features, distinguish account names from tools and keep corrections in the current conversation. Address paired capability and chat questions without another generator call.
+- Expose read-only `discovery.lookup` by public name or link through the local CLI and MCP. Filter existing memory, scheduling and discovery paths independently. No automatic installation, connection, cloud copy or payment.
+- Cover [Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) follow-ups for private note matching, disabled drafts, reminder cancellation, short review discovery and replay scoring.
+- Update the [module map](docs/ASSISTANT-MAP.md), [editable cases](scripts/tool-conversation.json), [measurements](docs/WORKBOOK.md#tool-conversations) and [Pi handover](docs/LOCAL-TOOLS.md#pi-handover).
+
+## 2026-12-13 · Choose execution per module
+
+- Redraw the [module map](docs/ASSISTANT-MAP.md#where-each-module-runs) with a separate component in each box. Distinguish local use without a wallet, hosted execution through x402 and the proposed option to enable both. Mark availability and keep sync separate.
+- Document the [exact local and hosted models](docs/DECISIONS.md#exact-models) and separate Inbox learning from capability classification. Documentation only. Device and payment settings are unchanged.
+
 ## 2026-12-13 · Local modules and capability descriptions
 
 - Record the router operator's 402-v0.3.5 rollout and sponsored pause. Link [read-only account tests](https://github.com/nuri-com/paymentrequired-tools/pull/11) and [CI results](https://github.com/eminogrande/agent-emin-de/actions/runs/49133405663).

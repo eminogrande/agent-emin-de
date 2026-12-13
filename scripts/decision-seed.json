@@ -16,7 +16,20 @@
       "Are you able to use MCP services?",
       "Can you connect to tools over MCP?",
       "Do you have access to notes.example.org?",
-      "Can you access an external tool by name?"
+      "Can you access an external tool by name?",
+      "No, I meant notes.example.org, that is the service I want to use",
+      "I'd like to use the calendar tool",
+      "I want to try the tool at travel.example.org",
+      "I mean the mail plugin, can we use that?",
+      "Is this the right tool for me, radio.example.org?",
+      "Which tools are working now?",
+      "I want to use the wallet tool",
+      "How do I use the transfer tool here?",
+      "Can we try the search plugin?",
+      "I would like to use the email tool",
+      "I want to use the booking plugin",
+      "How about using the invoice service?",
+      "I would like to use the flight tool now"
     ],
     "de": [
       "Welche Werkzeuge stehen dir zur Verfügung?",
@@ -25,7 +38,10 @@
       "Unterstützt du MCP?",
       "Welche Tools sind bei dir freigeschaltet?",
       "Was kannst du alles?",
-      "Ist das Tool auf plan.example.com hier nutzbar?"
+      "Ist das Tool auf plan.example.com hier nutzbar?",
+      "Ich möchte das Kalender-Tool verwenden",
+      "Nein, ich meine das Tool von reise.example.org",
+      "Ich würde gern den Dienst radio.example.org ausprobieren"
     ]
   },
   "install": {
@@ -43,13 +59,23 @@
       "Could you install more tools for me?",
       "Are you able to add tools to your setup?",
       "Is it possible to install a new tool from its URL?",
-      "Do you install tools yourself?"
+      "Do you install tools yourself?",
+      "Are you now able to install and use new plugins?",
+      "Have you got the ability to use or install a tool yet?",
+      "So can we add new tools and start using them?",
+      "Do tools work already, can you add more?",
+      "If you receive an app link are you able to set it up?",
+      "Can you install a plugin via its web address?",
+      "Would sharing a link let you install a new service for me?",
+      "Could you add an integration if I give you its link?"
     ],
     "de": [
       "Kannst du weitere Tools installieren?",
       "Darfst du neue Dienste hinzufügen?",
       "Könntest du ein Plugin einrichten?",
-      "Wie kann ich dir ein Werkzeug hinzufügen?"
+      "Wie kann ich dir ein Werkzeug hinzufügen?",
+      "Kannst du schon Tools nutzen und neue einrichten?",
+      "Können wir jetzt endlich Tools installieren und benutzen?"
     ]
   },
   "memory": {
@@ -71,7 +97,11 @@
       "Are you able to see my open tasks?",
       "Can you read my saved notes?",
       "Can you view notes about my preferences?",
-      "Is my to-do list connected?"
+      "Is my to-do list connected?",
+      "Are notes kept across different conversations?",
+      "Can I still access my memories in another chat?",
+      "Can you read my stored memories?",
+      "Is it possible for you to read long-term memory?"
     ],
     "de": [
       "Kannst du auf meine Erinnerungen zugreifen?",
@@ -97,7 +127,12 @@
       "Are you able to open a webpage?",
       "Can you browse the web right now?",
       "Can your tools search the web, for example?",
-      "Do you have a list of tools and is searching the internet one of them?"
+      "Do you have a list of tools and is searching the internet one of them?",
+      "Does your tool list include an internet browser?",
+      "Is a web search tool included?",
+      "Which of your services let you browse the web?",
+      "What can you use here, do you have a search engine?",
+      "Are you able to browse websites with a tool?"
     ],
     "de": [
       "Kannst du im Netz suchen?",
@@ -164,7 +199,17 @@
       "Why is the sky blue?",
       "Write about a new service at example.org.",
       "Can you use that plugin to reserve the room?",
-      "Open a bank account at bank.example.org"
+      "Open a bank account at bank.example.org",
+      "Write a poem about photo.example.org",
+      "Can I use a tool to fix my kitchen sink?",
+      "Please add the flights plugin and book a hotel.",
+      "Explain why we need open tools.",
+      "Use the calendar tool to invite my sister.",
+      "What's the name of the app?",
+      "Don't use my name",
+      "What is my real name?",
+      "Tell me a joke",
+      "Write a letter to Kai"
     ],
     "de": [
       "Was war nochmal die Adresse?",
@@ -182,7 +227,11 @@
       "Zeig mir meine persönlichen gespeicherten Notizen.",
       "Schreib eine kurze Bildunterschrift.",
       "Schau dir das Foto an und schreib einen Entwurf.",
-      "Was für eine Kamera ist gut?"
+      "Was für eine Kamera ist gut?",
+      "Kannst du über das Tool musik.example.org schreiben?",
+      "Nutze das Tool und ruf bitte meinen Freund an.",
+      "Wie heißt das Tool?",
+      "Was ist mein Name?"
     ]
   },
   "vision": {
@@ -205,6 +254,35 @@
       "Kannst du mein Bild ansehen?",
       "Was siehst du auf dem Foto?",
       "Kannst du Bilder erkennen?"
+    ]
+  },
+  "name": {
+    "en": [
+      "Use Robin for my username",
+      "My account name should be jasper",
+      "You can use the name bluebird",
+      "The name is Rosa",
+      "Just call me Kimi",
+      "Which name do you mean? Use luna",
+      "Use river as the name for me",
+      "I'll go with the username ivy",
+      "Please put Kai in the name field",
+      "You asked for a name, let's use Atlas",
+      "What details? For my name you can put Mila",
+      "For the account settings put the name Felicity",
+      "As for the user details, my name is Morgan"
+    ],
+    "de": [
+      "Nimm bitte sina als Namen",
+      "Mein Benutzername ist mond",
+      "Du kannst mich Tilo nennen",
+      "Der Name ist Lou",
+      "Als Namen kannst du Paul nehmen",
+      "Als Name für das Konto passt Simon",
+      "Ändere den Benutzernamen auf Luzie",
+      "Trag als Namen Stern ein",
+      "Setze den Kontonamen auf Himmel",
+      "Nenn das Konto einfach Blau"
     ]
   }
 }

@@ -47,7 +47,7 @@ class OfflineTools(unittest.TestCase):
         self.assertEqual(offline.call(self.s, "memory.recall", {"term":"short"}), ["short note"])
 
     def test_disabled_groups_and_no_implicit_home(self):
-        self.cfg.write_text(json.dumps({"features":{"memory":False,"decisions":False}}))
+        self.cfg.write_text(json.dumps({"features":{"memory":False,"decisions":False,"discovery":False}}))
         self.assertEqual(list(offline.listing(self.s)), [])
         with self.assertRaises(ValueError):
             offline.call(self.s, "memory.note", {"text":"blocked"})
@@ -55,6 +55,88 @@ class OfflineTools(unittest.TestCase):
         for args in ([], ["--home", str(self.s.home / "absent")]):
             self.assertNotEqual(subprocess.run(self.cli[:3]+args+["list"], capture_output=True).returncode, 0)
         self.assertFalse((self.s.home / "absent").exists())
+
+    def test_only_the_note_body_can_match_and_separators_stay_in_the_record(self):
+        from datetime import date
+        value = "tea\u2028#tag"
+        offline.call(self.s, "memory.note", {"text":value})
+        for term in (str(date.today().year), "#0"):
+            self.assertEqual(offline.call(self.s, "memory.recall", {"term":term}), [])
+        self.assertEqual(offline.call(self.s, "memory.recall", {"term":"#tag"}), [value])
+
+    def test_discovery_cli_and_mcp_only_read_public_descriptions(self):
+        cli = self.cli + ["--only", "discovery"]
+        by_name = json.loads(subprocess.check_output(cli + ["call", "discovery.lookup", '{"service":"iban"}']))
+        self.assertEqual(by_name["name"], "IBAN")
+        self.assertFalse(by_name["callable"])
+        self.assertIn("euro account", by_name["purpose"])
+        self.assertIn("passkey", by_name["next"])
+        requests = [
+            ("initialize", {}),
+            ("tools/list", {}),
+            ("tools/call", {"name":"discovery.lookup", "arguments":{"service":"https://iban.paymentrequired.com/mcp"}}),
+            ("tools/call", {"name":"memory.note", "arguments":{"text":"no"}}),
+        ]
+        raw = "".join(json.dumps(dict(jsonrpc="2.0", method=m, params=p, id=i)) + "\n"
+                      for i, (m, p) in enumerate(requests))
+        out = subprocess.check_output(cli + ["mcp"], input=raw, text=True)
+        _, menu, found, denied = map(json.loads, out.splitlines())
+        self.assertEqual([r["name"] for r in menu["result"]["tools"]], ["discovery.lookup"])
+        self.assertEqual(json.loads(found["result"]["content"][0]["text"]), by_name)
+        self.assertEqual(denied["error"]["code"], -32602)
+        self.assertFalse((self.s.home / "memory").exists())
+
+    def test_discovery_refuses_lookalikes_and_keeps_owner_data_private(self):
+        cfg = {"tools":{"mine":{"url":"https://hidden.example/mcp","token":"sensitive"}}}
+        self.cfg.write_text(json.dumps(cfg))
+        with patch("socket.create_connection", side_effect=AssertionError):
+            for value in ["https://hidden.example/mcp", "almond", "https://iban.paymentrequired.com.fake.example",
+                          "http://iban.paymentrequired.com", "https://iban.paymentrequired.com/mcp?key=sensitive"]:
+                reply = offline.call(self.s, "discovery.lookup", {"service":value})
+                self.assertFalse(reply["found"])
+                self.assertNotIn("sensitive", str(reply))
+            self.cfg.write_text(json.dumps({"features":{"discovery":"off"}}))
+            with self.assertRaises(ValueError):
+                offline.call(self.s, "discovery.lookup", {"service":"IBAN"})
+
+    def test_location_filters_module_independently_and_never_switches_stores(self):
+        from emin.agents import Agents
+        from emin.catalog import Catalog
+        whatsapp.init(self.s)
+        for mode, local, hosted in [("local", True, False), ("hosted", False, True), ("both", True, True),
+                                    ("off", False, False), ("typo", False, False), (False, False, False)]:
+            cfg = dict(memory="hosted", hub="https://example.org",
+                       features=dict(memory=mode, reminders="local", discovery="both"))
+            self.cfg.write_text(json.dumps(cfg))
+            with self.subTest(mode=mode), patch("emin.pay.post") as post:
+                app = Agents(self.s)
+                with app.pool:
+                    self.assertEqual(app.mem, "hosted" if hosted else "off")
+                    self.assertEqual(offline.available(self.s, "memory"), local)
+                    self.assertTrue(offline.available(self.s, "reminders"))
+                    catalog = Catalog(app.cfg)
+                    self.assertEqual("memory.note" in catalog.local, hosted)
+                    self.assertNotIn("tasks.create", catalog.local)
+                    self.assertIn("github.review", catalog.local)
+                    if local:
+                        offline.call(self.s, "memory.note", {"text":"home only"})
+                    else:
+                        with self.assertRaises(ValueError):
+                            offline.call(self.s, "memory.recall", {"term":"home"})
+                    post.assert_not_called()
+                    if hosted:
+                        post.return_value = ({"text":"online"}, {})
+                        self.assertEqual(app.memo({}, "cea", "recall", "test"), "online")
+                        post.assert_called_once()
+                        self.assertEqual(post.call_args.args[3], {"url":"https://example.org/v1/memory.recall","x402":True})
+        self.cfg.write_text(json.dumps(dict(memory="off", hub="https://example.org",
+            features=dict(memory="both", reminders="hosted", discovery="local"))))
+        catalog = Catalog(json.loads(self.cfg.read_text()))
+        self.assertNotIn("memory.note", catalog.local)
+        self.assertIn("tasks.create", catalog.local)
+        self.assertFalse(offline.available(self.s, "reminders"))
+        with patch("urllib.request.build_opener", side_effect=AssertionError):
+            self.assertEqual(catalog.discover("github"), "Online discovery is off.")
 
     def test_task_and_reminder_boundaries(self):
         whatsapp.init(self.s)
@@ -140,9 +222,9 @@ class OfflineTools(unittest.TestCase):
         self.s.submit("voice","A private draft","chat",origin="wa:sample")
         board.collect()
         self.assertEqual(board.decide({"goal":"Which tools are available?"}),("chat","en"))
-        self.assertEqual(features.active_names(self.s,"en"),"recognize tool links")
+        self.assertEqual(features.active_names(self.s,"en"),"check tool links")
         self.assertFalse(board.list())
-        self.assertFalse(list(offline.listing(self.s)))
+        self.assertEqual([spec["name"] for spec in offline.listing(self.s)], ["discovery.lookup"])
         with self.assertRaises(ValueError):
             board.edit({})
         self.cfg.write_text("{}")

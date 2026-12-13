@@ -6,9 +6,28 @@
 
 [Local tool groups and switches](LOCAL-TOOLS.md) · [New measurements](WORKBOOK.md#local-capabilities)
 
+## Exact models
+
+[Where each module runs](ASSISTANT-MAP.md#where-each-module-runs) · [Installed models and hashes](https://github.com/eminogrande/pi5-server/blob/main/configs/models.md)
+
+| Role | Model or algorithm | Output |
+| --- | --- | --- |
+| 💬 Local conversation | AtomicChat **LFM3-1.7B Uncensored AD**, Q4_K_M, reasoning disabled | Replies and short voice summaries |
+| 🎙️ Local transcription | LiquidAI **LFM3 Audio 2B**, Q4_K_M with matching projector | Transcript of a voice note |
+| 🧭 Shared local encoder | [Xenova/multilingual-e5-small](../scripts/intent.py#L10-L34), quantized ONNX, pinned revision `761b726d` | A 384-number vector for a text fragment |
+| 🏷️ Inbox classifier | [Weighted multiclass ridge regression](../scripts/intent.py#L73-L97), regularization 0.1 | Task, idea, question, preference, hold, change or detail. Owner corrections get weight 6. Known text can use its saved label. |
+| 🧮 Capability classifier | [Multi-output ridge regression](../scripts/decisions.py), regularization 0.1. Added in PR #25 | Chat, tools, installation, name, memory, vision or web, plus a language estimate. |
+| 🗺️ Setup classifier | [Separate ridge weights](../scripts/status-seed.json) on the same E5 vector | Setup, wallet, audio, retry, purpose or chat, plus a language estimate. |
+| 🛰️ Hosted difficulty encoder | [EmbeddingGemma 2](https://github.com/eminogrande/router/blob/402-v0.3.5/sidecars/nuri-embedder/embedder.py), `onnx-community/embeddinggemma-2-ONNX` | 512 numbers for the Auto scorer when the embedding stage runs |
+| 📈 Hosted difficulty scorer | [XGBoost regressor v0.3.0](https://github.com/eminogrande/router/blob/402-v0.3.5/deploy/nuri/README.md) | Predicts difficulty. Auto combines the score with other routing signals to choose an eligible model. |
+
+All local classifiers share the E5 encoder. Neither needs another language model download. Teaching the Inbox updates its classifier. Capability examples live in a separate file. The [Auto routing stages](https://github.com/eminogrande/router/blob/402-v0.3.5/README.md) can also resolve some requests with rules.
+
+**Example** · “Can you read my notes?” can be labeled a question in the Inbox and a memory capability question by the second classifier. The answer describes access. “What seat do I prefer?” needs a separate, authorized lookup. The [six natural recall tests](WORKBOOK.md#local-capabilities) still fail. OptMem stores records. The scheduler keeps time. Neither is a prediction model.
+
 ## Current code
 
-The [Pi 013 report](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) covers #20 plus the comma fix. The second classifier below is new on this branch. A fresh install also has [different defaults](../emin/config.json) from the [reported Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json).
+The [Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) report covers #25. This revision adds a name category, paired questions and [setup checks](SETUP.md). A fresh install also has [different defaults](../emin/config.json) from the [reported Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json).
 
 ```mermaid
 flowchart TD
@@ -18,16 +37,20 @@ flowchart TD
     D --> Out["📤 Reply"]
     V --> J["📓 Chat job"]
     T -->|No| J
-    J --> C{"🧮 Capability or direct answer?"}
-    C -->|Yes| Out
-    C -->|No| L["💬 LFM3 chat"]
-    L --> Out
+    J -->|Whole message| E["🧭 E5 embeddings"]
     J -->|Separate copy| S["✂️ Split by rules"]
-    S --> E["🧭 E5 and classifier"]
-    E -.->|Same encoder| C
-    E --> P["🏷️ Group and prioritize"]
+    S -->|Fragments| E
+    E -->|Message or question pair| C["🧮 Capability classifier"]
+    E --> Settings["🗺️ Setup classifier"]
+    Settings -->|Setup or retry| Menu
+    C -->|Confident| Menu["🗒️ Enabled features"]
+    Menu --> Out
+    C -->|Chat or uncertain| L["💬 LFM3 chat"]
+    L --> Out
+    E -->|Fragments| Intent["🏷️ Inbox classifier"]
+    Intent --> P["🗂️ Priority rules"]
     P --> I["📥 Inbox"]
-    I -->|Teach| E
+    I -->|Teach| Intent
 ```
 
 The diagram shows ordinary chat. Some voice replies use fixed wording before a model runs. Explicit typed reads and optional [reflection](../emin/checkins.py#L111-L161) can access stored facts through separate paths. The local chat model receives an empty action set. Editing a style prompt cannot enable a tool.
@@ -38,7 +61,7 @@ The diagram shows ordinary chat. Some voice replies use fixed wording before a m
 | --- | --- | --- |
 | Typed requests, resets, paging, draft and note shortcuts | English and German strings and patterns. Some bypass inference entirely. | [WhatsApp intake](../emin/whatsapp.py#L142-L253) · [command routing](../emin/runtime.py#L28-L60) |
 | Voice note | Audio model transcribes. Python limits duration and treats the transcript as chat. A voice note cannot invoke a typed command. | [Audio adapter and queue](../emin/voice.py#L105-L158) |
-| Voice summary | Model usually supplies the topic. A template wraps it. Some memory, recap and capability replies supply a fixed topic or sentence. | [Editable frames](../emin/VOICE.md) · [exceptions](../emin/voice.py#L18-L60) · [tool topics](../emin/links.py#L22-L43) |
+| Voice summary | Model usually supplies the topic. A template wraps it. Some memory, recap and capability replies supply a fixed topic or sentence. | [Editable frames](../emin/VOICE.md) · [exceptions](../emin/voice.py#L18-L60) · [tool topics](../emin/links.py) |
 | Can I use this tool? | A learned [capability label](../scripts/decisions.py) or a constrained link request can select a directory read. Link syntax, follow-up guards and direct responses remain in code. A name match alone says nothing about access or availability. | [Matcher and fixed answers](../emin/links.py#L7) · [directory data](../emin/services.json) |
 | Capability question | Examples train topic and language outputs. At least 0.45 and a 0.15 lead select a description. These are scores, not probabilities. Unknowns fall back to chat. | [Examples](../scripts/decision-seed.json) · [classifier](../scripts/decisions.py) · [rendering](../emin/features.py) · [wording](../emin/capabilities.json) |
 | Ordinary chat | LFM3 generates wording. Python supplies a bounded recent history, local-only instructions, some fixed replies and checks for unsupported claims. | [WhatsApp prompt](../emin/WHATSAPP.md) · [local chat](../emin/agents.py#L376-L483) · [other modes](../emin/SOUL.md) |
@@ -52,6 +75,12 @@ The diagram shows ordinary chat. Some voice replies use fixed wording before a m
 
 For local WhatsApp style, an existing `~/.emin/WHATSAPP.md` or `~/.emin/VOICE.md` takes precedence over its packaged default. [Setup](../emin/runtime.py#L13-L25) copies missing skills into the owner’s home. Check the installed reflection preset before assuming a repository edit took effect.
 
+## How tool conversations work
+
+- **Learned** · E5 and ridge regression classify wording. A supplied name only triggers the clarification after a tool question. A second mention of the same value gets a request for the service link. A new chat drops the reference. The assistant never registers a username here.
+- **Fixed** · [The bridge](../emin/agents.py) checks the active configuration. [Link matching](../emin/links.py) accepts known endpoints and catalog labels. No approximate domain matches. [The question splitter](../scripts/inbox.py) can separate two short questions when whole-message classification abstains. For a confident leading capability followed by ordinary chat, only the second part needs generation. A prediction cannot start a worker, read personal notes or spend funds.
+- **Editable** · Change [examples](../scripts/decision-seed.json), [public descriptions](../emin/services.json) or [short replies](../emin/capabilities.json) independently. Keep [test conversations](../scripts/tool-conversation.json) separate from training. The installer still needs an owner-controlled connection flow. [IBAN follow-up](https://github.com/eminogrande/agent-emin-de/issues/19)
+
 ## How learning works
 
 1. **E5 embeds.** The frozen multilingual model converts each fragment into 384 numbers representing its meaning. It cannot schedule anything, authorize access or remember an owner's notes.
@@ -60,7 +89,7 @@ For local WhatsApp style, an existing `~/.emin/WHATSAPP.md` or `~/.emin/VOICE.md
 
 **Experimental** means the feature exists only in the [test runner](../scripts/assistant_check.py#L72-L112). With `--lookup`, a [single question](../scripts/assistant_check.py#L141-L143) is compared to [example sentences](../scripts/lookup-examples.json). The runner chooses among chat, notes, Inbox and reminders using E5 similarity. The minimum score of 0.85, lead of 0.02, sources and record selection are hand-set. This is separate from Teach. Two inappropriate reads in the [fresh challenge](ASSISTANT-RESULTS.md#fresh-challenge-after-tuning) show why it stays isolated.
 
-The capability classifier has a different job. It learns from 172 examples at startup and shares the encoder. It has no exact-text shortcut and does not train from chat history or Inbox corrections. It can describe a feature, never read a record. The local speech and chat models remain unchanged.
+The capability classifier has a different job. It learns from 244 examples at startup. A second set of weights uses those examples as negatives plus [226 setup and service examples](../scripts/status-seed.json). Both sets use the same vector. The two classifiers have different target sets. Try a confident setup or service label first, then use the general capability classifier if it abstains. Never compare raw scores across classifiers. [Trace a message](SETUP.md#one-message-on-the-pi). It has no exact-text shortcut and does not train from chat history or Inbox corrections. It can describe a feature, never read a record. The local speech and chat models remain unchanged.
 
 ## What is modular today?
 
@@ -79,15 +108,21 @@ Keep one small offline conversation model, short session context and a dispatche
 
 ```mermaid
 flowchart TD
-    Input["📨 Channel or 🎙️ voice"] --> Chief["🧑‍💼 Local coordinator"]
-    Chief -->|Optional| Intent["🧭 E5 plus learned labels"]
+    Input["📨 Text"] --> Chief["🧑‍💼 Local coordinator"]
+    Voice["🎙️ Voice"] --> Chief
+    Chief -->|Optional| Encoder["🧭 E5 embeddings"]
+    Encoder --> Intent["🧮 Capability classifier"]
     Intent -->|Suggestion| Chief
     Chief -->|Available features only| Menu["🧰 Capability descriptions"]
     Chief -->|Conversation| Chat["💬 Local chat"]
     Chief -->|Requested operation| Gate{"🔑 Enabled and allowed?"}
-    Gate -->|Local| Local["🧠 Notes or 📥 Inbox"]
-    Gate -->|Online| Online["🧩 Hosted tool or 🔀 Auto"]
-    Online -->|Payment required| Wallet["👛 Signer"]
+    Gate -->|Local| Local["🔌 Local adapter"]
+    Local --> Notes["🧠 OptMem"]
+    Local --> Inbox["📥 Inbox"]
+    Gate -->|Hosted| Wallet["👛 Wallet"]
+    Wallet --> Pay["🔑 x402"]
+    Pay --> HostNotes["🧠 Hosted OptMem"]
+    Pay -.-> HostInbox["📥 Hosted Inbox, planned"]
     Gate -->|Unavailable or unclear| Clarify["💭 Explain or ask"]
 ```
 

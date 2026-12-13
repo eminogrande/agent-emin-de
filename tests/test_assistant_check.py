@@ -9,7 +9,7 @@ from scripts.assistant_check import CASES, Lookup, directory, scenarios, score
 
 class TestRehearsal(unittest.TestCase):
     def test_sets(self):
-        for name in ("assistant-cases", "lookup-controls", "lookup-challenge", "capability-pairs"):
+        for name in ("assistant-cases", "lookup-controls", "lookup-challenge", "capability-pairs", "tool-conversation", "setup-cases"):
             path = CASES.with_name(name + ".json")
             self.assertTrue(scenarios(path))
         for turns in directory().values():
@@ -18,7 +18,7 @@ class TestRehearsal(unittest.TestCase):
     def test_reject_broken_prompts(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "case.json"
-            for turn in ({"text":"hello", "expext":"hi"}, {"text":"x", "voice":"y"},
+            for turn in ({"text":"hello", "expext":"hi"}, {"text":"x", "voice":"y"}, {"text":"x", "silent":"false"},
                          {"tick":-1}, {"voice":"hello", "expect":[]}, {"text":None}):
                 path.write_text(json.dumps({"example":[turn]}))
                 with self.assertRaises(ValueError):
@@ -31,6 +31,15 @@ class TestRehearsal(unittest.TestCase):
         self.assertEqual(len(score(case, ["aisle 18"], "bridge", ["task"])), 6)
         self.assertTrue(score({"silent":True}, ["duplicate"], "bridge", []))
         self.assertFalse(score({"silent":True}, [], "bridge", []))
+        self.assertTrue(score({"expect":"text"}, ["context"], "bridge", []))
+        self.assertTrue(score({"any":["text","type"]}, ["context"], "bridge", []))
+
+    def test_voice_preview_never_satisfies_or_fails_an_answer_check(self):
+        case = {"answer_only":True,"expect":"can’t install","avoid":"i can install"}
+        out = ["you mean whether i can install it?", "i can’t install it"]
+        self.assertFalse(score(case, out, "bridge", [], preview=True))
+        self.assertTrue(score(case, list(reversed(out)), "bridge", [], preview=True))
+        self.assertTrue(score(case, out, "bridge", []))
 
     def test_low_margin_never_reads_and_close_note_matches(self):
         class Vector(float):
