@@ -43,10 +43,10 @@ class Modular(unittest.TestCase):
 
     @patch.dict(os.environ)
     def test_wallet_origin_is_exact(self):
-        origin = "https://paski.paymentrequired.com"
+        origin = "https://passkey.paymentrequired.com"
         os.environ["EMIN_WALLET_ORIGIN"] = origin
         self.assertEqual(runtime.command(self.s, "/wallet Atlas")["register"], origin + "/register?name=atlas")
-        for invalid in ("", "http://paski.paymentrequired.com", "https://passkey.paymentrequired.com",
+        for invalid in ("", "http://passkey.paymentrequired.com", "https://passkeys.paymentrequired.com",
                         origin+"/", origin+":443", origin+".example", origin+"@example.org", origin+"?q=1"):
             os.environ["EMIN_WALLET_ORIGIN"] = invalid
             with self.assertRaisesRegex(ValueError, "EMIN_WALLET_ORIGIN"):
@@ -66,7 +66,7 @@ class Modular(unittest.TestCase):
         with patch("urllib.request.build_opener") as opener:
             response = opener.return_value.open.return_value.__enter__.return_value
             response.read.return_value = b'{"signature":null}'
-            for origin in ("https://wallet.paymentrequired.com", "https://paski.paymentrequired.com"):
+            for origin in ("https://wallet.paymentrequired.com", "https://passkey.paymentrequired.com"):
                 if proofs:
                     os.environ["EMIN_WALLET_ORIGIN"] = origin
                 with self.assertRaisesRegex(ValueError, "Incorrect Safe co-signature"):
@@ -75,10 +75,21 @@ class Modular(unittest.TestCase):
                 self.assertEqual(request.full_url, origin + "/passkey/cosign")
                 proofs.append(json.loads(request.data)["proof"])
             self.assertEqual(proofs[0], proofs[1])
-            os.environ["EMIN_WALLET_ORIGIN"] = "https://example.org"
-            with self.assertRaisesRegex(ValueError, "EMIN_WALLET_ORIGIN"):
-                safe.request_signature({})
             self.assertEqual(opener.call_count, 2)
+
+    @unittest.skipUnless(importlib.util.find_spec("eth_account"), "optional signer")
+    @patch.dict(os.environ)
+    def test_wallet_lookalikes_rejected_before_registration_or_cosigning(self):
+        from emin import safe
+        with patch("urllib.request.build_opener") as opener:
+            for label in ("paski", "passkeys", "pass-key", "pas\u0455key", "passkey.test"):
+                with self.subTest(label=label):
+                    os.environ["EMIN_WALLET_ORIGIN"] = f"https://{label}.paymentrequired.com"
+                    with self.assertRaisesRegex(ValueError, "EMIN_WALLET_ORIGIN"):
+                        runtime.command(self.s, "/wallet Atlas")
+                    with self.assertRaisesRegex(ValueError, "EMIN_WALLET_ORIGIN"):
+                        safe.request_signature({})
+            opener.assert_not_called()
 
     def test_free_busy_explains_wait_without_payment_or_replay(self):
         self.s.submit("test", "hi", "chat")

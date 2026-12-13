@@ -22,7 +22,7 @@
 
 ## 2026-12-13 · Optional wallet origin
 
-- Accept `https://paski.paymentrequired.com` through `EMIN_WALLET_ORIGIN` for registration and Safe co-signing. Keep the existing wallet host as the default and preserve Safe v2 signatures. Test both hosts and reject other origins before sending a request.
+- Accept `https://passkey.paymentrequired.com` through `EMIN_WALLET_ORIGIN` for registration and Safe co-signing. Keep the existing wallet host as the default and preserve Safe v2 signatures. Verify the corrected host and reject similar spellings before registration or signing can send a request.
 
 ## 2026-12-13 · Tool questions and service discovery
 

@@ -11,7 +11,7 @@ DEFAULT_WALLET_ORIGIN = "https://wallet.paymentrequired.com"
 
 def wallet_origin():
     origin = os.environ.get("EMIN_WALLET_ORIGIN", DEFAULT_WALLET_ORIGIN)
-    if origin not in (DEFAULT_WALLET_ORIGIN, "https://paski.paymentrequired.com"):
+    if origin not in (DEFAULT_WALLET_ORIGIN, "https://passkey.paymentrequired.com"):
         raise ValueError("Unsupported EMIN_WALLET_ORIGIN")
     return origin
 
