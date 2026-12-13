@@ -5,6 +5,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 DIRECTORY = json.loads(Path(__file__).with_name("services.json").read_text())
+# Only the first-party servers checked by scripts/check-services.py --inventory.
+MCP = {f"{service}.paymentrequired.com" for service in
+       "wallet banking iban calls router remit mail inbox vault buybitcoin tools".split()}
 LINK = re.compile(r"(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?",re.I|re.ASCII)
 # Keep mixed requests in chat. This vocabulary can only select a directory read.
 CHECK = set(("can could you i we which use it this that what do does the tool tools mcp available "
@@ -20,11 +23,16 @@ def endpoint(value):
         return url.hostname+url.path.rstrip("/")
 
 
+def public_root(key):
+    root = key.removesuffix("/mcp")
+    return root if root in MCP else key
+
+
 def public_key(value):
     """Only an exact public name or endpoint. A URL never falls back to a substring."""
     key = endpoint(value)
     if key:
-        return key.removesuffix("/mcp")
+        return public_root(key)
     names = [host for host, card in DIRECTORY.items() if card[0].casefold() == value.casefold()]
     return names[0] if len(names) == 1 else None
 
@@ -49,9 +57,23 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
     # A capability prediction may resolve a single exact catalog name. Do not
     # turn an unknown word into a tool, or rescue an invalid link by its label.
     known = []
-    if not links and topic in ("tools", "install"):
-        known = [key for key, card in DIRECTORY.items() if card[0].casefold() in terms - CHECK]
-    elif not links and records and records[0]["kind"]=="done":
+    retry = topic == "retry"
+    if not links:
+        phrase = " " + " ".join(w.casefold().strip(",.?!") for w in words) + " "
+        for key, card in DIRECTORY.items():
+            name = card[0].casefold()
+            if " " + name + " " not in phrase:
+                continue
+            # "tools" is both the hub name and a generic plural.
+            if name in CHECK and not any(f" {name} {noun} " in phrase for noun in ("tool","service")):
+                continue
+            rest = terms - set(name.split())
+            # An explicit service name in a short directory question also
+            # works when the classifier abstains or is unavailable.
+            explicit = rest & {"tool","service","mcp"} and not (rest - CHECK - setup - {"service","with","work"})
+            if explicit or (topic in ("tools", "install", "retry") and rest):
+                known.append(key)
+    if not known and not links and records and records[0]["kind"]=="done":
         # The entire reply may be a service name after a request to clarify.
         key = public_key(" ".join(words))
         if key in DIRECTORY:
@@ -62,22 +84,22 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
                     lang = previous[0]["text"].split(".")[1]
     # A recognized service link is metadata. It never becomes a callable endpoint.
     if len(words)>16 or terms - setup - CHECK:
-        if not known and (not links or topic not in ("tools", "install")):
+        if not retry and not known and (not links or topic not in ("tools", "install")):
             return
-        german = lang == "de"
+        german = german or lang == "de"
     if known:
         if len(known)>1:
             return "welches tool meinst du?" if german else "which tool do you mean?"
         key = known[0]
     elif links:
-        if terms and not (topic in ("tools", "install") or setup or terms & {"use","tool","tools","mcp","nutzen","available","what","was"}):
+        if terms and not (topic in ("tools", "install", "retry") or setup or terms & {"use","tool","tools","mcp","nutzen","available","what","was"}):
             return
         if len(links)>1:
             return "welches tool meinst du?" if german else "which tool do you mean?"
         key = endpoint(links[0])
     else:
-        if not terms & {"it","tool","das","es"} or not (
-                setup or terms & {"use","nutzen","what","was"}):
+        if not retry and (not terms & {"it","tool","das","es"} or not (
+                setup or terms & {"use","nutzen","what","was"})):
             return
         previous = records and records[0]
         match = previous and previous["kind"]=="done" and store.rows(
@@ -88,7 +110,7 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
             return
         key = match[0]["text"]
 
-    card = DIRECTORY.get((key or "").removesuffix("/mcp"))
+    card = DIRECTORY.get(public_root(key or ""))
     registered = {endpoint(t.get("url")) for t in cfg["tools"].values() if isinstance(t,dict)}
     hub = endpoint(cfg.get("hub"))
     registered.add(hub)
@@ -99,12 +121,21 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
         return "ich finde dafür kein passendes tool" if german else "i couldn’t match that link to a tool here"
     store.log(job,"tool-link",key)
     if job["project"]=="voice" and card:
-        store.log(job,"voice-topic-de" if german else "voice-topic",("ob ich das " if german else "whether i can use the ")+card[0]+("-Tool nutzen kann" if german else " tool"))
-    if card and terms & {"what","was"} and not setup:
+        name = card[0]
+        if retry:
+            summary = f"ob ich {name} testen kann" if german else f"whether i can test {name}"
+        else:
+            summary = f"ob ich das {name}-Tool nutzen kann" if german else f"whether i can use the {name} tool"
+        store.log(job,"voice-topic-de" if german else "voice-topic",summary)
+    if card and terms & {"what","was"} and not setup and not retry:
         return "damit kannst du "+card[2] if german else "it lets you "+card[1]
     if configured:
         return ("das tool ist eingerichtet, aber in diesem chat deaktiviert" if german else
                 "it’s configured, but this chat has tools turned off")
+    if retry:
+        if german:
+            return f"ich kann {card[0]} hier nicht testen, der Dienst ist nicht verbunden"
+        return f"i can’t test {card[0]} here, it isn’t connected"
     if setup:
         if len(card)>3:
             return card[4 if german else 3]

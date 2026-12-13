@@ -38,7 +38,7 @@ class Board:
         result = predict(text)
         if result[0] == "chat" and (pair := question_pair(text)):
             topic, lang = predict(pair[0])
-            if topic not in ("chat", "name") and predict(pair[1])[0] == "chat":
+            if topic not in ("chat", "name", "retry") and predict(pair[1])[0] == "chat":
                 return topic + "+chat", lang
         return result
 

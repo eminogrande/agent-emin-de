@@ -20,6 +20,7 @@ flowchart TD
     Owner -->|Explicit typed request| N["🧠 Local notes"]
     CLI["💻 CLI"] --> Switch{"🔌 Selected module"}
     Client["🧰 MCP client"] --> Switch
+    Switch -->|Explicit selection| Status["🗺️ Setup"]
     Switch --> Directory["🔎 Service directory"]
     Owner --> Directory
     Switch --> N
@@ -66,6 +67,7 @@ The last line is the launch command for an MCP client. Set the checkout as its w
 
 | Group | Operations | Local dependencies |
 | --- | --- | --- |
+| 🗺️ status | `status.read` with an empty object | [Setup snapshot](SETUP.md) requires `--only status`. It stays out of the default list. |
 | 🧠 memory | `memory.note` with text, `memory.recall` with a literal term | [OptMem](../src/memo) personal store |
 | 📥 inbox | `inbox.list` with optional status reviewed, proposed or all | Existing [Inbox tables](../scripts/assistant.py). Reviewed tasks by default |
 | ⏰ reminders | `reminders.list`, `reminders.create` with text, every and optional count, `reminders.cancel` with id | Existing WhatsApp tables. Creating or cancelling needs a linked owner. Delivery needs the running bridge and internet |
@@ -101,7 +103,7 @@ The regular online agent can use `cea_model` set to `auto` without local LFM. Ke
 ## Pi handover
 
 1. Start from the reported Pi 014 baseline, `6b850b8`. Verify the new merged commit against the reviewed change. Verify the deployment checkout and keep the current home and service overrides.
-2. Run `bash scripts/pi-assistant.sh check`. Use the existing E5 environment. Run the [replays](ASSISTANT-TESTS.md) against the Pi's actual loopback chat port. They use disposable homes. Record misses as well as scores.
+2. Run `bash scripts/pi-assistant.sh check`. This includes the capability calibration and focused tool tests. Check `python3 -m emin.offline --home "$HOME/.emin" --only status call status.read '{}'` against the expected device settings. Run the [replays](ASSISTANT-TESTS.md) against the Pi's actual loopback chat port. They use disposable homes. Record misses as well as scores.
 3. With jobs and outgoing sends idle, run `bash scripts/pi-assistant.sh enable` from the same checkout as the two owner services. This refreshes their environment, including `EMIN_DECISION_PORT=18788`. Pi 014 already has the setting. Verify `curl -fsS http://127.0.0.1:18788/ready`.
-4. Check tool availability by voice, follow up with a supported link, then ask an unrelated question. Confirm a brief voice summary, accurate status, no private read and zero charges. Up to four bubbles including the summary. Retest after switching one component off in a disposable profile.
+4. Ask what model is configured, send `iban.paymentrequired.com`, say “try it” by voice and switch to an unrelated question. [Expected behavior](SETUP.md). Confirm a brief voice summary, accurate status, no private read and zero charges. Up to four bubbles including the summary. Retest after switching one component off in a disposable profile.
 5. Record the SHA, results, settings changed and rollback in the next Pi report. To revert, restore the previous checkout and service overrides, reload the user units and restart them together when idle. Keep the current database.

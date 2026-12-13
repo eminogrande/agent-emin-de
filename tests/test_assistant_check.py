@@ -9,7 +9,7 @@ from scripts.assistant_check import CASES, Lookup, directory, scenarios, score
 
 class TestRehearsal(unittest.TestCase):
     def test_sets(self):
-        for name in ("assistant-cases", "lookup-controls", "lookup-challenge", "capability-pairs", "tool-conversation"):
+        for name in ("assistant-cases", "lookup-controls", "lookup-challenge", "capability-pairs", "tool-conversation", "setup-cases"):
             path = CASES.with_name(name + ".json")
             self.assertTrue(scenarios(path))
         for turns in directory().values():

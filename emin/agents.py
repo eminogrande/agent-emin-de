@@ -420,10 +420,18 @@ class Agents:
                                 return answer
                     if topic.endswith("+chat"):
                         if pair := features.question_pair(message):
-                            lead = features.describe(self.s, job, topic, lang) + "\n"
+                            lead = features.describe(self.s, job, topic, lang, self.cfg) + "\n"
                             message = pair[1]
-                    elif topic not in ("chat", "name"):
-                        return features.describe(self.s, job, topic, lang)
+                    elif topic not in ("chat", "name", "retry"):
+                        return features.describe(self.s, job, topic, lang, self.cfg)
+                    # Keep the latest status exchange for a follow-up, without
+                    # stacking stale readouts in the generator's tiny history.
+                    if len(records) == 4 and records[0]["job"] == records[1]["job"] and records[2]["job"] == records[3]["job"]:
+                        cards = self.s.rows("""SELECT DISTINCT job FROM events WHERE job IN (?,?)
+                            AND (kind='tool-link' OR (kind='capability' AND text NOT LIKE '%+chat'))""",
+                                            records[0]["job"], records[2]["job"])
+                        if len(cards) == 2:
+                            history = history[-2:]
                     # Capability context is names only. The generator cannot issue calls.
                     names = features.active_names(self.s, "en")
                     if names:

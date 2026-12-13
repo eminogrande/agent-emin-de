@@ -1,5 +1,9 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
+## How the assistant answers a setup question
+
+[Follow a WhatsApp message through the agent](SETUP.md#one-message-on-the-pi). The local assistant shares one E5 vector across two small classifiers for capability and setup questions. [Current settings](../emin/profile.py) and [the service directory](../emin/links.py) supply evidence. The WhatsApp prompt and personal memory need no architecture manual. The [worker catalog](../emin/catalog.py) offers one known operation for an exact query and asks which service to use for ambiguous names.
+
 ## One choice per capability
 
 [![Available and proposed ways to run each module](modules.svg)](ASSISTANT-MAP.md#where-each-module-runs)

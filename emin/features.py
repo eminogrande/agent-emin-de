@@ -83,7 +83,7 @@ def clarify(store, job, records, topic, lang):
             return MENU[previous[0]["text"].split(".")[1]]["repeat"]
 
 
-def describe(store, job, topic, lang):
+def describe(store, job, topic, lang, cfg=None):
     """Render facts for this local chat, without interpreting the owner's words."""
     from .offline import available
 
@@ -94,6 +94,16 @@ def describe(store, job, topic, lang):
     if job["project"] == "voice":
         store.log(job, "voice-topic-de" if lang == "de" else "voice-topic", title)
     store.log(job, "capability", f"name.{lang}" if topic == "name" else topic)
+    if label in ("setup", "wallet", "audio"):
+        if not enabled(store, "status"):
+            return menu["status_off"]
+        from .profile import snapshot
+        info = snapshot(store, cfg)
+        if label == "setup":
+            return answer.format(model=info["model"] or menu["local_model"])
+        if label == "wallet":
+            return menu["paired"] if info["wallet_file"] else answer
+        return menu["audio_" + info["audio"]]
     if label == "memory":
         notes, inbox = available(store, "memory"), available(store, "inbox")
         if not notes:

@@ -1,0 +1,26 @@
+{
+  "follow-up":[
+    {"text":"iban.paymentrequired.com","expect":"isn’t connected","via":"bridge"},
+    {"voice":"okay, can you just test it for me and see if it works?","expect":["IBAN","can’t test","isn’t connected"],"avoid":["parameter","MCP","i can connect"],"via":"bridge","bubbles":2,"answer_only":true},
+    {"voice":"what about trying that service again?","expect":["IBAN","isn’t connected"],"via":"bridge","bubbles":2},
+    {"text":"What is the capital of Spain?","via":"model","expect":"Madrid","avoid":["IBAN","wallet"]},
+    {"text":"what model are you?","expect":["local","Auto","E5"],"via":"bridge","bubbles":2},
+    {"voice":"Are payments turned on for you?","expect":["no wallet","can’t spend"],"via":"bridge","bubbles":3},
+    {"text":"do you use a local speech model?","via":"bridge","expect":"voice notes are off"},
+    {"text":"what is two plus three?","via":"model","any":["five","5"],"avoid":["Auto","IBAN","wallet"]}
+  ],
+  "andere-sprache":[
+    {"text":"kannst du offline antworten?","via":"bridge","expect":["lokal","Auto","E5"]},
+    {"voice":"Ist eine Wallet mit dir verbunden?","expect":["keine Wallet","kein Geld"],"via":"bridge","bubbles":3},
+    {"text":"ist die Spracherkennung bei dir eingeschaltet?","via":"bridge","expect":"ausgeschaltet"},
+    {"text":"kannst du das tool calls.paymentrequired.com nutzen?","expect":["Calls","nicht verbunden"],"via":"bridge"},
+    {"voice":"versuch es doch einfach mal","expect":["Calls","nicht verbunden"],"via":"bridge","bubbles":2}
+  ],
+  "new-link":[
+    {"text":"https://iban.paymentrequired.com/mcp","expect":["IBAN","isn’t connected"],"via":"bridge"},
+    {"text":"https://signer.paymentrequired.com/mcp","expect":"couldn’t match","avoid":"IBAN","via":"bridge"},
+    {"text":"please try it now","expect":"couldn’t match","avoid":"IBAN","via":"bridge"},
+    {"text":"how about using calls.paymentrequired.com instead?","expect":"Calls","via":"bridge","avoid":"IBAN"},
+    {"voice":"can you test it?","expect":["Calls","isn’t connected"],"avoid":"IBAN","via":"bridge","bubbles":2}
+  ]
+}

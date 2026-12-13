@@ -17,16 +17,17 @@
 | 🧭 Shared local encoder | [Xenova/multilingual-e5-small](../scripts/intent.py#L10-L34), quantized ONNX, pinned revision `761b726d` | A 384-number vector for a text fragment |
 | 🏷️ Inbox classifier | [Weighted multiclass ridge regression](../scripts/intent.py#L73-L97), regularization 0.1 | Task, idea, question, preference, hold, change or detail. Owner corrections get weight 6. Known text can use its saved label. |
 | 🧮 Capability classifier | [Multi-output ridge regression](../scripts/decisions.py), regularization 0.1. Added in PR #25 | Chat, tools, installation, name, memory, vision or web, plus a language estimate. |
+| 🗺️ Setup classifier | [Separate ridge weights](../scripts/status-seed.json) on the same E5 vector | Setup, wallet, audio, retry or chat, plus a language estimate. |
 | 🛰️ Hosted difficulty encoder | [EmbeddingGemma 2](https://github.com/eminogrande/router/blob/402-v0.3.5/sidecars/nuri-embedder/embedder.py), `onnx-community/embeddinggemma-2-ONNX` | 512 numbers for the Auto scorer when the embedding stage runs |
 | 📈 Hosted difficulty scorer | [XGBoost regressor v0.3.0](https://github.com/eminogrande/router/blob/402-v0.3.5/deploy/nuri/README.md) | Predicts difficulty. Auto combines the score with other routing signals to choose an eligible model. |
 
-Both local classifiers fit small weight matrices using the same E5 encoder. Neither needs another language model download. Teaching the Inbox updates its classifier. Capability examples live in a separate file. The [Auto routing stages](https://github.com/eminogrande/router/blob/402-v0.3.5/README.md) can also resolve some requests with rules.
+All local classifiers share the E5 encoder. Neither needs another language model download. Teaching the Inbox updates its classifier. Capability examples live in a separate file. The [Auto routing stages](https://github.com/eminogrande/router/blob/402-v0.3.5/README.md) can also resolve some requests with rules.
 
 **Example** · “Can you read my notes?” can be labeled a question in the Inbox and a memory capability question by the second classifier. The answer describes access. “What seat do I prefer?” needs a separate, authorized lookup. The [six natural recall tests](WORKBOOK.md#local-capabilities) still fail. OptMem stores records. The scheduler keeps time. Neither is a prediction model.
 
 ## Current code
 
-The [Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) report covers #25. This revision adds a name category and paired questions. A fresh install also has [different defaults](../emin/config.json) from the [reported Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json).
+The [Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) report covers #25. This revision adds a name category, paired questions and [setup checks](SETUP.md). A fresh install also has [different defaults](../emin/config.json) from the [reported Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json).
 
 ```mermaid
 flowchart TD
@@ -40,6 +41,8 @@ flowchart TD
     J -->|Separate copy| S["✂️ Split by rules"]
     S -->|Fragments| E
     E -->|Message or question pair| C["🧮 Capability classifier"]
+    E --> Settings["🗺️ Setup classifier"]
+    Settings -->|Setup or retry| Menu
     C -->|Confident| Menu["🗒️ Enabled features"]
     Menu --> Out
     C -->|Chat or uncertain| L["💬 LFM3 chat"]
@@ -58,7 +61,7 @@ The diagram shows ordinary chat. Some voice replies use fixed wording before a m
 | --- | --- | --- |
 | Typed requests, resets, paging, draft and note shortcuts | English and German strings and patterns. Some bypass inference entirely. | [WhatsApp intake](../emin/whatsapp.py#L142-L253) · [command routing](../emin/runtime.py#L28-L60) |
 | Voice note | Audio model transcribes. Python limits duration and treats the transcript as chat. A voice note cannot invoke a typed command. | [Audio adapter and queue](../emin/voice.py#L105-L158) |
-| Voice summary | Model usually supplies the topic. A template wraps it. Some memory, recap and capability replies supply a fixed topic or sentence. | [Editable frames](../emin/VOICE.md) · [exceptions](../emin/voice.py#L18-L60) · [tool topics](../emin/links.py#L22-L43) |
+| Voice summary | Model usually supplies the topic. A template wraps it. Some memory, recap and capability replies supply a fixed topic or sentence. | [Editable frames](../emin/VOICE.md) · [exceptions](../emin/voice.py#L18-L60) · [tool topics](../emin/links.py) |
 | Can I use this tool? | A learned [capability label](../scripts/decisions.py) or a constrained link request can select a directory read. Link syntax, follow-up guards and direct responses remain in code. A name match alone says nothing about access or availability. | [Matcher and fixed answers](../emin/links.py#L7) · [directory data](../emin/services.json) |
 | Capability question | Examples train topic and language outputs. At least 0.45 and a 0.15 lead select a description. These are scores, not probabilities. Unknowns fall back to chat. | [Examples](../scripts/decision-seed.json) · [classifier](../scripts/decisions.py) · [rendering](../emin/features.py) · [wording](../emin/capabilities.json) |
 | Ordinary chat | LFM3 generates wording. Python supplies a bounded recent history, local-only instructions, some fixed replies and checks for unsupported claims. | [WhatsApp prompt](../emin/WHATSAPP.md) · [local chat](../emin/agents.py#L376-L483) · [other modes](../emin/SOUL.md) |
@@ -86,7 +89,7 @@ For local WhatsApp style, an existing `~/.emin/WHATSAPP.md` or `~/.emin/VOICE.md
 
 **Experimental** means the feature exists only in the [test runner](../scripts/assistant_check.py#L72-L112). With `--lookup`, a [single question](../scripts/assistant_check.py#L141-L143) is compared to [example sentences](../scripts/lookup-examples.json). The runner chooses among chat, notes, Inbox and reminders using E5 similarity. The minimum score of 0.85, lead of 0.02, sources and record selection are hand-set. This is separate from Teach. Two inappropriate reads in the [fresh challenge](ASSISTANT-RESULTS.md#fresh-challenge-after-tuning) show why it stays isolated.
 
-The capability classifier has a different job. It learns from 240 examples at startup and shares the encoder. It has no exact-text shortcut and does not train from chat history or Inbox corrections. It can describe a feature, never read a record. The local speech and chat models remain unchanged.
+The capability classifier has a different job. It learns from 244 examples at startup. A second set of weights uses those examples as negatives plus [160 setup and follow-up examples](../scripts/status-seed.json). Both sets use the same vector. A confident setup or follow-up label wins if the first result was chat or its score was lower. [Trace a message](SETUP.md#one-message-on-the-pi). It has no exact-text shortcut and does not train from chat history or Inbox corrections. It can describe a feature, never read a record. The local speech and chat models remain unchanged.
 
 ## What is modular today?
 

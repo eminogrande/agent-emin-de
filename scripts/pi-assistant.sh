@@ -24,7 +24,10 @@ py="$envdir/bin/python"
 "$py" -m pip install -q --only-binary=:all: 'numpy==2.3.5' 'onnxruntime==1.32.0' 'tokenizers==0.23.3'
 export OPENBLAS_NUM_THREADS=1
 "$py" -m scripts.assistant --download --check
-"$py" -m unittest discover -s tests -p 'test_assistant.py'
+"$py" -m scripts.decisions
+for module in assistant assistant_check profile decisions offline local_ux hosted_ux; do
+  "$py" -m unittest discover -s tests -p "test_${module}.py"
+done
 if [[ ${1:-check} == check ]]; then exit; fi
 
 # Make sure the checkout being activated is actually used by both existing services.

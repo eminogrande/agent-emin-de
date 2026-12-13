@@ -47,9 +47,19 @@ def scenarios(path):
 
 def directory():
     path = CASES.parents[1] / "emin" / "services.json"
-    return {host: [{"text": "https://" + host, "expect": entry[0], "via": "bridge"},
-                   {"text": "what can it do?", "expect": entry[1], "via": "bridge"}]
-            for host, entry in json.loads(path.read_text()).items()}
+    groups = {}
+    for host, entry in json.loads(path.read_text()).items():
+        name = entry[0]
+        groups[host] = [
+            {"text": "https://" + host, "expect": name, "via": "bridge"},
+            {"text": "what can it do?", "expect": entry[1], "via": "bridge"},
+        ]
+        groups[name] = [
+            {"text": f"can you use the {name} service?", "expect": [name, "isn’t connected"], "via": "bridge"},
+            {"voice": "try it", "expect": [name, "can’t test"], "avoid": ["parameters", "installed"],
+             "via": "bridge", "answer_only": True, "bubbles": 2},
+        ]
+    return groups
 
 
 def score(case, out, via, labels, preview=False):

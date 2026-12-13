@@ -7,7 +7,12 @@ from scripts.decisions import Decisions, SEED, normalized
 class TestDecisions(unittest.TestCase):
     def test_training_and_evaluation_are_separate(self):
         seed = json.loads(SEED.read_text())
-        self.assertEqual(set(seed), {"tools", "install", "memory", "vision", "web", "chat", "name"})
+        extra = json.loads(SEED.with_name("status-seed.json").read_text())
+        self.assertEqual(set(seed) & set(extra), {"chat"})
+        for lang in ("en", "de"):
+            seed["chat"][lang].extend(extra["chat"][lang])
+        seed.update({k:v for k,v in extra.items() if k != "chat"})
+        self.assertEqual(set(seed), {"tools", "install", "memory", "vision", "web", "chat", "name", "setup", "wallet", "audio", "retry"})
         samples = set()
         for group in seed.values():
             self.assertEqual(set(group), {"en", "de"})
@@ -26,7 +31,9 @@ class TestDecisions(unittest.TestCase):
         holdout = json.loads(SEED.with_name("decision-holdout.json").read_text())
         fresh_probes = json.loads(SEED.with_name("decision-fresh.json").read_text())
         self.assertEqual({(k,lang) for k, lang, _ in fresh_probes}, {(k,lang) for k in seed for lang in ("en", "de")})
-        holdout += fresh_probes
+        challenge = json.loads(SEED.with_name("decision-challenge.json").read_text())
+        self.assertEqual({(k,lang) for k,lang,_ in challenge},{(k,lang) for k in seed for lang in ("en","de")})
+        holdout += fresh_probes + challenge
         fresh = {normalized(t).casefold() for _,_,t in holdout}
         self.assertEqual(len(fresh),len(holdout))
         self.assertFalse(fresh.intersection(normalized(t).casefold() for t in probes))
@@ -53,4 +60,5 @@ class TestDecisions(unittest.TestCase):
             ([.1, .9, .9], ("vision", "de")),
         ]:
             classifier.coef = np.array([scores])
+            classifier.status = classifier.labels, classifier.coef
             self.assertEqual(classifier.predict_with_language(text), expected)

@@ -186,3 +186,30 @@ Next verify three profiles with synthetic data. Disconnect the network and use l
 **Pi 014 follow-ups.** Added checks for literal note bodies, Unicode record boundaries, drafts disabled while waiting, spaced reminder cancellation and live-menu discovery of a short operation name. Stats mode exposes a one-off reminder cancellation command. The ordinary phone reply stays free of IDs. Hosted placement checks used a mocked payment transport. A real paid operation still needs a separate test.
 
 **Next.** Rehearse in a temporary profile on the Pi. Verify both owner processes can reach the E5 service. Keep local-only chat, existing notes, model and wallet settings unchanged. Record the deployed commit and any misses.
+
+## Setup and follow-ups
+
+13 December 2026 · [Flowchart](SETUP.md) · [Edit the rehearsal](../scripts/setup-cases.json) · [Pi checklist](LOCAL-TOOLS.md#pi-handover)
+
+**Request.** The owner gave an account name, corrected a service link and followed up by voice. The assistant asked for technical details and claimed it could connect. The screenshot shows the reply. The audio itself was unavailable. Tests use new follow-up wording.
+
+**Decision.** Keep device facts outside SOUL and personal notes. Reuse E5, resolve the immediately preceding service locally and answer from configuration. The assistant can describe an unavailable service without claiming to have tested it. Its new setup interface is opt-in for local clients.
+
+**What broke during testing**
+
+- Adding all new labels to the original classifier reduced the earlier scores. We kept the capability and setup weights separate, using the same E5 vector. On the extra 22 questions, the first run missed an indirect request to test a service and a German account name. We added different training examples and kept those two cases for regression.
+- “What about trying that service again?” originally triggered a description. Retry intent now takes precedence. The unsupported Signer MCP path now fails a directory lookup instead of matching the root.
+- With two setup exchanges in history, the small model sometimes returned 6 for 2 + 3. Keeping the most recent readout gave 5 in the subsequent replay. This check only measures a change of subject. Use independent arithmetic verification for important answers.
+
+**Measurements** · Development host with the same pinned E5 and LFM3 weights as the previous experiment. The local server used the Pi chat alias. The setup case home has the speech decoder disabled, so its voice inputs are transcripts. Live speech decoding, real WhatsApp delivery and on-device timings require the Pi.
+
+| Test | Observed |
+| --- | --- |
+| Tool and setup conversations | All 59 passed. 24 tool turns, 18 setup turns, 9 connection cases, 4 paired questions and a private four-turn reproduction |
+| Directory | 64/64 across 16 services, each tested by link and by name with a follow-up in each path. All reads are local. |
+| End-to-end local decision service | 13/13 turns with actual HTTP classification, duplicate inbound text IDs and captured messages. No external operation, charge or duplicate job. |
+| Classification | 116/116 after tuning. 50 calibration, 20 previous holdout, 24 previously called fresh and 22 challenge questions. They are now regression data. Rotate evaluation prompts before the next tuning pass. |
+| Hosted discovery | Six precise searches against a mock full hub returned one offer each, down from 18 offers combined. The first result matched all six. No account operations. |
+| Public metadata | 11 MCP servers advertised 67 operations. IBAN registration and connection require no starting fields. Linking still needs a Nuri passkey. The live hub advertised public GitHub file review, memory and scheduled jobs. The broader connector tests used a fixture. |
+
+The broader rehearsal passed 28/35. Six natural recall checks and one article request without a source failed. Local Python passed 172 tests. Node passed 104 and skipped one. Three socket tests hit a local bind restriction. Check the GitHub runs before merging. [Issue 24](https://github.com/eminogrande/agent-emin-de/issues/24) covers the remaining work. Keep autonomous actions disabled on the Pi.

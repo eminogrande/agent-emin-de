@@ -2,7 +2,7 @@
 
 [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md) records what is installed. A merged change still needs to reach the Pi. Keep this map, the README and the changelog together when a connection changes.
 
-[What learns and what is hard-coded](DECISIONS.md) · [What is editable, automatic or enforced](PI-ASSISTANT.md#where-behavior-lives)
+[Setup flowchart](SETUP.md) · [What learns and what is hard-coded](DECISIONS.md) · [What is editable, automatic or enforced](PI-ASSISTANT.md#where-behavior-lives)
 
 ## Where each module runs
 
@@ -43,8 +43,9 @@ Select any component name below for its source in the agent. For remote services
 | [📓 Journal](../emin/store.py#L27) | Stores jobs, answers and recent context | A new chat hides past conversation from normal replies. |
 | [✍️ Style](../emin/WHATSAPP.md) | WHATSAPP.md and VOICE.md | Editable wording. The bridge limits bubbles. |
 | [🧭 E5](../scripts/intent.py#L45) | Xenova/multilingual-e5-small, quantized ONNX, turns similar text into nearby vectors | A small classifier labels each part. Teach updates the classifier using up to 256 corrections. Splitting and initial priority still use rules. |
-| [🧮 Decisions](../scripts/decisions.py) | Scores capability questions and language using the same E5 | This update adds name clarification. [Editable facts](../emin/capabilities.json) reflect [switches](../emin/features.py). |
-| [🔌 Local adapter](../emin/offline.py) | Nine operations across six groups, CLI or MCP stdio | Pi 014 tested eight. This revision adds public directory lookup. |
+| [🧮 Decisions](../scripts/decisions.py) | Scores capability questions and language using the same E5 | Includes account names, setup questions and follow-ups. [Editable facts](../emin/capabilities.json) reflect [switches](../emin/features.py). |
+| [🔌 Local adapter](../emin/offline.py) | Ten operations across seven groups, CLI or MCP stdio | Pi 014 tested eight. This revision adds directory lookup and opt-in setup inspection. |
+| [🗺️ Setup](../emin/profile.py) | Describe the active profile without copying private settings | [Check a trusted client](SETUP.md#edit-a-single-part) with `--only status`. |
 | [📥 Inbox](../scripts/assistant.py#L13) | Stores suggestions and reviewed tasks in SQLite | “Show my inbox” reads the list. A suggestion never starts work. |
 | [🧠 OptMem](../src/memo#L654) | Stores explicit personal notes using [memo](../src/memo) | “Remember this: …” and “Recall: …” by text survive a reset. Ordinary chat has no general lookup. |
 | [⏰ Reminders](../emin/whatsapp.py#L66) | Schedules owner messages locally | Typed requests, independent of the chat model. |

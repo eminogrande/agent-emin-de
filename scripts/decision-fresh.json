@@ -14,5 +14,13 @@
   ["chat","en","Explain what a plug-in does without installing one"],
   ["chat","de","Schreib eine kurze Nachricht über die Webseite von gestern"],
   ["chat","en","Don't use any services yet, we are just brainstorming"],
-  ["chat","de","Lass die Verbindung zu meinem Konto so wie sie ist"]
+  ["chat","de","Lass die Verbindung zu meinem Konto so wie sie ist"],
+  ["setup", "en", "Does this conversation go through the Auto router?"],
+  ["setup", "de", "Welches Modell läuft gerade bei dir?"],
+  ["wallet", "en", "Can this chat spend money from my wallet?"],
+  ["wallet", "de", "Hast du eine Wallet zum Bezahlen?"],
+  ["audio", "en", "How are voice notes transcribed here?"],
+  ["audio", "de", "Welches Modell verarbeitet meine Sprachnachrichten?"],
+  ["retry", "en", "Could you actually try connecting to it?"],
+  ["retry", "de", "Teste es doch mal für mich"]
 ]

@@ -40,5 +40,13 @@
   ["chat", "de", "Füge bitte den neuen Dienst hinzu."],
   ["chat", "de", "Bitte keine Änderungen an meinen Tools."],
   ["chat", "de", "Was ist heute noch offen?"],
-  ["chat", "de", "Wann beginnt das Konzert?"]
+  ["chat", "de", "Wann beginnt das Konzert?"],
+  ["setup", "en", "Which AI model is answering me?"],
+  ["setup", "de", "Läuft unser Chat auch ohne Internet?"],
+  ["wallet", "en", "Can you pay for a service here?"],
+  ["wallet", "de", "Ist eine Wallet mit dir gekoppelt?"],
+  ["audio", "en", "Do you transcribe my voice messages on this device?"],
+  ["audio", "de", "Verstehst du Sprachnachrichten?"],
+  ["retry", "en", "Try it"],
+  ["retry", "de", "Probier das mal"]
 ]

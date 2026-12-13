@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-13 · Setup questions and service follow-ups
+
+- Answer local model, voice and wallet questions from device settings. Add [a small setup view](docs/SETUP.md) for explicit CLI and MCP clients. No wallet contents or private identifiers enter it.
+- Score setup and retry examples using the existing E5 embedding. Keep one recent setup exchange when two readouts would otherwise occupy the entire chat context. The journal stays intact.
+- Check public services by name, link and follow-up. Restrict public MCP aliases to verified hosts. Describe the wallet mailbox separately from the local task Inbox.
+- Give local callers shorter corrections for invalid input. Narrow worker discovery to the requested operation and make ambiguous names require a service. Clarify the four owner-only mail operations.
+- Extend the [Pi preflight](scripts/pi-assistant.sh), [replays](scripts/setup-cases.json), [architecture](docs/ARCHITECTURE.md) and [workbook](docs/WORKBOOK.md#setup-and-follow-ups).
+
 ## 2026-12-13 · Tool questions and service discovery
 
 - Ground installation answers in enabled features, distinguish account names from tools and keep corrections in the current conversation. Address paired capability and chat questions without another generator call.
