@@ -321,6 +321,27 @@ class HTTP(LocalServer):
         self.assertEqual(self.requests[-1][1]["Mcp-Session-Id"], "S")
         self.assertEqual(self.a.tools("cea"), {})
 
+    def test_cancel_during_signing_releases_unsent_payment(self):
+        job = self.job()
+        quote = dict(scheme="exact", network=pay.NETWORK, asset=pay.USDC, amount="123",
+                     payTo="0x"+"ab"*20, maxTimeoutSeconds=60)
+        challenge = dict(x402Version=2, accepts=[quote], resource={"url":self.url})
+        encoded = base64.b64encode(json.dumps(challenge).encode()).decode()
+        self.respond = lambda body, headers: (402, {}, {"Payment-Required":encoded})
+        self.s.set_cap("cea", 123)
+
+        def sign(*args):
+            self.s.control(job["id"], "pause")
+            return "unsent"
+
+        with patch.object(pay, "wallet"), patch.object(pay, "sign", side_effect=sign):
+            with self.assertRaises(Stale):
+                pay.post(self.s, job, "cea", {"url":self.url,"x402":True}, {})
+        self.assertEqual(len(self.requests), 1)
+        self.assertNotIn("Payment-Signature", self.requests[0][1])
+        self.assertEqual(self.s.rows("SELECT state FROM charges"), [{"state":"void"}])
+        self.assertEqual(self.s.control(job["id"], "resume"), "queued")
+
     def test_bad_quotes(self):
         for url in ("https://different.example", self.url):
             self.assertRaises(ValueError, pay.quote,

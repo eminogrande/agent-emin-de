@@ -131,13 +131,13 @@ def post(store, job, agent, spec, body, headers=None, timeout=60):
     else:
         client = urllib.request.build_opener(Direct)
 
-    def send():
+    def prepare():
         with store.db(True) as db:
             store.check(db, job, count=True)
-        return client.open(urllib.request.Request(url, data, h), timeout=timeout)
+        return urllib.request.Request(url, data, h)
 
     try:
-        resp = send()
+        resp = client.open(prepare(), timeout=timeout)
     except urllib.error.HTTPError as exc:
         with exc:
             if exc.code != 402 or not spec.get("x402"):
@@ -173,12 +173,14 @@ def post(store, job, agent, spec, body, headers=None, timeout=60):
                       require_clear=spec.get("check_balance", False))
         try:
             h["Payment-Signature"] = sign(account, challenge, q, nonce)
+            # A pause or an exhausted call budget can still stop this request locally.
+            request = prepare()
         except Exception:
             store.settle(key)
             raise
         # Once a signature might have left this process, retain the reservation even on timeout.
         try:
-            resp = send()
+            resp = client.open(request, timeout=timeout)
         except Exception as exc:
             raise RuntimeError(f"Check payment {key} before resuming") from exc
         with resp:
