@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 · Choose execution per module
+
+- Redraw the [module map](docs/ASSISTANT-MAP.md#where-each-module-runs) with a separate component in each box. Distinguish local use without a wallet, hosted execution through x402 and the proposed option to enable both. Mark availability and keep sync separate.
+- Document the [exact local and hosted models](docs/DECISIONS.md#exact-models) and separate Inbox learning from capability classification. Documentation only. Device and payment settings are unchanged.
+
 ## 2026-12-13 · Local modules and capability descriptions
 
 - Record the router operator's 402-v0.3.5 rollout and sponsored pause. Link [read-only account tests](https://github.com/nuri-com/paymentrequired-tools/pull/11) and [CI results](https://github.com/eminogrande/agent-emin-de/actions/runs/49133405663).

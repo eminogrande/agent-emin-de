@@ -6,6 +6,24 @@
 
 [Local tool groups and switches](LOCAL-TOOLS.md) · [New measurements](WORKBOOK.md#local-capabilities)
 
+## Exact models
+
+[Where each module runs](ASSISTANT-MAP.md#where-each-module-runs) · [Installed models and hashes](https://github.com/eminogrande/pi5-server/blob/main/configs/models.md)
+
+| Role | Model or algorithm | Output |
+| --- | --- | --- |
+| 💬 Local conversation | AtomicChat **LFM3-1.7B Uncensored AD**, Q4_K_M, reasoning disabled | Replies and short voice summaries |
+| 🎙️ Local transcription | LiquidAI **LFM3 Audio 2B**, Q4_K_M with matching projector | Transcript of a voice note |
+| 🧭 Shared local encoder | [Xenova/multilingual-e5-small](../scripts/intent.py#L10-L34), quantized ONNX, pinned revision `761b726d` | A 384-number vector for a text fragment |
+| 🏷️ Inbox classifier | [Weighted multiclass ridge regression](../scripts/intent.py#L73-L97), regularization 0.1 | Task, idea, question, preference, hold, change or detail. Owner corrections get weight 6. Known text can use its saved label. |
+| 🧮 Capability classifier | [Multi-output ridge regression](../scripts/decisions.py), regularization 0.1. Added in PR #25 | Chat, tools, installation, memory, vision or web, plus a language estimate. Low scores fall through to chat. |
+| 🛰️ Hosted difficulty encoder | [EmbeddingGemma 2](https://github.com/eminogrande/router/blob/402-v0.3.5/sidecars/nuri-embedder/embedder.py), `onnx-community/embeddinggemma-2-ONNX` | 512 numbers for the Auto scorer when the embedding stage runs |
+| 📈 Hosted difficulty scorer | [XGBoost regressor v0.3.0](https://github.com/eminogrande/router/blob/402-v0.3.5/deploy/nuri/README.md) | Predicts difficulty. Auto combines the score with other routing signals to choose an eligible model. |
+
+Both local classifiers fit small weight matrices using the same E5 encoder. Neither needs another language model download. Teaching the Inbox updates its classifier. Capability examples live in a separate file. The [Auto routing stages](https://github.com/eminogrande/router/blob/402-v0.3.5/README.md) can also resolve some requests with rules.
+
+**Example** · “Can you read my notes?” can be labeled a question in the Inbox and a memory capability question by the second classifier. The answer describes access. “What seat do I prefer?” needs a separate, authorized lookup. The [six natural recall tests](WORKBOOK.md#local-capabilities) still fail. OptMem stores records. The scheduler keeps time. Neither is a prediction model.
+
 ## Current code
 
 The [Pi 013 report](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) covers #20 plus the comma fix. The second classifier below is new on this branch. A fresh install also has [different defaults](../emin/config.json) from the [reported Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json).
@@ -18,16 +36,18 @@ flowchart TD
     D --> Out["📤 Reply"]
     V --> J["📓 Chat job"]
     T -->|No| J
-    J --> C{"🧮 Capability or direct answer?"}
-    C -->|Yes| Out
-    C -->|No| L["💬 LFM3 chat"]
-    L --> Out
+    J -->|Whole message| E["🧭 E5 embeddings"]
     J -->|Separate copy| S["✂️ Split by rules"]
-    S --> E["🧭 E5 and classifier"]
-    E -.->|Same encoder| C
-    E --> P["🏷️ Group and prioritize"]
+    S -->|Fragments| E
+    E -->|Whole message| C["🧮 Capability classifier"]
+    C -->|Confident| Menu["🗒️ Enabled features"]
+    Menu --> Out
+    C -->|Chat or uncertain| L["💬 LFM3 chat"]
+    L --> Out
+    E -->|Fragments| Intent["🏷️ Inbox classifier"]
+    Intent --> P["🗂️ Priority rules"]
     P --> I["📥 Inbox"]
-    I -->|Teach| E
+    I -->|Teach| Intent
 ```
 
 The diagram shows ordinary chat. Some voice replies use fixed wording before a model runs. Explicit typed reads and optional [reflection](../emin/checkins.py#L111-L161) can access stored facts through separate paths. The local chat model receives an empty action set. Editing a style prompt cannot enable a tool.
@@ -79,15 +99,21 @@ Keep one small offline conversation model, short session context and a dispatche
 
 ```mermaid
 flowchart TD
-    Input["📨 Channel or 🎙️ voice"] --> Chief["🧑‍💼 Local coordinator"]
-    Chief -->|Optional| Intent["🧭 E5 plus learned labels"]
+    Input["📨 Text"] --> Chief["🧑‍💼 Local coordinator"]
+    Voice["🎙️ Voice"] --> Chief
+    Chief -->|Optional| Encoder["🧭 E5 embeddings"]
+    Encoder --> Intent["🧮 Capability classifier"]
     Intent -->|Suggestion| Chief
     Chief -->|Available features only| Menu["🧰 Capability descriptions"]
     Chief -->|Conversation| Chat["💬 Local chat"]
     Chief -->|Requested operation| Gate{"🔑 Enabled and allowed?"}
-    Gate -->|Local| Local["🧠 Notes or 📥 Inbox"]
-    Gate -->|Online| Online["🧩 Hosted tool or 🔀 Auto"]
-    Online -->|Payment required| Wallet["👛 Signer"]
+    Gate -->|Local| Local["🔌 Local adapter"]
+    Local --> Notes["🧠 OptMem"]
+    Local --> Inbox["📥 Inbox"]
+    Gate -->|Hosted| Wallet["👛 Wallet"]
+    Wallet --> Pay["🔑 x402"]
+    Pay --> HostNotes["🧠 Hosted OptMem"]
+    Pay -.-> HostInbox["📥 Hosted Inbox, planned"]
     Gate -->|Unavailable or unclear| Clarify["💭 Explain or ask"]
 ```
 

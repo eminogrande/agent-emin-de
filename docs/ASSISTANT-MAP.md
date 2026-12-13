@@ -4,6 +4,25 @@
 
 [What learns and what is hard-coded](DECISIONS.md) · [What is editable, automatic or enforced](PI-ASSISTANT.md#where-behavior-lives)
 
+## Where each module runs
+
+![Each capability has a local path and a hosted path with an availability label](modules.svg)
+
+**Read across each row.** The two columns are choices for a single capability. The picture shows a target design with current availability badges. Pi 013 means the component was present in the [reported installation](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md). Hub means the service advertised operations. A quote alone confirms a price. PR #25 and In code refer to work still to verify on the device.
+
+| Choice | Example | Effect |
+| --- | --- | --- |
+| Off | Voice disabled | No transcription. Text still works. |
+| Local | OptMem on the Pi | A local client can read a note with no wallet or internet. |
+| Hosted | Chat via Auto | A connected device can omit the local chat model. Paid inference uses the wallet. |
+| Both | Scheduler here and online | Pick one scheduler for a given job. Never create the same reminder twice. |
+
+Today the [switches](LOCAL-TOOLS.md#pick-what-runs) enable groups. The four-way selector is a design goal. The local adapter shares a checkout and owner home. E5, the two classifiers and the Inbox still share code. Voice recognition works locally after the audio arrives. A local reminder can become due offline, while WhatsApp delivery needs connectivity. Hosted scheduled tasks have a separate job store and require polling.
+
+A lightweight setup could use hosted chat, local notes and local speech with Inbox disabled. A fully disconnected setup needs local input and a local chat model. A plain chat can run with every optional tool off. On the hosted side the target is wallet-gated execution via x402. Public menus and provider authorization are separate. There is no implicit upload, shared history or automatic synchronization.
+
+[Exact model names](DECISIONS.md#exact-models) · [Run one module](LOCAL-TOOLS.md#use-a-trusted-local-client) · [Parity backlog](https://github.com/eminogrande/agent-emin-de/issues/22)
+
 ## Which part does what?
 
 Select any component name below for its source in the agent. For remote services the link opens the client code or directory entry. [Decision flow and modularity](DECISIONS.md#what-is-modular-today) · [Hosted tools](https://github.com/nuri-com/paymentrequired-tools) · [Auto](https://github.com/eminogrande/router/tree/paymentrequired)
@@ -80,14 +99,20 @@ Solid lines show the reported local setup. Dotted lines show missing connections
 
 ```mermaid
 flowchart TD
-    WA["📨 WhatsApp"] --> Intake["🍓 Text or local transcription"]
+    WA["📨 WhatsApp"] -->|Text| Intake["🍓 Pi bridge"]
+    WA -->|Audio| Audio["🎙️ Voice"]
+    Audio --> Intake
     Intake --> Chat["💬 LFM3 chat"]
-    Intake --> Board["📥 E5 Inbox proposals"]
-    WA -->|Typed controls| Notes["🧠 Local notes and reminders"]
+    Intake --> E["🧭 E5"]
+    E --> Intent["🏷️ Inbox classifier"]
+    Intent --> Board["📥 Inbox"]
+    Intake -->|Typed control| Notes["🧠 OptMem"]
+    Intake -->|Typed control| Timer["⏰ Scheduler"]
     Intake -->|PR 20| Match["🧰 Local tool directory"]
-    Match -.->|No execution| Hub["🧩 Hub and external catalogs"]
-    Chat -.->|Disabled| PM["🗂️ Manager and workers"]
-    PM -.-> Hub
+    Match -.->|No execution| Hub["🧩 Hosted tools"]
+    Chat -.->|Disabled| PM["🗂️ Project manager"]
+    PM -.-> Workers["🛠️ Workers"]
+    Workers -.-> Hub
     PM -.-> Auto["🔀 Auto"]
     Signer["🔏 Wallet pairing code"] -.->|Unpaired| Wallet["👛 Owner wallet"]
     Wallet -.->|Paid inference| Auto
@@ -108,18 +133,21 @@ flowchart TD
     WA -->|Typed reminder| Clock["⏰ Reminder timer"]
     WA -->|Explicit blog draft after update| Draft["📝 Local writing queue"]
     Jobs --> CEA["🧑‍💼 Chief executive agent"]
-    Jobs --> E5["🧭 E5 and intent classifier"]
+    Jobs --> E5["🧭 E5 embeddings"]
+    E5 --> Intent["🏷️ Inbox classifier"]
     E5 -->|New on branch| Decisions["🧮 Capability classifier"]
     Decisions -->|Description only| CEA
-    E5 -->|Proposals| Board["📥 Inbox on the Mac via local tunnel"]
-    Board -->|Teach| E5
+    Intent -->|Proposals| Board["📥 Inbox on the Mac via local tunnel"]
+    Board -->|Teach| Intent
     Board -->|Reviewed task| Preset["🪞 Reflection preset"]
     Notes -->|Explicit plan| Preset
     WA -->|First chat after a break| Preset
     Preset -->|Relevant context| CEA
     Clock -->|Owner zone selected| Preset
     Preset -->|Scheduled brief| Out
-    Style["✍️ WHATSAPP.md, VOICE.md and recent excerpts"] --> CEA
+    Style["✍️ WHATSAPP.md"] --> CEA
+    VoiceStyle["🗣️ VOICE.md"] --> CEA
+    History["📖 Recent excerpts"] --> CEA
     CEA -->|Conversation| Model["💬 Local LFM3 1.7B"]
     Draft -->|Transcript only| Model
     Model --> Results["📦 Stored results"]
@@ -157,14 +185,18 @@ flowchart TD
     PM --> Auto
     Workers --> Auto
     Workers --> Tools["🧰 Find and use enabled tools"]
-    Tools --> Hub["🧩 Memory, tasks and configured connectors"]
-    Tools --> Extra["🧷 Optional external directory or MCP"]
+    Tools --> Hub["🧩 Hosted tools"]
+    Tools --> Extra["🧷 External directory"]
+    Tools --> MCP["🔌 Configured MCP server"]
     Wallet["👛 One paired owner wallet"] -->|Paid inference| Auto
     Wallet -->|Paid operations| Tools
-    Owner --> Private["🗝️ Owner tools for vault, browser and mailbox keys"]
+    Owner --> Private["🗝️ Owner permissions"]
+    Private --> Vault["🔐 Vault"]
+    Private --> Browser["🌐 Browser"]
+    Private --> Mail["✉️ Mail"]
     Hub -->|One allowlisted public file| Orb["🛰️ Isolated review worker"]
     Orb -->|Poll the result| Workers
-    Hub -.->|Future| GitHub["🐙 Repository writes and PRs"]
+    Hub -.->|Future| GitHub["🐙 GitHub"]
 ```
 
 The Pi assistant profile keeps local chat tool-free. A hosted model can request a tool, but the harness executes the call. A selected skill explains how to use it. The wallet signs outside the model. The [tools hub](https://github.com/nuri-com/paymentrequired-tools/blob/main/README.md) verifies the paying address. Local OptMem and hosted memory are separate stores. Payer-scoped notes do not migrate by matching names.

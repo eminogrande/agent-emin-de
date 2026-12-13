@@ -2,22 +2,28 @@
 
 [Source map](ASSISTANT-MAP.md) · [Editable examples](../scripts/decision-seed.json) · [What is still fixed](DECISIONS.md) · [Latest Pi report](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md)
 
+[Choose a location for each module](ASSISTANT-MAP.md#where-each-module-runs) · [Model specifications](DECISIONS.md#exact-models)
+
 **Start with the test profile.** Local data stays on this machine. The assistant can describe its active controls without opening a note or task. A second agent can use one local capability without running the chat model. The hosted catalog is separate.
 
 ```mermaid
 flowchart TD
-    In["📨 Text or 🎙️ transcript"] --> Owner["🍓 Owner bridge"]
+    In["📨 WhatsApp"] -->|Text| Owner["🍓 Owner bridge"]
+    In -->|Audio| V["🎙️ Local speech"]
+    V -->|Transcript| Owner
     Owner -->|Chat job| E["🧭 Shared E5"]
     E --> D["🧮 Capability classifier"]
     D -->|Confident| Menu["🗒️ Enabled features"]
     D -->|Unsure| Chat["💬 LFM3 chat"]
-    E -->|Intent classifier| I["📥 Inbox"]
+    E --> Intent["🏷️ Inbox classifier"]
+    Intent --> I["📥 Inbox"]
     Owner -->|Explicit typed request| N["🧠 Local notes"]
-    Client["🧰 CLI or MCP client"] --> Switch{"🔌 Selected module"}
+    CLI["💻 CLI"] --> Switch{"🔌 Selected module"}
+    Client["🧰 MCP client"] --> Switch
     Switch --> N
     Switch --> I
     Switch --> T["⏰ Reminder queue"]
-    Switch --> V["🎙️ Local speech"]
+    Switch --> V
     Switch -->|Optional process| D
 ```
 
@@ -74,7 +80,8 @@ flowchart TD
     Hub -->|Quote| W["👛 Paired wallet"]
     Auto -->|Paid quote| W
     W -->|Verified payment| Op["🔑 Payer scoped operation"]
-    Op -->|When enabled| Grant["🐙 GitHub or 📧 Gmail authorization"]
+    Op -->|When enabled| GitHub["🐙 GitHub authorization"]
+    Op -->|When enabled| Gmail["📧 Gmail authorization"]
 ```
 
 [Auto 402-v0.3.5 is deployed with sponsored chat paused](https://github.com/eminogrande/router/issues/54#issuecomment-7674513680). [Tools PR 11](https://github.com/nuri-com/paymentrequired-tools/pull/11) adds read-only Gmail and GitHub profiles for separate testing. Provider approval still belongs to the owner. Neither change pairs the Pi.

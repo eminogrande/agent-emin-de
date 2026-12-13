@@ -144,3 +144,9 @@ Two public Treg searches returned six priced listings. The hub listed 11 operati
 **Next** · Recheck [local activation](LOCAL-TOOLS.md#pi-handover) on the Pi and improve [grounded retrieval](https://github.com/eminogrande/agent-emin-de/issues/24) using synthetic data. Keep the owner in control of reads and payments.
 
 **Follow-up** · The [Auto operator](https://github.com/eminogrande/router/issues/54#issuecomment-7674513680) confirmed that 402-v0.3.5 is running with sponsored chat deliberately paused. [Agent checks](https://github.com/eminogrande/agent-emin-de/actions/runs/49133405663) passed on Linux and macOS. The [read-only connector PR](https://github.com/nuri-com/paymentrequired-tools/pull/11) passed 24 local hub tests with simulated payment settlement and provider calls. Real grants and live connectors remain unverified.
+
+## Placement per module
+
+13 December 2026. The earlier map implied a single local or hosted choice for the whole assistant. The [revised map](ASSISTANT-MAP.md#where-each-module-runs) gives every component its own selection. Keep OptMem, Inbox, transcription and scheduling independently selectable. A local conversation must work with no wallet. WhatsApp is an internet channel. Future dual availability must avoid an implicit upload or duplicate side effects.
+
+Next verify three profiles with synthetic data. Disconnect the network and use local input with no wallet. Then omit local generation and use authorized Auto chat. Finally configure two schedulers and prove that only the selected one receives a single job, even after a timeout. These are acceptance goals. No new runtime modes were enabled by this documentation change.

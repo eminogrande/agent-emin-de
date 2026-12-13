@@ -4,35 +4,13 @@
 
 [Offline modules and switches](docs/LOCAL-TOOLS.md) · [What decides the answer?](docs/DECISIONS.md) · [All components and source files](docs/ASSISTANT-MAP.md#which-part-does-what) · [Edit scenarios](scripts/assistant-cases.json) · [Read the replies](docs/ASSISTANT-RESULTS.md) · [Run a test](docs/ASSISTANT-TESTS.md) · [One MCP server per capability](https://github.com/eminogrande/agent-emin-de/issues/22)
 
-```mermaid
-flowchart TD
-    WA["📨 WhatsApp"] -->|Voice| Audio["🎙️ LFM3 Audio 2B"]
-    Audio --> Bridge["🍓 Pi bridge"]
-    WA -->|Text| Bridge
-    Bridge --> Boss["🧑‍💼 CEA"]
-    Boss -->|Chat or uncertain| Chat["💬 LFM3 1.7B chat"]
-    Bridge --> E["🧭 Shared E5"]
-    E --> D["🧮 Capability classifier"]
-    D -->|Describe only| Boss
-    E --> Board["📥 Inbox"]
-    Bridge -->|Typed request| Notes["🧠 OptMem"]
-    Bridge -->|Typed request| Timer["⏰ Reminders"]
-    Client["🔌 Local CLI or MCP"] --> Notes
-    Client --> Board
-    Client --> Timer
-    Board -->|Reviewed| Reflect["🪞 Reflection"]
-    Notes -->|Saved plan| Reflect
-    Reflect -->|On return| Boss
-    Boss -.-> Discovery["🧰 Tool directory"]
-    Boss -.-> Manager["🗂️ Manager"]
-    Manager -.-> Workers["🛠️ Workers"]
-    Workers -.-> Hub["🧩 Tools hub"]
-    Wallet["👛 Wallet"] -.-> Hub
-    Wallet -.-> Auto["🔀 Auto"]
-    Boss -.-> Auto
-```
+**Choose where each capability runs.** The target options are off, local, hosted or both. A conversation can run on the device with no wallet, remote tools or network. WhatsApp itself needs connectivity. Use local input when disconnected.
 
-Solid lines show the branch design. Dotted paths still need configuration or live proof. [Pi 013](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) runs #20 plus the comma fix. Its installed build predates the new decision classifier and CLI/MCP adapter.
+[![Local and hosted options for each module, with availability](docs/modules.svg)](docs/ASSISTANT-MAP.md#where-each-module-runs)
+
+A device can keep voice and memory local while using paid Auto for chat. With both paths enabled, choose one destination per operation. Enabling both never implies automatic copying or a second execution. [Exact model names and the two classifiers](docs/DECISIONS.md#exact-models) · [What is implemented today](docs/ASSISTANT-MAP.md#where-each-module-runs)
+
+[Pi 013](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) runs #20 plus the comma fix. Its installed build predates the new decision classifier and CLI/MCP adapter.
 
 [Eight operations](emin/offline.py) run on demand in five groups. [E5](scripts/intent.py) embeds text for the Inbox and a [second local classifier](scripts/decisions.py) trained with [editable questions](scripts/decision-seed.json). Capability answers use [enabled features](emin/features.py) without reading personal records. [New rehearsal results](docs/WORKBOOK.md#local-capabilities) include the remaining recall failures.
 

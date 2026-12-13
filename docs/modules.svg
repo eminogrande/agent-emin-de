@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1330" viewBox="0 0 1100 1330" role="img" aria-labelledby="title desc">
+<title id="title">One agent with independently selectable local and hosted modules</title>
+<desc id="desc">Local input works offline. WhatsApp needs internet. Choose off, local, hosted or both per module. Local execution needs no wallet. Hosted execution goes through the wallet and x402. Each card indicates availability.</desc>
+<style>
+text {font-family:Arial,"Liberation Sans",sans-serif;fill:#132640}
+.emoji {font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.wire {stroke:#7b8da4;stroke-width:2;fill:none;stroke-linejoin:round}
+</style>
+<rect x="0" y="0" width="1100" height="1330" rx="0" fill="#f8fafc" stroke="none"/>
+<text x="42" y="55" font-size="38" font-weight="700" style="fill:#132640" text-anchor="start" class="">Where each tool runs</text>
+<text x="42" y="91" font-size="22" font-weight="400" style="fill:#445b74" text-anchor="start" class="">Choose separately for each tool</text>
+<rect x="585" y="60" width="80" height="40" rx="20" fill="#e8edf5" stroke="none"/>
+<text x="625.0" y="87" font-size="20" font-weight="700" style="fill:#273c57" text-anchor="middle" class="">Off</text>
+<rect x="676" y="60" width="102" height="40" rx="20" fill="#e8edf5" stroke="none"/>
+<text x="727.0" y="87" font-size="20" font-weight="700" style="fill:#273c57" text-anchor="middle" class="">Local</text>
+<rect x="789" y="60" width="122" height="40" rx="20" fill="#e8edf5" stroke="none"/>
+<text x="850.0" y="87" font-size="20" font-weight="700" style="fill:#273c57" text-anchor="middle" class="">Hosted</text>
+<rect x="922" y="60" width="136" height="40" rx="20" fill="#e8edf5" stroke="none"/>
+<text x="990.0" y="87" font-size="20" font-weight="700" style="fill:#273c57" text-anchor="middle" class="">Both</text>
+<rect x="177" y="132" width="360" height="68" rx="12" fill="white" stroke="#cdd8e4"/>
+<text x="214" y="175" font-size="27" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">⌨️</text>
+<text x="247" y="161" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Local input</text>
+<text x="247" y="185" font-size="17" font-weight="400" style="fill:#49617a" text-anchor="start" class="">Works offline</text>
+<rect x="563" y="132" width="360" height="68" rx="12" fill="white" stroke="#cdd8e4"/>
+<text x="600" y="175" font-size="27" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">📨</text>
+<text x="633" y="161" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">WhatsApp</text>
+<text x="633" y="185" font-size="17" font-weight="400" style="fill:#49617a" text-anchor="start" class="">Needs internet</text>
+<path d="M357 200V218H743V200 M550 218V239" class="wire"/>
+<path d="M544 232h12l-6 8z" fill="#7b8da4"/>
+<rect x="296" y="240" width="508" height="68" rx="12" fill="#142c4b" stroke="none"/>
+<text x="550" y="269" font-size="24" font-weight="700" style="fill:white" text-anchor="middle" class="">Executive agent</text>
+<text x="550" y="294" font-size="18" font-weight="400" style="fill:#dce8f7" text-anchor="middle" class="">Checks which tools are enabled</text>
+<path d="M550 308V329H285V354 M550 329H815V354" class="wire"/>
+<path d="M279 347h12l-6 8z" fill="#7b8da4"/>
+<path d="M809 347h12l-6 8z" fill="#7b8da4"/>
+<rect x="30" y="355" width="510" height="858" rx="20" fill="#ddf3ef" stroke="none"/>
+<text x="53" y="392" font-size="27" font-weight="700" style="fill:#006655" text-anchor="start" class="">Local execution</text>
+<text x="53" y="420" font-size="19" font-weight="400" style="fill:#006655" text-anchor="start" class="">No internet or wallet required</text>
+<rect x="560" y="355" width="510" height="858" rx="20" fill="#e6edff" stroke="none"/>
+<text x="583" y="392" font-size="27" font-weight="700" style="fill:#284ba2" text-anchor="start" class="">Hosted execution</text>
+<text x="583" y="420" font-size="19" font-weight="400" style="fill:#284ba2" text-anchor="start" class="">Internet required</text>
+<rect x="49" y="438" width="230" height="48" rx="12" fill="#006655" stroke="none"/>
+<text x="80" y="470" font-size="22" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">💻</text>
+<text x="105" y="470" font-size="21" font-weight="700" style="fill:white" text-anchor="start" class="">CLI</text>
+<rect x="291" y="438" width="230" height="48" rx="12" fill="#006655" stroke="none"/>
+<text x="322" y="470" font-size="22" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🔌</text>
+<text x="347" y="470" font-size="21" font-weight="700" style="fill:white" text-anchor="start" class="">Local MCP</text>
+<rect x="579" y="438" width="210" height="48" rx="12" fill="#284ba2" stroke="none"/>
+<text x="610" y="470" font-size="22" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">👛</text>
+<text x="635" y="470" font-size="21" font-weight="700" style="fill:white" text-anchor="start" class="">Wallet</text>
+<rect x="841" y="438" width="210" height="48" rx="12" fill="#284ba2" stroke="none"/>
+<text x="872" y="470" font-size="22" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🔑</text>
+<text x="897" y="470" font-size="21" font-weight="700" style="fill:white" text-anchor="start" class="">x402</text>
+<text x="815" y="470" font-size="31" font-weight="700" style="fill:#284ba2" text-anchor="middle" class="">→</text>
+<!-- Chat -->
+<rect x="49" y="504" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="81" y="547" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">💬</text>
+<text x="111" y="533" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Chat</text>
+<text x="111" y="557" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">LFM3 1.7B</text>
+<rect x="430" y="522" width="76" height="32" rx="16" fill="#dcf3ec" stroke="none"/>
+<text x="468.0" y="544" font-size="16" font-weight="700" style="fill:#006655" text-anchor="middle" class="">Pi 013</text>
+<rect x="579" y="504" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="611" y="547" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🔀</text>
+<text x="641" y="533" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Auto Router</text>
+<text x="641" y="557" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Paid inference</text>
+<rect x="919" y="522" width="117" height="32" rx="16" fill="#fff0db" stroke="none"/>
+<text x="977.5" y="544" font-size="16" font-weight="700" style="fill:#894206" text-anchor="middle" class="">Quote only</text>
+<!-- OptMem -->
+<rect x="49" y="582" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="81" y="625" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🧠</text>
+<text x="111" y="611" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">OptMem</text>
+<text x="111" y="635" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Personal notes</text>
+<rect x="430" y="600" width="76" height="32" rx="16" fill="#dcf3ec" stroke="none"/>
+<text x="468.0" y="622" font-size="16" font-weight="700" style="fill:#006655" text-anchor="middle" class="">Pi 013</text>
+<rect x="579" y="582" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="611" y="625" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🧠</text>
+<text x="641" y="611" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">OptMem</text>
+<text x="641" y="635" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Wallet-scoped notes</text>
+<rect x="971" y="600" width="65" height="32" rx="16" fill="#e6edff" stroke="none"/>
+<text x="1003.5" y="622" font-size="16" font-weight="700" style="fill:#284ba2" text-anchor="middle" class="">Hub</text>
+<!-- Inbox -->
+<rect x="49" y="660" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="81" y="703" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">📥</text>
+<text x="111" y="689" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Inbox</text>
+<text x="111" y="713" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Open tasks</text>
+<rect x="430" y="678" width="76" height="32" rx="16" fill="#dcf3ec" stroke="none"/>
+<text x="468.0" y="700" font-size="16" font-weight="700" style="fill:#006655" text-anchor="middle" class="">Pi 013</text>
+<rect x="579" y="660" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="611" y="703" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">📥</text>
+<text x="641" y="689" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Inbox</text>
+<text x="641" y="713" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Open tasks</text>
+<rect x="940" y="678" width="96" height="32" rx="16" fill="#eef1f6" stroke="none"/>
+<text x="988.0" y="700" font-size="16" font-weight="700" style="fill:#57677c" text-anchor="middle" class="">Planned</text>
+<!-- Voice -->
+<rect x="49" y="738" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="81" y="781" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🎙️</text>
+<text x="111" y="767" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Voice</text>
+<text x="111" y="791" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">LFM3 Audio 2B</text>
+<rect x="430" y="756" width="76" height="32" rx="16" fill="#dcf3ec" stroke="none"/>
+<text x="468.0" y="778" font-size="16" font-weight="700" style="fill:#006655" text-anchor="middle" class="">Pi 013</text>
+<rect x="579" y="738" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="611" y="781" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🎙️</text>
+<text x="641" y="767" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Voice</text>
+<text x="641" y="791" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Transcription</text>
+<rect x="940" y="756" width="96" height="32" rx="16" fill="#eef1f6" stroke="none"/>
+<text x="988.0" y="778" font-size="16" font-weight="700" style="fill:#57677c" text-anchor="middle" class="">Planned</text>
+<!-- Scheduler -->
+<rect x="49" y="816" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="81" y="859" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">⏰</text>
+<text x="111" y="845" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Scheduler</text>
+<text x="111" y="869" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Local reminders</text>
+<rect x="430" y="834" width="76" height="32" rx="16" fill="#dcf3ec" stroke="none"/>
+<text x="468.0" y="856" font-size="16" font-weight="700" style="fill:#006655" text-anchor="middle" class="">Pi 013</text>
+<rect x="579" y="816" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="611" y="859" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">⏰</text>
+<text x="641" y="845" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Scheduler</text>
+<text x="641" y="869" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Hosted tasks</text>
+<rect x="971" y="834" width="65" height="32" rx="16" fill="#e6edff" stroke="none"/>
+<text x="1003.5" y="856" font-size="16" font-weight="700" style="fill:#284ba2" text-anchor="middle" class="">Hub</text>
+<!-- Embeddings -->
+<rect x="49" y="894" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="81" y="937" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🧭</text>
+<text x="111" y="923" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Embeddings</text>
+<text x="111" y="947" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Multilingual E5 Small</text>
+<rect x="430" y="912" width="76" height="32" rx="16" fill="#dcf3ec" stroke="none"/>
+<text x="468.0" y="934" font-size="16" font-weight="700" style="fill:#006655" text-anchor="middle" class="">Pi 013</text>
+<rect x="579" y="894" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="611" y="937" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🧭</text>
+<text x="641" y="923" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Embeddings</text>
+<text x="641" y="947" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Multilingual E5 Small</text>
+<rect x="940" y="912" width="96" height="32" rx="16" fill="#eef1f6" stroke="none"/>
+<text x="988.0" y="934" font-size="16" font-weight="700" style="fill:#57677c" text-anchor="middle" class="">Planned</text>
+<!-- Inbox classifier -->
+<rect x="49" y="972" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="81" y="1015" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🏷️</text>
+<text x="111" y="1001" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Inbox classifier</text>
+<text x="111" y="1025" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Weighted ridge</text>
+<rect x="430" y="990" width="76" height="32" rx="16" fill="#dcf3ec" stroke="none"/>
+<text x="468.0" y="1012" font-size="16" font-weight="700" style="fill:#006655" text-anchor="middle" class="">Pi 013</text>
+<rect x="579" y="972" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="611" y="1015" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🏷️</text>
+<text x="641" y="1001" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Inbox classifier</text>
+<text x="641" y="1025" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Weighted ridge</text>
+<rect x="940" y="990" width="96" height="32" rx="16" fill="#eef1f6" stroke="none"/>
+<text x="988.0" y="1012" font-size="16" font-weight="700" style="fill:#57677c" text-anchor="middle" class="">Planned</text>
+<!-- Capability classifier -->
+<rect x="49" y="1050" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="81" y="1093" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🧮</text>
+<text x="111" y="1079" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Capability classifier</text>
+<text x="111" y="1103" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Ridge regression</text>
+<rect x="422" y="1068" width="84" height="32" rx="16" fill="#fff0db" stroke="none"/>
+<text x="464.0" y="1090" font-size="16" font-weight="700" style="fill:#894206" text-anchor="middle" class="">PR #25</text>
+<rect x="579" y="1050" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="611" y="1093" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🧮</text>
+<text x="641" y="1079" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Capability classifier</text>
+<text x="641" y="1103" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Ridge regression</text>
+<rect x="940" y="1068" width="96" height="32" rx="16" fill="#eef1f6" stroke="none"/>
+<text x="988.0" y="1090" font-size="16" font-weight="700" style="fill:#57677c" text-anchor="middle" class="">Planned</text>
+<!-- Reflection -->
+<rect x="49" y="1128" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="81" y="1171" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🪞</text>
+<text x="111" y="1157" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Reflection</text>
+<text x="111" y="1181" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Optional check-ins</text>
+<rect x="417" y="1146" width="89" height="32" rx="16" fill="#fff0db" stroke="none"/>
+<text x="461.5" y="1168" font-size="16" font-weight="700" style="fill:#894206" text-anchor="middle" class="">In code</text>
+<rect x="579" y="1128" width="472" height="68" rx="12" fill="#ffffff" stroke="none"/>
+<text x="611" y="1171" font-size="24" font-weight="400" style="fill:#132640" text-anchor="middle" class="emoji">🪞</text>
+<text x="641" y="1157" font-size="22" font-weight="700" style="fill:#132640" text-anchor="start" class="">Reflection</text>
+<text x="641" y="1181" font-size="18" font-weight="400" style="fill:#475f78" text-anchor="start" class="">Optional check-ins</text>
+<rect x="940" y="1146" width="96" height="32" rx="16" fill="#eef1f6" stroke="none"/>
+<text x="988.0" y="1168" font-size="16" font-weight="700" style="fill:#57677c" text-anchor="middle" class="">Planned</text>
+<text x="42" y="1251" font-size="21" font-weight="700" style="fill:#132640" text-anchor="start" class="">Both</text>
+<text x="115" y="1251" font-size="20" font-weight="400" style="fill:#364e67" text-anchor="start" class="">Choose one path per request. Data stays separate. Sync is planned.</text>
+<text x="42" y="1293" font-size="17" font-weight="700" style="fill:#445b74" text-anchor="start" class="">Target design  /  13 Dec 2026</text>
+<text x="1058" y="1293" font-size="17" font-weight="400" style="fill:#445b74" text-anchor="end" class="">Hub = listed online. Planned = unavailable today.</text>
+</svg>

@@ -1,5 +1,15 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
+## One choice per capability
+
+[![Available and proposed ways to run each module](modules.svg)](ASSISTANT-MAP.md#where-each-module-runs)
+
+Location belongs to each capability. A device needs only the coordinator, a local input and local inference for a basic disconnected chat. A connected device can omit local generation and use Auto. Other agents should be able to call individual capabilities through the same small input and output contract. The wallet signs paid requests outside the model.
+
+**Design rule for both paths.** Resolve one destination before execution. Keep the chosen store explicit. If the device loses connectivity, never repeat an uncertain remote write locally. Reconcile the receipt first. Keep synchronization a separate owner choice. An owner who enabled local voice has not authorized uploading a recording.
+
+[Current interfaces and missing equivalents](ASSISTANT-MAP.md#where-each-module-runs) · [Exact model names](DECISIONS.md#exact-models)
+
 ## Offline components
 
 [Local and hosted diagrams, switches and launch commands](LOCAL-TOOLS.md) · [Source map](ASSISTANT-MAP.md) · [Results](WORKBOOK.md#local-capabilities)
