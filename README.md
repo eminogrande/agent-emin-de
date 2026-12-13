@@ -20,6 +20,8 @@ Run `python3 -m scripts.whatsapp_check --port 9933` with one local model. Compar
 
 [Pi assistant and WhatsApp trial](docs/PI-ASSISTANT.md) · With the existing local LFM3 profile, run `bash scripts/pi-assistant.sh check` to rehearse or `bash scripts/pi-assistant.sh enable` to activate the owner Inbox. Voice notes enter local chat. Use `/stats on`, `/feedback ...`, `/remember ...`, `/recall ...` and `/inbox`. The optional E5 classifier learns from owner corrections. All suggestions stay in review. No new inference provider, automatic spending or autonomous tool access.
 
+Run `python3 -m emin.metrics` on the Pi to see how often local replies finished normally or hit the output limit. The summary counts known finish reasons without message text.
+
 Try the [Inbox preview](docs/INBOX.md) for mixed English and German requests. Run `python3 scripts/inbox.py` for 32 offline examples. The private practice page now links to an editable priority view. Suggestions never start work.
 
 Vault records and browser sessions belong in an owner-controlled terminal, not a model reply. Agent tools block those services before payment. Never paste passwords, session links or pairing responses into chat.

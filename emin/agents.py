@@ -387,7 +387,8 @@ class Agents:
                     r"(?im)(?:^|[.!?]\s+)(?:ok(?:ay)?[,! ]+|sure[,! ]+)?"
                     r"(?:i(?:’ve|'ve| have| will|'ll|’ll)? )?(?:just |already )?"
                     r"(?:sent|paid|transferred|scheduled|booked|cancelled|canceled|saved|done|all set|remind you|send it|set a reminder)\b"
-                    r"|\b(?:ich habe|ich hab|wurde|ist|betrag|geld)\b[^.!?]{0,80}\b"
+                    r"|^(?:your |the )?payment (?:was |has been |is )?(?:sent|made|completed|processed)\b"
+                    r"|\b(?:ich habe|ich hab|wurde|ist|betrag|geld|zahlung)\b[^.!?]{0,80}\b"
                     r"(?:überwiesen|bezahlt|verschickt|gesendet|gebucht|gespeichert|erledigt)\b"
                     r"|^(?:erledigt|überwiesen|bezahlt|gesendet)\b",answer):
                     self.s.log(job,"unverified","local completion claim")

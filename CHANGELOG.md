@@ -5,6 +5,13 @@
 - Apply the WhatsApp style to local voice and text independently of the optional classifier. Limit local WhatsApp generation to 96 tokens and keep terminal chat at 512. Record finish reasons and count cutoffs.
 - Page stored chat and work results in up to four bubbles. Send `/more` for additional text without inference. Keep the complete incoming request and Inbox proposals.
 - Document the assistant goals, Pi handover and six-message disposable outbox check.
+- Integrate the Pi developer’s finish-reason counters and payment wording checks from 10cc5a6. Replay legacy replies through every stored page.
+
+## 2026-12-13 · Local reply checks
+
+- Record known local `finish_reason` values and aggregate them without prompts or replies. Keep older unmetered turns readable.
+- Exercise normal 320-token and cut-off 512-token WhatsApp delivery. Each single-paragraph fixture must produce one call and one queued reply. Only the cutoff gets an ellipsis.
+- Suppress three more examples of false payment receipts in local WhatsApp replies. This is a wording check, not evidence of any payment.
 
 ## 2026-12-13 · Local WhatsApp assistant
 
