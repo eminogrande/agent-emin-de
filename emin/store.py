@@ -58,6 +58,12 @@ class Store:
         with self.db() as db:
             return [dict(x) for x in db.execute(sql, args)]
 
+    def new_chat(self, tx=None):
+        # Bound by job ID so an older in-flight reply cannot leak into the new chat.
+        with (nullcontext(tx) if tx else self.db(True)) as db:
+            last = db.execute("SELECT coalesce(max(id),0) FROM jobs").fetchone()[0]
+            event(db, None, "new-chat", last)
+
     def submit(self, project, goal, kind="work", origin=None, parent=None, tx=None):
         with (nullcontext(tx) if tx else self.db(True)) as db:
             if parent:

@@ -168,6 +168,29 @@ The default is the loopback server on port 9931. Use `--url http://127.0.0.1:POR
 
 On an x86-64 CPU running llama.cpp b12977 with four threads, LiquidAI LFM2.5-350M Q4_K_M passed 3/8 exact text and 3/12 strict CEA checks. LFM2.5-1.2B-Instruct Q4_K_M passed 4/8 and 5/12. The smaller model attempted a stop on a negative instruction. Keep local fallback text-only. These small fixtures measure this prompt and tool contract. They do not establish Pi speed or general model quality.
 
+### Private Pi trials
+
+Use a separate checkout. Leave the live WhatsApp service, wallet, fallback and model selection alone. Run one model at a time and set the port to the actual model server. The commands below assume LFM3 on 9931 or an already running Tarkh server on 8080. Use `--model ID` if discovery is unavailable.
+
+```sh
+python3 scripts/scenarios.py --port 9931 | tee /tmp/lfm-trial.jsonl
+python3 scripts/scenarios.py --port 8080 | tee /tmp/tarkh-trial.jsonl
+```
+
+The script uses the packaged SOUL, synthetic messages and the agent's own schemas. No live config, chat history, WhatsApp, Auto, wallet, external MCP or paid discovery. Requests use temperature zero and a 240-token ceiling. Set reasoning off when starting each model. The first 14 cases cover short answers, corrections, German, a fresh chat, real local OptMem save and recall, steering and unwanted actions. Case 15 goes from CEA to PMA to worker and verifies the contents of a temporary file. Interactive jobs never start workers. Nothing in the trial directory survives a normal exit.
+
+Compare the same cases on the same Pi, first run and repeat. Each row shows wall time including follow-up calls, model-reported usage when available, actions, and the reply. This excludes WhatsApp delivery. The process returns 1 for any miss. Inspect exact wording failures separately from unwanted actions. Keep local actions disabled while any negative case triggers a tool. Keep this set out of training data and use separate corrected examples for tuning.
+
+For manual testing run `python3 scripts/scenarios.py --web --port 9931` on the Pi. On the Mac, replace `pi5` with the usual SSH destination and run this command.
+
+```sh
+ssh -N -L 127.0.0.1:8787:127.0.0.1:8787 pi5
+```
+
+Open [Pi trial](http://127.0.0.1:8787/) on the Mac. The page has one shared test session and no login. Keep it on loopback only. Use **Chat only** to judge conversational style. **Practice with tools** enables temporary jobs and memory. **New chat** keeps test notes and jobs. **Erase trial** discards the session. **Run scenarios** uses separate disposable sessions. Close both processes with Ctrl+C.
+
+In the updated terminal and WhatsApp bridge, `/new` starts a fresh conversation for the single owner across both channels. It preserves the journal, saved notes, pending work and reminders. It does not cancel an in-flight message or flush model caches. Use it when changing topics. Production local chat has no memory tool. Use `python3 -m emin note personal "I prefer tea"` and `python3 -m emin recall personal tea` for explicit local storage and lookup. Notes never automatically enter local chat.
+
 ### Optional Liquid audio on the Pi
 
 Keep Whisper as the default. To compare [LFM3-Audio-2B](https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF), install ffmpeg and use a separate local llama.cpp server with audio support. Keep the text model on its existing port. The Q4_K_M model plus matching Q4_K_M projector are about 1.27 GB on disk.

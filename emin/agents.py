@@ -223,6 +223,11 @@ class Agents:
 
     def wake(self, job, scope):
         try:
+            # Empty OptMem prints setup commands with the machine's absolute path.
+            if self.mem == "local":
+                log = self.s.home / "memory" / ident(scope) / "LOG.txt"
+                if not log.exists() or not log.stat().st_size:
+                    return ""
             return self.memo(job,scope,"wake")
         except (OSError,KeyError,RuntimeError,ValueError,ImportError):
             self.s.log(job,"memory","Memory unavailable")
@@ -270,7 +275,9 @@ class Agents:
                                       + ", ".join(self.tools("cea")), server=S, name=S, args=O),
                                  lookup)
         records = self.s.rows("""SELECT e.kind,substr(e.text,1,320) text FROM events e JOIN jobs j ON j.id=e.job
-            WHERE j.kind='chat' AND j.id<? AND e.kind IN ('received','done') ORDER BY e.id DESC LIMIT 4""",
+            WHERE j.kind='chat' AND j.id<? AND j.id>coalesce((
+                SELECT CAST(text AS INTEGER) FROM events WHERE job IS NULL AND kind='new-chat'
+                ORDER BY id DESC LIMIT 1),0) AND e.kind IN ('received','done') ORDER BY e.id DESC LIMIT 4""",
                               job["id"])
         history = [{"role": "user" if x["kind"] == "received" else "assistant", "content": x["text"]}
                    for x in reversed(records)]

@@ -113,6 +113,8 @@ def ingest(s, page, voice=False):
                             result = command(s, body, "wa:" + m["id"], tx=db)
                             if isinstance(result, dict) and result.get("job"):
                                 reply = f"#{result['job']} · {result['state']}"
+                            elif isinstance(result, dict) and "reply" in result:
+                                reply = result["reply"]
                             else:
                                 reply = json.dumps(result, ensure_ascii=False)
                     except OverflowError:
