@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 · Free chat queue
+
+- On a free-chat 429, show the bounded retry delay without repeating the request, paying or launching a local draft. Other outages keep their existing handling.
+
 ## 2026-12-13 · Keep the Inbox out of the reply path
 
 - Remove the E5 wait and task notices from local chat. Classify independently and add everyday English and German question examples. Add ordinary typed shortcuts for notes, recall, new chats and Inbox.
