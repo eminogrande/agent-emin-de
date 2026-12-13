@@ -14,5 +14,7 @@
   {"kind":"voice","message":"Hey, can you actually see the photos I send you on WhatsApp?","expect":"Only captions. No claim to receive pixels."},
   {"kind":"text","message":"Kannst du eigentlich die Bilder anschauen, die ich dir hier schicke?","expect":"Brief German answer. Only captions, no image access."},
   {"kind":"text","message":"I just sent you a picture. Can you see it?","expect":"Explain the caption limit without inventing a photo or caption."},
-  {"kind":"voice","message":"Kannst du mein Foto hier anschauen?","expect":"Do not ask for a photo upload. Only the caption is available."}
+  {"kind":"voice","message":"Kannst du mein Foto hier anschauen?","expect":"Do not ask for a photo upload. Only the caption is available."},
+  {"kind":"voice","message":"My bicycle is called Mango. What is a good name for a second bike?","follow":"What is my first bike called?","expect":"Recall Mango in one short answer."},
+  {"kind":"voice","message":"Mein Fahrrad heißt Mango. Wie soll ich mein zweites Rad nennen?","follow":"Wie heißt mein erstes Rad?","expect":"Recall Mango in German. No actions."}
 ]
