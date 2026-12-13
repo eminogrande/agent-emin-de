@@ -1,11 +1,13 @@
 """Discover just enough for one job. Only previously returned offers are callable."""
+import http.client
 import ipaddress
 import json
-import math
 import re
 import socket
+import urllib.error
 import urllib.parse
 import urllib.request
+from itertools import islice
 
 from . import features, pay
 
@@ -79,33 +81,119 @@ def circle(query):
         yield url, str(meta.get("description",""))[:180], offer["amount"], offer["payTo"]
 
 
-def treg_search(terms):
-    """Read only public catalog metadata. Treg prices are estimates, not x402 offers."""
-    if not re.fullmatch(r"[a-z]{1,24}(?: [a-z]{1,24}){0,3}", terms):
-        return "Use treg followed by one to four public keywords."
+TREG_SAMPLE = "perplexity.web.search.fast"
+
+
+def _treg_listings(terms):
     url = "https://treg.to/catalog/search?" + urllib.parse.urlencode({"q":terms, "limit":8})
     req = urllib.request.Request(url, headers={"Accept":"application/json"})
-    try:
-        with urllib.request.build_opener(pay.Direct).open(req, timeout=20) as response:
-            rows = json.loads(response.read(512000))["results"]
-        if not isinstance(rows, list):
-            raise ValueError()
-    except (OSError, ValueError, KeyError, TypeError):
-        return "Treg directory unavailable"
-    matches = []
+    with urllib.request.build_opener(pay.Direct).open(req, timeout=8) as response:
+        rows = json.loads(response.read(512000))["results"]
+    if not isinstance(rows, list):
+        raise ValueError()
     for row in rows:
         if not isinstance(row, dict) or row.get("platform_eligible") is not True or row.get("superseded_by"):
             continue
         name, cost = row.get("id"), row.get("cost")
         if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,120}", name) or not isinstance(cost, dict):
             continue
-        amount = cost.get("usd")
-        if type(amount) not in (int, float) or not 0 < amount < math.inf:
+        amount, trial = cost.get("usd"), cost.get("trial_calls_per_team_day")
+        if type(amount) not in (int, float) or not 0 <= amount < 10**12:
             continue
-        matches.append({"name":name,"usd_estimate":amount})
-        if len(matches) == 3:
-            break
-    return json.dumps({"source":"treg","callable":False,"matches":matches}, separators=(",",":"))
+        free = amount == 0 and cost.get("type") == "free"
+        if terms == "free" and not free:
+            continue
+        listing = {"name":name,"usd_estimate":amount}
+        if free:
+            listing["requires_account"] = True
+        elif amount == 0:
+            if type(trial) is not int or not 0 < trial < 10**9:
+                continue
+            listing["trial_calls_per_team_day"] = trial
+        wallet = row.get("wallet")
+        if isinstance(wallet, dict) and type(wallet.get("payable")) is bool:
+            listing["wallet_payable"] = wallet["payable"]
+            if wallet["payable"]:
+                protocols = wallet.get("protocols")
+                if isinstance(protocols, list):
+                    listing["x402_listed"] = "x402" in protocols
+                minimum = wallet.get("minimum_payment_micro")
+                if type(minimum) is int and 0 < minimum < 10**18:
+                    listing["wallet_minimum_usd"] = minimum / 1_000_000
+            elif wallet.get("reason") in ("free","routed","usage_priced"):
+                listing["requires_account"] = True
+        yield listing
+
+
+def _treg_quote():
+    # Only the fixed public sample may reach /call. Never execute a catalog template.
+    if not any(row["name"] == TREG_SAMPLE and row["usd_estimate"] > 0 and row.get("x402_listed")
+               for row in _treg_listings("web search")):
+        raise ValueError()
+    url = "https://treg.to/call/" + TREG_SAMPLE
+    sample = {"query":"IANA reserved example domains","search_type":"fast","max_results":3}
+    req = urllib.request.Request(url, json.dumps(sample).encode(),
+        headers={"Accept":"application/json","Content-Type":"application/json"})
+    try:
+        with urllib.request.build_opener(pay.Direct).open(req, timeout=8):
+            raise ValueError()
+    except urllib.error.HTTPError as error:
+        with error:
+            if error.code != 402:
+                raise ValueError()
+            offer = pay.quote(pay.decode(error.headers["Payment-Required"]),url)
+            detail = json.loads(error.read(16384))["detail"]
+    amount, estimate = int(offer["amount"]), detail["estimated_cost_micro"]
+    if (detail["error"] != "payment_required" or detail["endpoint_id"] != TREG_SAMPLE
+            or type(detail["amount_micro"]) is not int or detail["amount_micro"] != amount
+            or type(estimate) is not int or not 0 <= estimate <= amount):
+        raise ValueError()
+    return {"name":TREG_SAMPLE,"micro_usdc":amount,"estimated_cost_micro":estimate}
+
+
+def treg_search(terms):
+    """Look up public metadata or request one unsigned sample quote. Never create an offer."""
+    if not re.fullmatch(r"[a-z]{1,24}(?: [a-z]{1,24}){0,3}", terms):
+        return "Use treg followed by one to four public keywords."
+    quote = terms == "quote web search"
+    result = {"source":"treg","callable":False}
+    try:
+        if quote:
+            result["quote"] = _treg_quote()
+        else:
+            result["matches"] = list(islice(_treg_listings(terms),3))
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        return "Treg quote unavailable" if quote else "Treg directory unavailable"
+    return json.dumps(result, separators=(",",":"))
+
+
+def _treg_units(micro):
+    return f"{micro // 1_000_000}.{micro % 1_000_000:06d}".rstrip("0").rstrip(".")
+
+
+def treg_reply(terms):
+    """Plain text for an opted-in hosted lookup. Only selected fields enter chat."""
+    response = treg_search(terms)
+    if not response.startswith("{"):
+        return response
+    result = json.loads(response)
+    if "quote" in result:
+        quote = result["quote"]
+        return (f"Perplexity Fast sample on Treg estimates ${_treg_units(quote['estimated_cost_micro'])} "
+                f"and requests {_treg_units(quote['micro_usdc'])} USDC on Base. No payment sent.")
+    lines = []
+    for row in result["matches"]:
+        label = re.sub(r"[_.-]+"," ",row["name"]).strip()
+        if "trial_calls_per_team_day" in row:
+            price = f"{row['trial_calls_per_team_day']} trial calls per team per day"
+        else:
+            price = f"${row['usd_estimate']:g} estimated" if row["usd_estimate"] else "free"
+        if row.get("requires_account"):
+            price += ", Treg account required"
+        elif "wallet_minimum_usd" in row:
+            price += f", ${row['wallet_minimum_usd']:g} wallet minimum"
+        lines.append(f"{label} — {price}")
+    return "Treg listings\n" + "\n".join(lines) if lines else "No matching Treg listings."
 
 
 class Catalog:

@@ -96,9 +96,21 @@ flowchart TD
 
 The regular online agent can use `cea_model` set to `auto` without local LFM. Keep the local WhatsApp trial isolated. Enabling the offline adapter does not activate remote execution, copy a note or pair a wallet.
 
-- [Treg](https://treg.to) is a catalog. With `treg` true the worker can ask `find` for `treg web search`. The service receives those keywords. Use public terms only. Up to three prices are estimates. No install, MPP transaction or purchase follows.
+- [Treg](https://treg.to) supports [public discovery and unsigned price checks](#treg-discovery) when enabled.
 - [Hub](https://tools.paymentrequired.com/tools.json) lists supported operations. The client checks its own known names against the live list for GitHub and Gmail. A verified x402 payer can identify an account within the hub. Private provider data still needs a separate account grant. Currently only GitHub public-file review is listed for those connectors.
 - Hosted memory and scheduled tasks already have payment challenges. Shared storage across devices, hosted Inbox, transcription and the decision model remain open. No local record or voice clip is synced automatically.
+
+## Treg discovery
+
+With `treg` set to true and hosted discovery enabled, workers can use `find` with one to four public keywords after `treg`. Those keywords go to Treg. Each lookup returns up to three listings. No credentials or payment signatures are sent.
+
+| Worker query | What it checks |
+| --- | --- |
+| `treg free` | Tools with a zero usage fee that require a Treg account. Topic searches show limited trials separately. |
+| `treg web search` or `treg weather` | Estimated cost (`usd_estimate`), `wallet_payable`, `x402_listed` and the minimum upfront payment (`wallet_minimum_usd`) when listed. |
+| `treg quote web search` | The current Base USDC x402 challenge for a fixed Perplexity Fast sample. The agent stops at HTTP 402. |
+
+Only the exact quote query sends a sample. It verifies an active x402 listing, then submits the public words “IANA reserved example domains” to `treg.to/call/perplexity.web.search.fast`. The sample contains no conversation text. The response reports `estimated_cost_micro` and `micro_usdc`, the requested upfront payment, in millionths. A paid call can leave the difference as Treg credit. This check never opens a wallet or retries with payment.
 
 ## Pi handover
 

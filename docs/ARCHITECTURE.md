@@ -28,7 +28,7 @@ The owner bridge asks the existing loopback E5 service for the topic of an activ
 
 The [location filter](../emin/features.py) limits which paths already configured clients can use. Local owner requests stay local. Hosted memory still requires explicit hosted memory mode. Hosted schedules use the hub task API. Each request has one destination. [Examples](LOCAL-TOOLS.md#pick-what-runs)
 
-The trusted CLI and MCP stdio processes share one adapter. They can run without chat inference. Only enabled groups are exposed. No network listener is created by the adapter. Owner-scoped hosted tools and Auto stay on the existing x402 path. The optional Treg catalog returns price estimates with no executable offers.
+The trusted CLI and MCP stdio processes share one adapter. They can run without chat inference. Only enabled groups are exposed. No network listener is created by the adapter. Owner-scoped hosted tools and Auto stay on the existing x402 path. The optional [Treg catalog](LOCAL-TOOLS.md#treg-discovery) reports account requirements, trial allowances, usage estimates and wallet minimums. Only the exact `treg quote web search` query can submit a fixed public sample after confirming an active x402 listing. The catalog validates the HTTP 402 header against the fixed URL and Base USDC asset, checks the amount against the response body and returns only the sample name and prices. It never follows redirects, opens a wallet or creates executable Treg offers.
 
 ## Rehearsal boundary
 

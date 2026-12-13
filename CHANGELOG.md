@@ -17,6 +17,12 @@
 - Show proposals separately from reviewed tasks, exclude archived items and distinguish an unavailable board from an empty one. Update the [replay](scripts/assistant_check.py) to use the same transcript path.
 - Add [seven offline regression tests](tests/test_owner_reads.py). Four earlier misses now return local records. Implicit preference and name questions remain open in [#24](https://github.com/eminogrande/agent-emin-de/issues/24). No Pi deployment.
 
+## 2026-12-13 · Treg account requirements and unsigned price check
+
+- Show account requirements on free listings. Distinguish limited team trials from free calls and unknown prices.
+- Add an explicit `treg quote web search` check against the active Perplexity Fast listing. Keep ordinary searches on the public catalog.
+- Test the [public sample](tests/test_treg.py) offline with a reduced HTTP 402 response and reject mismatched tool, network or amount.
+
 ## 2026-12-13 · Pi 015 preflight and review
 
 - Add one German service explanation example after a missed Pi calibration question. Leave evaluation questions, model files and confidence thresholds unchanged.
@@ -56,6 +62,11 @@
 - Expose read-only `discovery.lookup` by public name or link through the local CLI and MCP. Filter existing memory, scheduling and discovery paths independently. No automatic installation, connection, cloud copy or payment.
 - Cover [Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) follow-ups for private note matching, disabled drafts, reminder cancellation, short review discovery and replay scoring.
 - Update the [module map](docs/ASSISTANT-MAP.md), [editable cases](scripts/tool-conversation.json), [measurements](docs/WORKBOOK.md#tool-conversations) and [Pi handover](docs/LOCAL-TOOLS.md#pi-handover).
+
+## 2026-12-13 · Treg wallet prices
+
+- Show the wallet minimum separately from the usage estimate and distinguish account-only search listings from x402 listings. Preserve discovery-only behavior.
+- A live unsigned search returned a 0.01 USDC challenge for an estimated $0.001 call. Cover this case in the [catalog tests](tests/test_treg.py).
 
 ## 2026-12-13 · Choose execution per module
 

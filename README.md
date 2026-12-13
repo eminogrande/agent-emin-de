@@ -22,6 +22,8 @@ A device can keep voice and memory local while using paid Auto for chat. With bo
 
 **Try a link.** Ask “Can you use iban.paymentrequired.com, please?” then ask if it can be connected. The assistant checks a small local directory and configured endpoints. A match does not establish account access. See [what you can edit and what code enforces](docs/PI-ASSISTANT.md#where-behavior-lives).
 
+**Check a search price.** Enable [Treg discovery](docs/LOCAL-TOOLS.md) and ask a worker to use `find` with `treg web search`. For a live price check use `treg quote web search`. The worker sends a fixed public sample to Perplexity Fast through Treg and stops at the payment request. An estimated $0.001 search can require 0.01 USDC upfront. No funds move. Use `treg free` for listings that require a Treg account but have no usage fee.
+
 [Daily check-ins](docs/DAILY.md) use an editable [reflection preset](emin/skills/reflection/SKILL.md). After a long break the assistant waits for you to write. Scheduled messages start only after you choose a time zone. Type `pause check-ins` to stop them.
 
 [How the assistant works](docs/ASSISTANT-MAP.md) · See what runs on the Pi, what needs a wallet and how the Inbox relates to chat.
