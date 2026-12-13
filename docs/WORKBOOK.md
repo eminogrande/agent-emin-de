@@ -17,3 +17,9 @@ Short redacted field notes. Keep this file out of the model prompt. Write one da
 - Defer. Model training until [#4](https://github.com/eminogrande/agent-emin-de/issues/4) has evidence.
 
 [Inbox](https://github.com/eminogrande/agent-emin-de/issues/8) tracks importance and urgency. Auto chooses a model. Separate personal memory, short chat history and public project decisions. Link the next report, changelog and release here after review.
+
+## 2026-12-13 · Follow-up to #12
+
+The handoff should start with tested code. The implementer verifies that code on the actual device. Keep host tests and phone results separate.
+
+Replayed #12 on the matching LFM3 text weights. Two of three informal image questions got a false claim of vision. A bilingual example still failed on new wording. Keep the shorter caption description and check common claims against what the bridge actually receives. No new model call. The [phone run](../scripts/phone_cases.json) now includes four more variations. Evaluate clarity separately from factual correctness. A reply starting with yes and immediately qualifying it can still confuse someone.
