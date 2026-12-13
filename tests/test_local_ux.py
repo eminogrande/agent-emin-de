@@ -86,7 +86,7 @@ class LocalRecovery(unittest.TestCase):
             self.assertIn(linked, answer)
         self.assertIsNone(ask("write a story about IBAN or Wallet tools", topic="chat")[0])
         self.assertIsNone(ask("can you use IBAN or Missing tools?", topic="chat")[0])
-        body, records, events = ask("https://iban.paymentrequired.com https://wallet.paymentrequired.com")
+        body, records, events = ask("https://iban.paymentrequired.com https://passkey.paymentrequired.com")
         self.assertEqual(body, "which tool do you mean?")
         self.assertEqual([e["text"] for e in events], ["name.en"])
         self.assertIn("IBAN tool", ask("IBAN", records)[0])

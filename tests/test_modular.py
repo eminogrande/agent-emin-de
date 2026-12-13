@@ -36,7 +36,7 @@ class Modular(unittest.TestCase):
     def test_wallet_link_never_creates_a_key(self):
         os.environ.pop("EMIN_WALLET_ORIGIN", None)
         self.assertEqual(runtime.command(self.s,"/wallet Atlas")["register"],
-                         "https://wallet.paymentrequired.com/register?name=atlas")
+                         "https://passkey.paymentrequired.com/register?name=atlas")
         with self.assertRaises(ValueError):
             runtime.command(self.s,"/wallet atlas&pair=bad")
         self.assertFalse((self.s.home/"wallets"/"cea").exists())
@@ -66,8 +66,9 @@ class Modular(unittest.TestCase):
         with patch("urllib.request.build_opener") as opener:
             response = opener.return_value.open.return_value.__enter__.return_value
             response.read.return_value = b'{"signature":null}'
-            for origin in ("https://wallet.paymentrequired.com", "https://passkey.paymentrequired.com"):
-                if proofs:
+            origin = "https://passkey.paymentrequired.com"
+            for explicit in (False, True):
+                if explicit:
                     os.environ["EMIN_WALLET_ORIGIN"] = origin
                 with self.assertRaisesRegex(ValueError, "Incorrect Safe co-signature"):
                     signer.authorize(auth)
@@ -82,9 +83,12 @@ class Modular(unittest.TestCase):
     def test_wallet_lookalikes_rejected_before_registration_or_cosigning(self):
         from emin import safe
         with patch("urllib.request.build_opener") as opener:
-            for label in ("paski", "passkeys", "pass-key", "pas\u0455key", "passkey.test"):
-                with self.subTest(label=label):
-                    os.environ["EMIN_WALLET_ORIGIN"] = f"https://{label}.paymentrequired.com"
+            for host in ("wallet.paymentrequired.com", "connect.nuri.com", "wallet.nuri.com",
+                         "paski.paymentrequired.com", "passkeys.paymentrequired.com",
+                         "pass-key.paymentrequired.com", "pas\u0455key.paymentrequired.com",
+                         "passkey.test.paymentrequired.com"):
+                with self.subTest(host=host):
+                    os.environ["EMIN_WALLET_ORIGIN"] = f"https://{host}"
                     with self.assertRaisesRegex(ValueError, "EMIN_WALLET_ORIGIN"):
                         runtime.command(self.s, "/wallet Atlas")
                     with self.assertRaisesRegex(ValueError, "EMIN_WALLET_ORIGIN"):

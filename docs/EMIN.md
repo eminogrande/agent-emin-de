@@ -84,7 +84,7 @@ python3 -m venv "$HOME/.emin/signer"
 PYTHON="$HOME/.emin/signer/bin/python" sh scripts/pi-setup.sh
 ```
 
-Open the registration link, confirm the passkey and verify the same address on a second sign-in. Select **Connect my own Pi**. Enter only the device code from your own terminal and choose **Enable Pi co-signing**. Paste the encrypted response back in that terminal. Compare the displayed addresses before funding. Pairing refuses to overwrite an existing key. The wallet command only shows the paired address or a setup link.
+Open the registration link at `https://passkey.paymentrequired.com/register`, confirm the passkey and verify the same address on a second sign-in. Remove any old `EMIN_WALLET_ORIGIN` setting before pairing or using the co-signer. Select **Connect my own Pi**. Enter only the device code from your own terminal and choose **Enable Pi co-signing**. Paste the encrypted response back in that terminal. Compare the displayed addresses before funding. Pairing refuses to overwrite an existing key. The wallet command only shows the paired address or a setup link.
 
 New pairing gives the Pi one derived device key for a Base 2-of-4 Safe. Together the device and the wallet service can spend the entire funded balance. Use the passkey page to pause new co-signatures. A pause does not invalidate signatures already issued or rotate the device key. Only fund after activation, address comparison and review. An existing 32-byte file still controls its original single-key wallet and cannot be upgraded in place. Use a separate agent wallet and fund only its budget. All roles share it. No automatic top-ups.
 

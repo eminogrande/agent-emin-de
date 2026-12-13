@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 DIRECTORY = json.loads(Path(__file__).with_name("services.json").read_text())
 # Only the first-party servers checked by scripts/check-services.py --inventory.
 MCP = {f"{service}.paymentrequired.com" for service in
-       "wallet banking iban calls router remit mail inbox vault buybitcoin tools".split()}
+       "banking iban calls router remit mail inbox vault buybitcoin tools".split()}
 LINK = re.compile(r"(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?",re.I|re.ASCII)
 # Keep mixed requests in chat. This vocabulary can only select a directory read.
 CHECK = set(("can could you i we which use it this that what do does the tool tools mcp available "

@@ -6,14 +6,14 @@ import os
 import re
 from getpass import getpass
 
-DEFAULT_WALLET_ORIGIN = "https://wallet.paymentrequired.com"
+WALLET_ORIGIN = "https://passkey.paymentrequired.com"
 
 
 def wallet_origin():
-    origin = os.environ.get("EMIN_WALLET_ORIGIN", DEFAULT_WALLET_ORIGIN)
-    if origin not in (DEFAULT_WALLET_ORIGIN, "https://passkey.paymentrequired.com"):
-        raise ValueError("Unsupported EMIN_WALLET_ORIGIN")
-    return origin
+    # Reject stale deployments explicitly instead of routing a device to a different signer.
+    if os.environ.get("EMIN_WALLET_ORIGIN", WALLET_ORIGIN) != WALLET_ORIGIN:
+        raise ValueError(f"EMIN_WALLET_ORIGIN must be unset or {WALLET_ORIGIN}")
+    return WALLET_ORIGIN
 
 
 def ephemeral():

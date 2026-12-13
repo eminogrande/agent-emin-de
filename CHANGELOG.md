@@ -20,9 +20,10 @@
 - Give local callers shorter corrections for invalid input. Narrow worker discovery to the requested operation and make ambiguous names require a service. Clarify the four owner-only mail operations.
 - Extend the [Pi preflight](scripts/pi-assistant.sh), [replays](scripts/setup-cases.json), [architecture](docs/ARCHITECTURE.md) and [workbook](docs/WORKBOOK.md#setup-and-follow-ups).
 
-## 2026-12-13 · Optional wallet origin
+## 2026-12-13 · Single passkey origin
 
-- Accept `https://passkey.paymentrequired.com` through `EMIN_WALLET_ORIGIN` for registration and Safe co-signing. Keep the existing wallet host as the default and preserve Safe v2 signatures. Verify the corrected host and reject similar spellings before registration or signing can send a request.
+- Use `https://passkey.paymentrequired.com` exclusively for registration and Safe co-signing. Preserve the Safe v2 signature label. Reject obsolete settings before sending requests.
+- Update the wallet directory, setup guide and public probe. Remove the earlier wallet host from MCP inventory. The passkey service is a dedicated HTTP wallet.
 
 ## 2026-12-13 · Tool questions and service discovery
 
