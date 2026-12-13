@@ -65,7 +65,9 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
         # Only the pending conversation can answer this with a short service name.
         store.log(job, "capability", "name.de" if german else "name.en")
         return "welches tool meinst du?" if german else "which tool do you mean?"
+
     if not links:
+        choices = []
         phrase = " " + " ".join(w.casefold().strip(",.?!") for w in words) + " "
         for key, card in DIRECTORY.items():
             name = card[0].casefold()
@@ -80,6 +82,14 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
             explicit = rest & {"tool","service","mcp"} and not (rest - CHECK - setup - {"service","with","work"})
             if explicit or (about_service and rest):
                 known.append(key)
+            elif terms & {"or","oder"} and terms & {"tool","tools","service","mcp"}:
+                choices.append(key)
+        # E5 can pick Wallet or ordinary chat before it sees a choice.
+        # Only clarify when exact service names account for the remaining words.
+        if len(choices)>1:
+            names = {word for key in choices for word in DIRECTORY[key][0].casefold().split()}
+            if not (terms - names - CHECK - setup - {"or","oder","service"}):
+                known = choices
     if not known and not links and records and records[0]["kind"]=="done":
         # The entire reply may be a service name after a request to clarify.
         key = public_key(" ".join(words))

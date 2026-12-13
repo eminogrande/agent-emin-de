@@ -3,7 +3,8 @@
 ## 2026-12-13 · Pi 015 preflight and review
 
 - Add one German service explanation example after a missed Pi calibration question. Leave evaluation questions, model files and confidence thresholds unchanged.
-- Remember the language of a service choice for the next answer. Preserve conditional installation instructions while still suppressing direct completion claims.
+- Remember the language of a service choice for the next answer. Clarify short, explicit alternatives even when E5 predicts wallet or chat, as it did on the Pi.
+- Preserve conditional installation instructions while still suppressing direct completion claims.
 - Require a delivered voice preview for answer-only checks. A hidden topic must not hide the first answer bubble.
 
 ## 2026-12-13 · Explain a service or check its connection

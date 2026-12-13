@@ -75,14 +75,17 @@ class LocalRecovery(unittest.TestCase):
             route = self.s.rows("SELECT text FROM events WHERE job=? AND kind='capability'", job["id"])
             return body, [{"job": job["id"], "kind": "done", "text": body}], route
 
-        for text, question, route, linked in [
-                ("can you use IBAN or Wallet tools?", "which tool do you mean?", "name.en", "IBAN tool"),
-                ("kannst du IBAN oder Wallet tools nutzen?", "welches tool meinst du?", "name.de", "IBAN-Tool")]:
-            body, records, events = ask(text)
+        for text, topic, question, route, linked in [
+                ("can you use IBAN or Wallet tools?", "tools", "which tool do you mean?", "name.en", "IBAN tool"),
+                ("can you use IBAN or Wallet tools?", "chat", "which tool do you mean?", "name.en", "IBAN tool"),
+                ("kannst du IBAN oder Wallet tools nutzen?", "wallet", "welches tool meinst du?", "name.de", "IBAN-Tool")]:
+            body, records, events = ask(text, topic=topic)
             self.assertEqual(body, question)
             self.assertEqual([e["text"] for e in events], [route])
-            answer, _, _ = ask("IBAN", records)
+            answer, _, _ = ask("IBAN", records, topic="chat")
             self.assertIn(linked, answer)
+        self.assertIsNone(ask("write a story about IBAN or Wallet tools", topic="chat")[0])
+        self.assertIsNone(ask("can you use IBAN or Missing tools?", topic="chat")[0])
         body, records, events = ask("https://iban.paymentrequired.com https://wallet.paymentrequired.com")
         self.assertEqual(body, "which tool do you mean?")
         self.assertEqual([e["text"] for e in events], ["name.en"])
