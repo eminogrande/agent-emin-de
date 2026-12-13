@@ -22,7 +22,7 @@
 
 ## 2026-12-13 · Single passkey origin
 
-- Use `https://passkey.paymentrequired.com` exclusively for registration and Safe co-signing. Preserve the Safe v2 signature label. Reject obsolete settings before sending requests.
+- Use `https://passkey.paymentrequired.com` exclusively for registration and Safe co-signing. Send the device’s EIP-712 SafeMessage signature to the co-signer and reuse it in the final Safe payload. Reject stale signatures. Reject obsolete settings before sending requests.
 - Update the wallet directory, setup guide and public probe. Remove the earlier wallet host from MCP inventory. The passkey service is a dedicated HTTP wallet.
 
 ## 2026-12-13 · Tool questions and service discovery

@@ -54,29 +54,47 @@ class Modular(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec("eth_account"), "optional signer")
     @patch.dict(os.environ)
-    def test_wallet_cosign_transport_and_proof(self):
+    def test_wallet_cosigns_the_same_safe_message_once(self):
         from emin import safe
-        device = safe.Account.create()
+        device, remote = safe.Account.create(), safe.Account.create()
         signer = safe.Safe(dict(version=2, key=device.key, device=device.address.lower(),
-                                address="0x"+"11"*20, cosigner="0x"+"22"*20))
+                                address="0x"+"11"*20, cosigner=remote.address))
         auth = {"from":signer.address, "to":"0x"+"33"*20, "value":"1", "validAfter":"1",
                 "validBefore":"2", "nonce":"0x"+"44"*32}
+        token = safe.encode_typed_data(**safe.typed(auth))
+        message = safe.encode_typed_data(
+            domain_data={"chainId":8453, "verifyingContract":signer.address},
+            message_types={"SafeMessage":[{"name":"message", "type":"bytes"}]},
+            message_data={"message":safe.keccak(b"\x19"+token.version+token.header+token.body)})
+        second = "0x"+remote.sign_message(message).signature.hex()
         os.environ.pop("EMIN_WALLET_ORIGIN", None)
-        proofs = []
         with patch("urllib.request.build_opener") as opener:
             response = opener.return_value.open.return_value.__enter__.return_value
-            response.read.return_value = b'{"signature":null}'
+            response.read.return_value = json.dumps({"signature":second}).encode()
             origin = "https://passkey.paymentrequired.com"
             for explicit in (False, True):
                 if explicit:
                     os.environ["EMIN_WALLET_ORIGIN"] = origin
-                with self.assertRaisesRegex(ValueError, "Incorrect Safe co-signature"):
-                    signer.authorize(auth)
+                with patch.object(signer.device, "sign_message", wraps=signer.device.sign_message) as sign:
+                    combined = signer.authorize(auth)
+                    sign.assert_called_once_with(message)
                 request = opener.return_value.open.call_args.args[0]
                 self.assertEqual(request.full_url, origin + "/passkey/cosign")
-                proofs.append(json.loads(request.data)["proof"])
-            self.assertEqual(proofs[0], proofs[1])
-            self.assertEqual(opener.call_count, 2)
+                body = json.loads(request.data)
+                self.assertEqual(set(body), {"authorization", "agent_signature"})
+                self.assertEqual(body["authorization"], auth)
+                first = body["agent_signature"]
+                self.assertRegex(first, r"^0x[0-9a-f]{130}$")
+                self.assertEqual(safe.Account.recover_message(message, signature=first), device.address)
+                signatures = {device.address.lower():first[2:], remote.address.lower():second[2:]}
+                self.assertEqual(combined, "0x"+"".join(signatures[k] for k in sorted(signatures)))
+            # A valid signature for a different authorization cannot complete the payment.
+            with self.assertRaisesRegex(ValueError, "Incorrect Safe co-signature"):
+                signer.authorize(dict(auth, value="2"))
+            response.read.return_value = b'{"signature":null}'
+            with self.assertRaisesRegex(ValueError, "Incorrect Safe co-signature"):
+                signer.authorize(auth)
+            self.assertEqual(opener.call_count, 4)
 
     @unittest.skipUnless(importlib.util.find_spec("eth_account"), "optional signer")
     @patch.dict(os.environ)
