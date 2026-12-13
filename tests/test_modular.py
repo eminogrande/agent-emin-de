@@ -38,6 +38,17 @@ class Modular(unittest.TestCase):
             runtime.command(self.s,"/wallet atlas&pair=bad")
         self.assertFalse((self.s.home/"wallets"/"cea").exists())
 
+    def test_free_busy_explains_wait_without_payment_or_replay(self):
+        self.s.submit("test", "hi", "chat")
+        job = self.s.claim("chat")
+        busy = urllib.error.HTTPError(self.a.cfg["free"]["url"], 429, "private", {"Retry-After":"7"}, None)
+        with patch("emin.pay.post",side_effect=busy) as post:
+            with self.assertRaisesRegex(RuntimeError,"Free chat is busy. Wait 7 seconds"):
+                self.a.model(job,"cea",[],[])
+        post.assert_called_once()
+        self.assertEqual(post.call_args.args[3],{"model":"free","url":self.a.cfg["free"]["url"]})
+        self.assertFalse(self.s.rows("SELECT id FROM charges"))
+
     def test_free_never_pays(self):
         self.a.cfg["free"].update(x402=True,key_env="EXAMPLE")
         with patch("emin.pay.post",return_value=({"choices":[{"message":{"content":"hi"},"finish_reason":"stop"}]},{})) as post:

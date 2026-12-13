@@ -165,6 +165,11 @@ class Agents:
                 raise RuntimeError("Local chat unavailable. No other model was contacted.") from exc
             if provider != "free":
                 raise
+            if isinstance(exc,urllib.error.HTTPError) and exc.code == 429:
+                retry = (exc.headers or {}).get("Retry-After", "")
+                seconds = int(retry) if re.fullmatch(r"[0-9]{1,4}",retry) else 0
+                wait = f"{seconds} second{'s' if seconds != 1 else ''}" if 1 <= seconds <= 3600 else "a moment"
+                raise RuntimeError(f"Free chat is busy. Wait {wait} and try again.") from exc
             reason = f"HTTP {exc.code}" if isinstance(exc,urllib.error.HTTPError) else "network error"
             raise StarterOffline(f"Free Auto unavailable ({reason}). Try /local for a text answer or run python3 -m emin doctor.") from exc
         choices = r.get("choices") if isinstance(r, dict) else None
