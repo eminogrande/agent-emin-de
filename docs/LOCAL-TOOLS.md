@@ -77,6 +77,8 @@ flowchart TD
     Op -->|When enabled| Grant["🐙 GitHub or 📧 Gmail authorization"]
 ```
 
+[Auto 402-v0.3.5 is deployed with sponsored chat paused](https://github.com/eminogrande/router/issues/54#issuecomment-7674513680). [Tools PR 11](https://github.com/nuri-com/paymentrequired-tools/pull/11) adds read-only Gmail and GitHub profiles for separate testing. Provider approval still belongs to the owner. Neither change pairs the Pi.
+
 The regular online agent can use `cea_model` set to `auto` without local LFM. Keep the local WhatsApp trial isolated. Enabling the offline adapter does not activate remote execution, copy a note or pair a wallet.
 
 - [Treg](https://treg.to) is a catalog. With `treg` true the worker can ask `find` for `treg web search`. The service receives those keywords. Use public terms only. Up to three prices are estimates. No install, MPP transaction or purchase follows.

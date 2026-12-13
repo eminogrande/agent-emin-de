@@ -2,6 +2,8 @@
 
 ## 2026-12-13 · Local modules and capability descriptions
 
+- Record the router operator's 402-v0.3.5 rollout and sponsored pause. Link [read-only account tests](https://github.com/nuri-com/paymentrequired-tools/pull/11) and [CI results](https://github.com/eminogrande/agent-emin-de/actions/runs/49133405663).
+
 - Reuse the local multilingual E5 encoder for a second small classifier. Replace fixed capability question patterns with editable examples and enabled-feature descriptions. Keep explicit controls, permission checks and receipts separate. Disable ONNX Runtime telemetry during local inference.
 - Expose eight [CLI and MCP operations](docs/LOCAL-TOOLS.md) for notes, the Inbox, reminders, voice and classification. Add local group switches, support an E5 service with the Inbox disabled and include the subject when confirming a single reminder on the Pi.
 - Add opt-in public Treg discovery, consult the hub menu for GitHub and Gmail, and verify unsigned HTTP and MCP quotes with [check-hub-gates.py](scripts/check-hub-gates.py).

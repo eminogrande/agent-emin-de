@@ -42,7 +42,7 @@ The [last Pi report](https://github.com/eminogrande/pi5-server/blob/main/STATUS.
 | [🧰 Discovery](../emin/links.py#L22) | Identify a service and describe it | Link and follow-up tested for every directory entry. No install. |
 | [👛 Wallet](../emin/pair.py#L44) | Pair an owner account and fund calls | Listed. Registration page loaded. No Pi pairing. |
 | [🔏 Signer](../emin/pay.py#L87) | Review and sign outside the model | Recognized link. No signing test. |
-| [🔀 Auto](../emin/agents.py#L120) | Select remote inference | Free returned 503. Paid quoted 0.001 USDC. No completion. |
+| [🔀 Auto](../emin/agents.py#L120) | Select remote inference | Sponsorship is paused. Paid quoted 0.001 USDC. No completion. |
 | [🎛️ Router](../emin/services.json#L6) | Model and job operations on router.paymentrequired.com | Listed separately from Auto. |
 | [🧩 Tools hub](../emin/catalog.py#L26) | Expose shared HTTP and MCP operations | 11 operations including hosted tasks, memory and GitHub review. |
 | [🗃️ Hosted memory](../emin/agents.py#L290) | Notes keyed by paying wallet | Recall quoted 0.001 USDC. Separate from local OptMem. |
@@ -69,7 +69,8 @@ The [last Pi report](https://github.com/eminogrande/pi5-server/blob/main/STATUS.
 | --- | --- | --- |
 | WhatsApp and local chat | [Pi 013](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) runs #20 plus the comma fix. #23 was checked separately. This branch still needs a Pi run. | Check a mixed request, a correction and a tool link. |
 | Daily reflection | [#17](https://github.com/eminogrande/agent-emin-de/pull/17) uses a [local preset](../emin/skills/reflection/SKILL.md). | Rehearse before deployment. Confirm silence alone sends nothing, then greet the assistant. |
-| Auto | [Router release](https://github.com/eminogrande/router/releases/tag/402-v0.3.4) published. [Two unsigned checks](https://github.com/eminogrande/router/issues/54#issuecomment-7674172737) saw free chat 503 and paid chat 402. Deployed revision unknown. | [Verify activation and actual completions](https://github.com/eminogrande/router/issues/54). |
+| Auto | [Operator report](https://github.com/eminogrande/router/issues/54#issuecomment-7674513680) confirms [402-v0.3.5](https://github.com/eminogrande/router/releases/tag/402-v0.3.5) is deployed. Sponsored chat is intentionally paused. Free chat returned 503 and paid chat quoted 0.001 USDC. | Verify an actual completion before switching the Pi. |
+| Account connectors | [Tools PR 11](https://github.com/nuri-com/paymentrequired-tools/pull/11) adds optional read-only settings. The live catalog still exposes only public GitHub review among these providers. | Try one authorized mailbox and repository in isolation. Verify an unrelated wallet needs its own grant. |
 | Independent wallet | [Standalone client](https://github.com/nuri-com/paymentrequired-tools/pull/9) uses a separate passkey and pairs the Pi. The registration page responded. The [Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json) is unpaired per [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md). | Verify live contract wallet acceptance before switching. Never copy the old key. |
 | Tools | [Tools release](https://github.com/nuri-com/paymentrequired-tools/releases/tag/v2026.12.13) reports a real paid review of one public file. HTTP and MCP each exposed 11 operations. The separate IBAN server listed five. | [Check availability before charging](https://github.com/nuri-com/paymentrequired-tools/issues/8). Browser and vault require separate live tests. |
 

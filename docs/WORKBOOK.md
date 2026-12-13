@@ -142,3 +142,5 @@ One x86 run per final conversation set with the Pi model file, AtomicChat LFM3-1
 Two public Treg searches returned six priced listings. The hub listed 11 operations over HTTP and MCP. Wallet registration responded. The browser and vault returned unsigned quotes. Paid Auto quoted 0.001 USDC. [Free Auto](https://github.com/eminogrande/router/issues/54) returned HTTP 503.
 
 **Next** · Recheck [local activation](LOCAL-TOOLS.md#pi-handover) on the Pi and improve [grounded retrieval](https://github.com/eminogrande/agent-emin-de/issues/24) using synthetic data. Keep the owner in control of reads and payments.
+
+**Follow-up** · The [Auto operator](https://github.com/eminogrande/router/issues/54#issuecomment-7674513680) confirmed that 402-v0.3.5 is running with sponsored chat deliberately paused. [Agent checks](https://github.com/eminogrande/agent-emin-de/actions/runs/49133405663) passed on Linux and macOS. The [read-only connector PR](https://github.com/nuri-com/paymentrequired-tools/pull/11) passed 24 local hub tests with simulated payment settlement and provider calls. Real grants and live connectors remain unverified.
