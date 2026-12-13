@@ -102,7 +102,18 @@ def treg_search(terms):
         amount = cost.get("usd")
         if type(amount) not in (int, float) or not 0 < amount < math.inf:
             continue
-        matches.append({"name":name,"usd_estimate":amount})
+        listing = {"name":name,"usd_estimate":amount}
+        wallet = row.get("wallet")
+        if isinstance(wallet, dict) and type(wallet.get("payable")) is bool:
+            listing["wallet_payable"] = wallet["payable"]
+            if wallet["payable"]:
+                protocols = wallet.get("protocols")
+                if isinstance(protocols, list):
+                    listing["x402_listed"] = "x402" in protocols
+                minimum = wallet.get("minimum_payment_micro")
+                if type(minimum) is int and 0 < minimum < 10**18:
+                    listing["wallet_minimum_usd"] = minimum / 1_000_000
+        matches.append(listing)
         if len(matches) == 3:
             break
     return json.dumps({"source":"treg","callable":False,"matches":matches}, separators=(",",":"))

@@ -96,7 +96,7 @@ flowchart TD
 
 The regular online agent can use `cea_model` set to `auto` without local LFM. Keep the local WhatsApp trial isolated. Enabling the offline adapter does not activate remote execution, copy a note or pair a wallet.
 
-- [Treg](https://treg.to) is a catalog. With `treg` true the worker can ask `find` for `treg web search`. The service receives those keywords. Use public terms only. Up to three prices are estimates. No install, MPP transaction or purchase follows.
+- [Treg](https://treg.to) is a catalog. With `treg` true the worker can ask `find` for `treg web search`. The service receives those keywords. Use public terms only. Up to three listings show `usd_estimate` for usage. When available, `wallet_payable` and `x402_listed` describe payment options. `wallet_minimum_usd` is the advertised minimum payment. Unused funds can remain as Treg credit. Only a fresh challenge can establish the requested payment. Discovery never signs or executes a call.
 - [Hub](https://tools.paymentrequired.com/tools.json) lists supported operations. The client checks its own known names against the live list for GitHub and Gmail. A verified x402 payer can identify an account within the hub. Private provider data still needs a separate account grant. Currently only GitHub public-file review is listed for those connectors.
 - Hosted memory and scheduled tasks already have payment challenges. Shared storage across devices, hosted Inbox, transcription and the decision model remain open. No local record or voice clip is synced automatically.
 

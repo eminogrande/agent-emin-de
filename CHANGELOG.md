@@ -27,6 +27,11 @@
 - Cover [Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) follow-ups for private note matching, disabled drafts, reminder cancellation, short review discovery and replay scoring.
 - Update the [module map](docs/ASSISTANT-MAP.md), [editable cases](scripts/tool-conversation.json), [measurements](docs/WORKBOOK.md#tool-conversations) and [Pi handover](docs/LOCAL-TOOLS.md#pi-handover).
 
+## 2026-12-13 · Treg wallet prices
+
+- Show the wallet minimum separately from the usage estimate and distinguish account-only search listings from x402 listings. Preserve discovery-only behavior.
+- A live unsigned search returned a 0.01 USDC challenge for an estimated $0.001 call. Cover this case in the [catalog tests](tests/test_treg.py).
+
 ## 2026-12-13 · Choose execution per module
 
 - Redraw the [module map](docs/ASSISTANT-MAP.md#where-each-module-runs) with a separate component in each box. Distinguish local use without a wallet, hosted execution through x402 and the proposed option to enable both. Mark availability and keep sync separate.

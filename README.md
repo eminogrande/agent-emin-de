@@ -22,6 +22,8 @@ The Inbox and saved notes survive a fresh chat. Ordinary chat can miss both. The
 
 **Try a link.** Ask “Can you use iban.paymentrequired.com, please?” then ask if it can be connected. The assistant checks a small local directory and configured endpoints. A match does not establish account access. See [what you can edit and what code enforces](docs/PI-ASSISTANT.md#where-behavior-lives).
 
+**Check a search price.** With [Treg discovery](docs/LOCAL-TOOLS.md) enabled, a worker can use `find` with `treg web search`. A $0.001 usage estimate can require $0.01 upfront. The listing shows the wallet payment minimum separately when available. Looking up a tool never spends funds.
+
 [Daily check-ins](docs/DAILY.md) use an editable [reflection preset](emin/skills/reflection/SKILL.md). After a long break the assistant waits for you to write. Scheduled messages start only after you choose a time zone. Type `pause check-ins` to stop them.
 
 [How the assistant works](docs/ASSISTANT-MAP.md) · See what runs on the Pi, what needs a wallet and how the Inbox relates to chat.
