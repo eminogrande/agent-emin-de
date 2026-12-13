@@ -12,7 +12,9 @@ flowchart TD
     Memory["Local OptMem plans"] --> Reflection
     Reflection -->|On return| Chat
     Clock["Owner's chosen clock"] -->|Morning and evening| Reflection
-    Chat --> Out["Short replies in the current chat"]
+    Chat -->|Text| Out["Up to four short bubbles"]
+    Chat -->|Voice in one local turn| Voice["Brief topic and direct answer"]
+    Voice --> Out
     Reflection -->|Scheduled check-ins| Out
     Chat -.->|Optional delegation| Team["Project manager and workers"]
     Team -.-> Auto["Auto inference"]
@@ -22,6 +24,8 @@ flowchart TD
 ```
 
 Solid paths describe this local assistant build. Dashed paths need separate configuration and verification. The [connection map and deployment record](docs/ASSISTANT-MAP.md) distinguish the Pi release from this branch. A fresh chat drops late chat replies while keeping notes and tasks.
+
+**Try a voice note.** Ask a question, switch subjects and ask for a recap. Expect a brief topic followed by the answer. The topic is a paraphrase and can be wrong. Type `what did you hear?` to check the actual transcript, `hide voice previews` for answers alone or `show voice previews` to restore them. A recap can use the most recent voice topics in this chat. It does not fetch a whole day of activity. Shortcuts such as the photo limitation can answer directly. Voice stays local and cannot run a command.
 
 [Daily check-ins](docs/DAILY.md) use an editable [reflection preset](emin/skills/reflection/SKILL.md). After a long break the assistant waits for you to write. Scheduled messages start only after you choose a time zone. Type `pause check-ins` to stop them.
 

@@ -58,3 +58,15 @@ A first trial mixed old notes into the new user message. LFM3 answered the Italy
 The owner asked for a visual record across releases. Keep deployment evidence and plans separate. The [map](ASSISTANT-MAP.md) links the three release histories. A successful tools review does not verify a wallet switch or sponsored inference.
 
 Pi 010 reported an old voice preview arriving in a fresh chat. Reproduced it with synthetic data both after a late completion and between bubbles. Filtering only the chat history missed delivery. Check the job at queue and delivery time. Both regression tests now pass, including a reminder that must survive reset. Drain old unsent messages before upgrading.
+
+## 2026-12-13 · A voice note is a conversation
+
+The owner wanted a short indication of what came through, then the answer. A previous version quoted the beginning and end of a transcript for debugging. The bridge also spent a whole bubble advertising pagination. On a local replay the model brought up coding in a new question about notes even with check-ins off. The quote and the old topic had different causes.
+
+Tried plain instructions first. LFM3 sometimes skipped the preview, repeated the preceding turn or claimed access it lacked. Request separate topic and answer fields in one local call. The bridge knows whether voice can read stored notes. A direct recap can reuse recent voice topics within the existing reset boundary. This covers the latest exchange, not an entire day. No extra history in the model prompt. Keep the full transcript available on request.
+
+### Rehearsal
+
+- Replayed two topic switches from synthetic transcripts in temporary homes on x86 with the AtomicChat LFM3 1.7B Q4_K_M file, SHA-256 `b22df65673b54ed326f18f74826d76f3b65dadc237ffd6306cd52be04544827d`. Both returned two bubbles per turn for coding, private data access and recap. No live audio or WhatsApp delivery. The topic can still be generic.
+- The 18 phone cases check delivery and actions. Some answers were wrong. The model confused chicken feed with human food, missed the opening hours in a long request and missed the name in a German follow-up. Keep voice chat-only. Compare these cases on the Pi before expanding access.
+- Reproduced both Pi 011 gaps. A pause during a retryable send kept an evening message alive. A morning message displaced the previous answer. Added regression tests for both.

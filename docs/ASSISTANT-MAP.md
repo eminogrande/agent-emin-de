@@ -6,7 +6,7 @@
 
 | Path | Last evidence | Next proof |
 | --- | --- | --- |
-| WhatsApp and local chat | [Pi 010](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-010.md) deployed #14 and #15. Case 17 paused. Replaying earlier transcripts did not test new phone delivery. | Try a fresh voice message and a reset during processing on this build. |
+| WhatsApp and local chat | [Pi 011](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-011.md) deployed #17. This voice change still needs a Pi trial. | Switch topics, ask for a recap and check the transcript on request. |
 | Daily reflection | [#17](https://github.com/eminogrande/agent-emin-de/pull/17) uses a [local preset](../emin/skills/reflection/SKILL.md). | Rehearse before deployment. Confirm silence alone sends nothing, then greet the assistant. |
 | Auto | [Router release](https://github.com/eminogrande/router/releases/tag/402-v0.3.2) published. Version unknown, free chat 503, unpaid chat 402 at review time. | [Verify activation and actual completions](https://github.com/eminogrande/router/issues/54). |
 | Independent wallet | [Standalone client](https://github.com/nuri-com/paymentrequired-tools/pull/9) uses a separate passkey and pairs the Pi. Public root still served the legacy client. | Verify live contract wallet acceptance before switching. Never copy the old key. |
@@ -38,7 +38,10 @@ flowchart TD
     Draft -->|Transcript only| Model
     Model --> Results["Stored results"]
     CEA -->|Pending work notice| Results
-    Results --> Out["WhatsApp replies"]
+    Results -->|Answer| Out["WhatsApp replies"]
+    Model -->|Voice only| Topic["Optional brief topic"]
+    Topic -->|Before answer| Out
+    Jobs -->|Transcript on request| Out
     Notes --> Out
     Clock --> Out
     Out --> Me

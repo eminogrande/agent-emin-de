@@ -23,7 +23,7 @@ The agent copies [the preset](../emin/skills/reflection/SKILL.md) to `$EMIN_HOME
 
 ## Recovery
 
-A morning or evening can catch up within two hours of its due time. The date and outgoing bubbles commit together. Unsent check-in bubbles expire after one hour, upon an owner change or when paused. If delivery is uncertain the bridge records it and does not retry automatically. Check the outbox before intervening. A lost network or a stopped bridge can cause skipped messages.
+A morning or evening can catch up within two hours of its due time. The date and outgoing bubbles commit together. Unsent check-in bubbles expire after one hour, upon an owner change or when paused. A retryable response after a pause also checks the current mute setting. A delivered brief keeps the previous answer in the next prompt. If delivery is uncertain the bridge records it and does not retry automatically. Check the outbox before intervening. A lost network or a stopped bridge can cause skipped messages.
 
 ## Rehearsal
 

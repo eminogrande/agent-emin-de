@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 · Voice replies and check-in delivery
+
+- Use a brief topic and answer in one local turn. Keep the transcript available on request. Answer direct voice questions about private data access from the bridge.
+- Remove the paging instruction. Keep all four bubbles for content, suppress repeated short lines and standalone invitations, and keep ordinary lists together.
+- Keep the previous answer when adding a daily brief. Check for a pause when a failed send returns. Cover both [Pi 011](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-011.md) regressions.
+- Extend the disposable phone rehearsal with a topic change followed by an explicit recap. See [workbook](docs/WORKBOOK.md) for limitations.
+
 ## 2026-12-13 · Fresh chats and service map
 
 - Prevent a voice preview or reply completed after a reset from crossing into the new chat. Track every new chat bubble, including queued continuations and transcript replays. Leave reminders intact.
