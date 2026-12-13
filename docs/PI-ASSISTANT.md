@@ -19,6 +19,17 @@ On the Mac, keep `ssh -N -L 127.0.0.1:18788:127.0.0.1:18788 pi-server` open. Vis
 
 To stop the trial, run `bash scripts/pi-assistant.sh disable`. This preserves stored notes, labels and journal. To restore the previous bridge behavior too, switch the clean checkout back with `git switch --detach PREVIOUS_SHA` and restart with `systemctl --user restart emin emin-whatsapp`. Use the saved revision in place of PREVIOUS_SHA.
 
+## Private draft and conversation checks
+
+See the [assistant map](ASSISTANT-MAP.md). Send these as typed messages after deployment.
+
+1. `I prefer short answers. What should I try first?` Check for a natural reply with no note tutorial.
+2. `How would you test that? Review the wallet later. No edits.` Check the board and the answer separately.
+3. `Draft a blog post: I tried building an assistant. The first answer was too long. I am still testing it.` Wait for the short notice. Ask `Show me the full draft`. Confirm the text against the source, with no public post.
+4. Send `/new` then `Show me the full draft`. The previous text should stay out of the new conversation.
+
+The input limit is 12,000 characters and a completed draft must fit 4,000 characters. Start with a short transcript. A spoken message goes through ordinary voice chat. Draft generation is typed only. The local queue uses the same model slot, so measure the effect on chat while writing.
+
 ## First conversation
 
 Send one message at a time. Wait for the reply before judging it. Use fictional inputs.

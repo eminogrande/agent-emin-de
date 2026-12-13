@@ -57,13 +57,13 @@ class PiAssistant(unittest.TestCase):
             self.assertEqual(data["messages"][-1]["content"],question)
         out=self.drain()
         self.assertEqual(len(out),4)
-        self.assertIn("review",out[0])
-        self.assertIn("/more",out[-1])
+        self.assertEqual(out[:3],["One.","Two.","Three."])
+        self.assertIn("more",out[-1])
         self.assertEqual(job["goal"],message)
         self.assertEqual(len(board.list()),3)
         self.assertIn(answer.strip(),self.s.rows("SELECT text FROM events WHERE kind='done'")[0]["text"])
-        self.message("/more","read")
-        self.assertIn("Three.",self.drain())
+        self.message("more","read")
+        self.assertIn("Four.",self.drain())
         self.assertIsNone(self.s.claim("chat"))
         self.message("/new","reset")
         self.drain()
@@ -85,7 +85,7 @@ class PiAssistant(unittest.TestCase):
             out=self.drain()
             self.assertEqual(len(out),4)
             self.assertTrue(all(len(b)<=120 for b in out))
-            self.assertIn("/more",out[-1])
+            self.assertIn("more",out[-1])
             row=self.s.rows("SELECT text FROM events WHERE kind='usage' ORDER BY id DESC LIMIT 1")[0]
             self.assertEqual(json.loads(row["text"])["finish_reason"],reason)
         with self.s.db() as db:
@@ -112,7 +112,7 @@ class PiAssistant(unittest.TestCase):
         result=dict(choices=[dict(message={"content":"One. Two. Three. Four. Five."},finish_reason="stop")])
         with patch("emin.pay.post",return_value=(result,{})) as post:
             self.a.run(self.s.claim("chat"))
-            self.assertEqual(self.drain(),["One.","Two.","Three.","Send /more for the rest."])
+            self.assertEqual(self.drain(),["One.","Two.","Three.","Say “more” for the rest."])
             self.message("/more","next")
             self.assertEqual(self.drain(),["Four.","Five."])
             self.assertIsNone(self.s.claim("chat"))
@@ -187,7 +187,7 @@ class PiAssistant(unittest.TestCase):
         while parts:
             self.assertLessEqual(len(parts),4)
             self.assertTrue(all(len(part)<=120 for part in parts))
-            if "/more" not in parts[-1]:
+            if "Say “more”" not in parts[-1]:
                 complete.extend(parts)
                 break
             complete.extend(parts[:-1])
@@ -304,7 +304,7 @@ class PiAssistant(unittest.TestCase):
             board.collect()
         with patch("emin.pay.post",side_effect=AssertionError):
             self.a.run(self.s.claim("chat"))
-        self.assertIn("review",self.drain()[0])
+        self.assertEqual(self.drain(),["It’s on your list.", "I haven’t started it."])
         self.assertFalse(self.s.rows("SELECT * FROM jobs WHERE kind='work'"))
         self.assertEqual(len(board.list()),2)
         self.assertEqual(model.labels,{})
@@ -336,6 +336,62 @@ class PiAssistant(unittest.TestCase):
             self.assertIn("haven’t taken"," ".join(self.drain()))
         self.assertFalse(self.s.rows("SELECT * FROM charges"))
         self.assertEqual(len(self.s.rows("SELECT * FROM events WHERE kind='unverified'")),len(claims))
+
+    def test_preference_gets_a_reply_and_does_not_write_memory(self):
+        board=assistant.Board(self.s,FakeModel())
+        self.message("Remember I like short replies.")
+        board.collect()
+        self.assertEqual(board.list()[0]["kind"],"preference")
+        with patch.object(self.a,"model",return_value={"content":"**Sure** — short it is."}), \
+                patch("emin.agents.memory",side_effect=AssertionError):
+            self.a.run(self.s.claim("chat"))
+        self.assertEqual(self.drain(),["Sure, short it is."])
+
+    def test_draft_is_private_until_requested_and_reset_clears_access(self):
+        source = "Nothing has shipped yet. Do not publish."
+        self.message("Draft a blog post: "+source)
+        self.message("Draft a blog post: "+source)  # duplicate WhatsApp ID
+        self.assertIsNone(self.s.claim("chat"))
+        job=self.s.claim("local",135)
+        self.assertEqual(job["goal"],source)
+        self.assertIsNone(self.s.claim("local"))
+        answer="I have a draft.\n\nNothing has shipped."
+        result={"choices":[{"message":{"content":answer},"finish_reason":"stop"}]}
+        with patch("emin.pay.post",return_value=(result,{})) as post:
+            self.a.run(job)
+            self.assertEqual(self.drain(),["Your draft is ready. It’s still private."])
+            self.message("Show me the full draft.","full")
+            self.assertEqual(self.drain(),[answer])
+            self.assertTrue(post.call_args.args[3]["loopback"])
+            self.assertNotIn("tools",post.call_args.args[4])
+            self.assertEqual(post.call_count,1)
+        self.message("/new","new")
+        self.drain()
+        self.message("Show me the full draft","after")
+        self.assertEqual(self.drain(),["I don’t have a finished draft here."])
+        self.assertFalse(self.s.rows("SELECT * FROM charges"))
+        self.assertFalse(self.s.rows("SELECT * FROM jobs WHERE kind='work'"))
+
+    def test_interrupted_draft_never_replays_an_older_one(self):
+        self.message("Draft a blog post: first")
+        self.s.finish(self.s.claim("local"),"Old text")
+        self.drain()
+        self.message("Blogentwurf: zweite Version", "second")
+        result={"choices":[{"message":{"content":"Partial"},"finish_reason":"length"}]}
+        with patch("emin.pay.post",return_value=(result,{})):
+            self.a.run(self.s.claim("local"))
+        self.assertIn("paused",self.drain()[0])
+        self.message("Show me the full draft", "read")
+        self.assertEqual(self.drain(),["I don’t have a finished draft here."])
+
+    def test_chat_is_plain_but_full_text_keeps_source(self):
+        self.message("What’s the update?")
+        url="https://example.org/plan?id=a_b&price=-30"
+        original="## **Friday** — _still open_\n1. €90–110\n• **Book** [here]("+url+")"
+        self.s.finish(self.s.claim("chat"),original)
+        self.assertEqual(self.drain(),["Friday, still open","- €90-110","- Book here",url])
+        self.message("Give me the whole text","read")
+        self.assertEqual(self.drain(),[original])
 
     def test_failed_call_stays_readable(self):
         self.message("Hi")

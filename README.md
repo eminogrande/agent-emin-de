@@ -1,5 +1,9 @@
 # agent-emin-de
 
+[How the assistant works](docs/ASSISTANT-MAP.md) · See what runs on the Pi, what needs a wallet and how the Inbox relates to chat.
+
+In the local assistant trial, type `Draft a blog post: <short transcript>` or `Blogentwurf: <Text>`. Ask `Show me the full draft` for the private draft. No publishing or GitHub credentials. For ordinary answers, say `more` for a page or `Show me the full text` for the stored reply. Preferences get a chat reply. Only explicit notes enter personal memory in this profile.
+
 ## What a good assistant does
 
 Keep one conversation open while work continues. The owner should be able to change direction at any moment. These are the product goals and the checks for each iteration.
