@@ -1,5 +1,23 @@
 # agent-emin-de
 
+## What a good assistant does
+
+Keep one conversation open while work continues. The owner should be able to change direction at any moment. These are the product goals and the checks for each iteration.
+
+| Goal | How to judge it |
+|---|---|
+| Natural conversation | Answer the question first, in the owner's language. Usually one short thought. At most four WhatsApp bubbles at once. Keep receipts, internal numbers and debugging out of ordinary chat. Check both voice and text. |
+| Inbox and steering | Keep the complete request. Separate questions, ideas, changes, constraints and tasks. Group tasks by project, importance and urgency. Correct or archive suggestions. A question, quotation or cancellation must never start unwanted work. |
+| Routing | Talk locally when possible. For longer work the executive should delegate a bounded brief, remain available and relay verified results. Auto chooses the remote model. A project manager coordinates workers. Check a mid-task interruption and an outage. |
+| Tool use | Offer only relevant tools with short, clear inputs. Verify outcomes against receipts. Count wrong actions, repeated calls, bad arguments, failures, dead ends, tokens and cost. Never treat an offer to act as completion. |
+| Continuity and learning | Keep a small recent context. Save durable facts separately. Keep tasks and notes across a new conversation. Teach intent from explicit corrections. Evaluate on fresh bilingual examples before changing a model. |
+
+**Current Pi trial** · Local conversation, explicit notes, reminders and a review-only Inbox. Automatic routing of proposed tasks, paid tools and autonomous work stay off. [Roadmap and training](https://github.com/eminogrande/agent-emin-de/issues/4) · [Inbox](https://github.com/eminogrande/agent-emin-de/issues/8) · [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md) · [Change history](https://github.com/eminogrande/pi5-server/blob/main/CHANGELOG.md)
+
+## Test the conversation
+
+Run `python3 -m scripts.whatsapp_check --port 9933` with one local model. Compare six synthetic English and German messages in a temporary outbox. The test makes no WhatsApp sends. Follow the [handover checklist](docs/PI-ASSISTANT.md#handover-after-each-pi-change) before calling a build ready.
+
 [Pi assistant and WhatsApp trial](docs/PI-ASSISTANT.md) · With the existing local LFM3 profile, run `bash scripts/pi-assistant.sh check` to rehearse or `bash scripts/pi-assistant.sh enable` to activate the owner Inbox. Voice notes enter local chat. Use `/stats on`, `/feedback ...`, `/remember ...`, `/recall ...` and `/inbox`. The optional E5 classifier learns from owner corrections. All suggestions stay in review. No new inference provider, automatic spending or autonomous tool access.
 
 Try the [Inbox preview](docs/INBOX.md) for mixed English and German requests. Run `python3 scripts/inbox.py` for 32 offline examples. The private practice page now links to an editable priority view. Suggestions never start work.
@@ -23,7 +41,7 @@ Run `python3 -m emin doctor` from the checkout if chat is stuck. It checks the s
 
 Use the Pi for the always-on service. Hosted Auto handles normal messages. Send `/local question` to run a single text request on a slow loopback model without blocking the CEA. The Mac can run a separate foreground test. See the [release checklist](docs/EMIN.md#release-checklist) and run `python3 scripts/check-services.py` to check the hosted routes without a wallet.
 
-Opt in to local conversation with `"cea_model": "local"` in the JSON config. Ordinary WhatsApp and terminal chat then use `local.url` and `local.model`, existing SOUL and recent chat, with no Auto or starter fallback, no tools or payments, and work paused. Local conversation allows 512 reply tokens and marks partial text with `[truncated]` rather than retrying. Defaults stay unchanged. Restart the runner after editing. The opt-in assistant uses a short WHATSAPP.md for owner messages. Local voice transcripts bypass command parsing. Revert by restoring the previous config and restarting.
+Opt in to local conversation with `"cea_model": "local"` in the JSON config. Ordinary WhatsApp and terminal chat then use `local.url` and `local.model`, existing SOUL and recent chat, with no Auto or starter fallback, no tools or payments, and work paused. Local terminal conversation allows 512 reply tokens. Local WhatsApp uses WHATSAPP.md and a 96-token ceiling. A partial answer ends with an ellipsis. Send `/more` to read additional stored bubbles when offered. Restart the runner after editing. Local voice transcripts bypass command parsing. Revert by restoring the previous config and restarting.
 
 [Setup, commands, WhatsApp and payments](docs/EMIN.md) · [Runtime design](docs/ARCHITECTURE.md)
 

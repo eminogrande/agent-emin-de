@@ -49,3 +49,16 @@ Run `python3 -m emin.metrics` on the Pi for aggregate counts across up to 100 re
 Run `python3 scripts/daily.py --port 9933` against the existing loopback chat server for isolated tool scenarios. Replace the port if needed. Keep paid paths separate. Before enabling real actions, verify the target result, no duplicate action on retry, and no execution for negations, quotations or corrections. Treat a false receipt as a failure even with zero charges.
 
 For model changes, keep a separate set of new conversations unseen during tuning. Review and redact any examples before export. Use corrected intent labels for sorting, verified replies for future LFM tuning and tool failures to improve schemas. Do not train on raw transcripts, on unverified agent claims or on the evaluation set. Change one component per comparison.
+
+## Handover after each Pi change
+
+1. Record the previous and installed agent commits, the active model and route, and any changes to the prompt, limits, tools or service settings. Check for an owner WHATSAPP.md override. Keep private text and keys off GitHub.
+2. Run `python3 -m scripts.whatsapp_check --port 9933`. This uses the packaged style in a temporary home with one cold conversation per example. It isolates generation and delivery formatting from Inbox classification. It never connects to WhatsApp. Record per-case output tokens, finish reason, bubbles and elapsed model time. Compare the median and the slowest case against the previous build on the same device.
+3. Test a real voice note and a text question separately. Judge usefulness, tone, speed and whether each bubble makes sense. Verify an Inbox correction and a long result. When offered, `/more` reads the latest remaining stored details. It cannot generate missing content after a model cutoff. Never split an approval link. Verify no duplicate action or charge.
+4. Update [STATUS.md](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md), [CHANGELOG.md](https://github.com/eminogrande/pi5-server/blob/main/CHANGELOG.md) and the [dated Pi report](https://github.com/eminogrande/pi5-server/tree/main/reports). Separate real traffic from synthetic runs. State what improved, what regressed and what remains untested. Share the report link.
+
+### Development comparison
+
+Six synthetic prompts on the Pi-pinned AtomicChat LFM3-1.7B AD Q4_K_M file, run on a different machine. Fixed sampling seed 42, temperature 0.1, fresh conversation per case. The published Pi 004 style with a 512-token limit produced a median of 204 tokens. The shorter style with a 96-token limit produced 36. One deliberately broad request hit each limit. This is a comparison of two configurations, not a Pi latency result or proof that the prompt alone caused the change.
+
+A separate experiment passed six fictional work reports through LFM3 for a second rewrite. The model sometimes expanded the report. With a one-example prompt it copied a hotel price into an unrelated email update. Keep original results available. The free Auto endpoint returned HTTP 503 during this test. Paid chat was checked only for a quote. Repeat live integration when the service is ready.

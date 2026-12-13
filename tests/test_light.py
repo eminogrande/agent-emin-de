@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from emin import runtime, voice, whatsapp
-from emin.agents import Agents, StarterOffline
+from emin.agents import Agents, ROOT, StarterOffline
 
 
 class Light(unittest.TestCase):
@@ -82,7 +82,7 @@ class Light(unittest.TestCase):
             self.assertEqual(spec,{"url":self.a.cfg["local"]["url"],"model":"lfm","loopback":True})
             self.assertEqual(body["model"],"lfm")
             self.assertNotIn("tools",body)
-            self.assertIn(self.a.soul.strip(),body["messages"][0]["content"])
+            self.assertIn((ROOT/"WHATSAPP.md").read_text().strip(),body["messages"][0]["content"])
             self.assertEqual([x["content"] for x in body["messages"][1:]],
                              ["Are you awake?","Yes","How are you?"])
             self.s.submit("test","Run a project")

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Short WhatsApp turns
+
+- Apply the WhatsApp style to local voice and text independently of the optional classifier. Limit local WhatsApp generation to 96 tokens and keep terminal chat at 512. Record finish reasons and count cutoffs.
+- Page stored chat and work results in up to four bubbles. Send `/more` for additional text without inference. Keep the complete incoming request and Inbox proposals.
+- Document the assistant goals, Pi handover and six-message disposable outbox check.
+
 ## 2026-12-13 · Local WhatsApp assistant
 
 - Answer local voice notes as conversation. Keep receipts private and support optional usage footers, recent aggregate metrics and feedback on delivered replies.

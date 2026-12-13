@@ -3,6 +3,7 @@ import fcntl
 import json
 import os
 import re
+import textwrap
 import threading
 import time
 import urllib.error
@@ -43,6 +44,7 @@ def init(s):
         INSERT OR IGNORE INTO wa(id) VALUES(1);
         CREATE TABLE IF NOT EXISTS wa_options(id INTEGER PRIMARY KEY, stats INTEGER);
         INSERT OR IGNORE INTO wa_options VALUES(1,0);
+        CREATE TABLE IF NOT EXISTS wa_more(event INTEGER PRIMARY KEY, position INTEGER);
         CREATE TABLE IF NOT EXISTS inbound(id TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS outgoing(id INTEGER PRIMARY KEY, event INTEGER UNIQUE, text TEXT, state TEXT);
         CREATE TABLE IF NOT EXISTS wa_voice(id TEXT PRIMARY KEY,owner TEXT,media TEXT);
@@ -137,6 +139,15 @@ def ingest(s, page, voice=False):
                             else:
                                 s.submit(action[1:],content,"chat","wa:"+m["id"],tx=db)
                                 continue
+                        elif body.strip() == "/more":
+                            last = db.execute("""SELECT e.id,e.text,m.position FROM wa_more m
+                                JOIN events e ON e.id=m.event JOIN outgoing o ON o.event=e.id
+                                WHERE o.state='sent' ORDER BY e.id DESC LIMIT 1""").fetchone()
+                            if last:
+                                for part in chat_page(db,last["id"],last["text"],last["position"]):
+                                    db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",(part,))
+                                continue
+                            reply = "That’s everything I have."
                         elif body.strip() == "/inbox":
                             reply = inbox_summary(db)
                         else:
@@ -144,6 +155,7 @@ def ingest(s, page, voice=False):
                             if isinstance(result, dict) and result.get("state") == "received":
                                 continue  # Wait for the actual reply.
                             if body.strip() == "/new":
+                                db.execute("DELETE FROM wa_more")
                                 db.execute("DELETE FROM wa_voice")
                             reply = command_reply(result)
                     except (OverflowError, KeyError, ValueError):
@@ -184,10 +196,26 @@ def bubbles(kind, text):
     return re.split(r"\n\s*\n", text.strip(), maxsplit=3) if text.strip() else ["Could you say that again?"]
 
 
+def chat_page(db, event_id, text, position=0):
+    """Page the original journal entry, with no model call and no second copy."""
+    parts = []
+    for paragraph in bubbles("done",text):
+        for thought in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])", paragraph):
+            # An approval link must survive wrapping unchanged.
+            parts.extend(textwrap.wrap(thought,width=120,break_on_hyphens=False,
+                                       break_long_words="://" not in thought))
+    rest = parts[position:]
+    db.execute("DELETE FROM wa_more WHERE event=?",(event_id,))
+    if len(rest)<=4:
+        return rest or ["That’s everything I have."]
+    db.execute("INSERT INTO wa_more VALUES(?,?)",(event_id,position+3))
+    return rest[:3] + ["Send /more for the rest."]
+
+
 def queue_reports(s):
     with s.db(True) as db:
         # The first bubble owns the event. Insert the remainder in the same transaction.
-        events = db.execute("""SELECT e.id,e.kind,e.text,e.job FROM events e JOIN jobs j ON j.id=e.job
+        events = db.execute("""SELECT e.id,e.kind,e.text,e.job,j.project FROM events e JOIN jobs j ON j.id=e.job
             WHERE e.kind IN ('done','paused','waiting','attention')
             AND NOT EXISTS (SELECT 1 FROM outgoing o WHERE o.event=e.id)
             AND (j.origin LIKE 'wa:%' OR EXISTS (SELECT 1 FROM jobs p
@@ -195,7 +223,10 @@ def queue_reports(s):
             ORDER BY e.id""").fetchall()
         stats = db.execute("SELECT stats FROM wa_options WHERE id=1").fetchone()[0]
         for e in events:
-            replies = bubbles(e["kind"], e["text"])
+            if e["kind"]=="done" and e["project"] not in ("remember","recall"):
+                replies = chat_page(db,e["id"],e["text"])
+            else:
+                replies = bubbles(e["kind"], e["text"])
             if stats:
                 replies[-1] += metrics.footer(db, e["job"])
             for i, reply in enumerate(replies):

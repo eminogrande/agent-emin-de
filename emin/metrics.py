@@ -18,7 +18,12 @@ def call(store, job, route, requested, result, elapsed):
     model = requested if route=="local" else result.get("model")
     if not isinstance(model,str) or not re.fullmatch(r"[\w./:+-]{1,90}",model):
         model = None
-    row = {"route":route, "model":model, "ms":round(elapsed*1000),
+    choices = result.get("choices")
+    choice = choices[0] if isinstance(choices,list) and choices else None
+    finish = choice.get("finish_reason") if isinstance(choice,dict) else None
+    if finish not in ("stop","length","tool_calls","content_filter"):
+        finish = None
+    row = {"finish_reason":finish,"route":route, "model":model, "ms":round(elapsed*1000),
            "input":usage.get("prompt_tokens"), "output":usage.get("completion_tokens"),
            "cached":(usage.get("prompt_tokens_details") or {}).get("cached_tokens")
            if isinstance(usage.get("prompt_tokens_details"),dict) else None,
@@ -71,6 +76,8 @@ def review(db):
         calls = [json.loads(t) for k,t in rows if k=="usage"]
         for c in calls:
             routes[c["route"]] += 1
+            if c.get("finish_reason") == "length":
+                totals["cutoffs"] += 1
             if c["input"] and c["output"]:
                 totals.update({"input":c["input"], "output":c["output"], "metered_calls":1})
         if calls:
