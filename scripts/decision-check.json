@@ -1,4 +1,6 @@
 [
+  ["name", "en", "I'd like to use Arden as my username"],
+  ["name", "de", "Nimm als Benutzernamen bitte Linde"],
   ["tools", "en", "Which integrations are active in this conversation?"],
   ["tools", "en", "Do you actually use MCP or just recognize the links I paste?"],
   ["tools", "en", "Can you list the tools you know how to use?"],

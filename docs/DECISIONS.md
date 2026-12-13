@@ -16,7 +16,7 @@
 | 🎙️ Local transcription | LiquidAI **LFM3 Audio 2B**, Q4_K_M with matching projector | Transcript of a voice note |
 | 🧭 Shared local encoder | [Xenova/multilingual-e5-small](../scripts/intent.py#L10-L34), quantized ONNX, pinned revision `761b726d` | A 384-number vector for a text fragment |
 | 🏷️ Inbox classifier | [Weighted multiclass ridge regression](../scripts/intent.py#L73-L97), regularization 0.1 | Task, idea, question, preference, hold, change or detail. Owner corrections get weight 6. Known text can use its saved label. |
-| 🧮 Capability classifier | [Multi-output ridge regression](../scripts/decisions.py), regularization 0.1. Added in PR #25 | Chat, tools, installation, memory, vision or web, plus a language estimate. Low scores fall through to chat. |
+| 🧮 Capability classifier | [Multi-output ridge regression](../scripts/decisions.py), regularization 0.1. Added in PR #25 | Chat, tools, installation, name, memory, vision or web, plus a language estimate. |
 | 🛰️ Hosted difficulty encoder | [EmbeddingGemma 2](https://github.com/eminogrande/router/blob/402-v0.3.5/sidecars/nuri-embedder/embedder.py), `onnx-community/embeddinggemma-2-ONNX` | 512 numbers for the Auto scorer when the embedding stage runs |
 | 📈 Hosted difficulty scorer | [XGBoost regressor v0.3.0](https://github.com/eminogrande/router/blob/402-v0.3.5/deploy/nuri/README.md) | Predicts difficulty. Auto combines the score with other routing signals to choose an eligible model. |
 
@@ -26,7 +26,7 @@ Both local classifiers fit small weight matrices using the same E5 encoder. Neit
 
 ## Current code
 
-The [Pi 013 report](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) covers #20 plus the comma fix. The second classifier below is new on this branch. A fresh install also has [different defaults](../emin/config.json) from the [reported Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json).
+The [Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) report covers #25. This revision adds a name category and paired questions. A fresh install also has [different defaults](../emin/config.json) from the [reported Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json).
 
 ```mermaid
 flowchart TD
@@ -39,7 +39,7 @@ flowchart TD
     J -->|Whole message| E["🧭 E5 embeddings"]
     J -->|Separate copy| S["✂️ Split by rules"]
     S -->|Fragments| E
-    E -->|Whole message| C["🧮 Capability classifier"]
+    E -->|Message or question pair| C["🧮 Capability classifier"]
     C -->|Confident| Menu["🗒️ Enabled features"]
     Menu --> Out
     C -->|Chat or uncertain| L["💬 LFM3 chat"]
@@ -72,6 +72,12 @@ The diagram shows ordinary chat. Some voice replies use fixed wording before a m
 
 For local WhatsApp style, an existing `~/.emin/WHATSAPP.md` or `~/.emin/VOICE.md` takes precedence over its packaged default. [Setup](../emin/runtime.py#L13-L25) copies missing skills into the owner’s home. Check the installed reflection preset before assuming a repository edit took effect.
 
+## How tool conversations work
+
+- **Learned** · E5 and ridge regression classify wording. A supplied name only triggers the clarification after a tool question. A second mention of the same value gets a request for the service link. A new chat drops the reference. The assistant never registers a username here.
+- **Fixed** · [The bridge](../emin/agents.py) checks the active configuration. [Link matching](../emin/links.py) accepts known endpoints and catalog labels. No approximate domain matches. [The question splitter](../scripts/inbox.py) can separate two short questions when whole-message classification abstains. For a confident leading capability followed by ordinary chat, only the second part needs generation. A prediction cannot start a worker, read personal notes or spend funds.
+- **Editable** · Change [examples](../scripts/decision-seed.json), [public descriptions](../emin/services.json) or [short replies](../emin/capabilities.json) independently. Keep [test conversations](../scripts/tool-conversation.json) separate from training. The installer still needs an owner-controlled connection flow. [IBAN follow-up](https://github.com/eminogrande/agent-emin-de/issues/19)
+
 ## How learning works
 
 1. **E5 embeds.** The frozen multilingual model converts each fragment into 384 numbers representing its meaning. It cannot schedule anything, authorize access or remember an owner's notes.
@@ -80,7 +86,7 @@ For local WhatsApp style, an existing `~/.emin/WHATSAPP.md` or `~/.emin/VOICE.md
 
 **Experimental** means the feature exists only in the [test runner](../scripts/assistant_check.py#L72-L112). With `--lookup`, a [single question](../scripts/assistant_check.py#L141-L143) is compared to [example sentences](../scripts/lookup-examples.json). The runner chooses among chat, notes, Inbox and reminders using E5 similarity. The minimum score of 0.85, lead of 0.02, sources and record selection are hand-set. This is separate from Teach. Two inappropriate reads in the [fresh challenge](ASSISTANT-RESULTS.md#fresh-challenge-after-tuning) show why it stays isolated.
 
-The capability classifier has a different job. It learns from 172 examples at startup and shares the encoder. It has no exact-text shortcut and does not train from chat history or Inbox corrections. It can describe a feature, never read a record. The local speech and chat models remain unchanged.
+The capability classifier has a different job. It learns from 240 examples at startup and shares the encoder. It has no exact-text shortcut and does not train from chat history or Inbox corrections. It can describe a feature, never read a record. The local speech and chat models remain unchanged.
 
 ## What is modular today?
 

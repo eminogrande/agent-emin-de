@@ -81,7 +81,10 @@ def reminder(db, owner, body):
     rid = db.execute("INSERT INTO wa_reminders(owner,schedule,remaining,text,due) VALUES(?,?,?,?,?)",
                      (owner, schedule, int(match[2]), match[3], next_due(schedule))).lastrowid
     if os.getenv("EMIN_ASSISTANT")=="1" and match[2]=="1":
-        return f"i’ll remind you in {match[1]} about {match[3][:120]}"
+        reply = f"i’ll remind you in {match[1]} about {match[3][:120]}"
+        if db.execute("SELECT stats FROM wa_options WHERE id=1").fetchone()[0]:
+            reply += f"\n/remind cancel {rid}"
+        return reply
     return f"Reminder #{rid}: {match[2]} sends {schedule}. Stop: /remind cancel {rid}"
 
 
@@ -169,7 +172,7 @@ def ingest(s, page, voice=False):
                                 save = note[1].casefold() in ("remember this","merk dir")
                                 body = ("/remember " if save else "/recall ") + note[2]
                         if body.split(maxsplit=1)[0] == "/remind":
-                            if active(s,"reminders") or body.strip().startswith("/remind cancel "):
+                            if active(s,"reminders") or body.split()[1:2] == ["cancel"]:
                                 reply = reminder(db, m["from"], body.strip())
                             else:
                                 reply = "reminders are off here"
@@ -358,8 +361,8 @@ def queue_reports(s):
             ORDER BY e.id""").fetchall()
         stats = db.execute("SELECT stats FROM wa_options WHERE id=1").fetchone()[0]
         for e in events:
-            if e["kind"]=="done" and e["project"]=="blog" and e["job_kind"]=="local":
-                replies = ["Your draft is ready. It’s still private."]
+            if e["kind"] in ("done", "paused") and e["project"]=="blog" and e["job_kind"]=="local":
+                replies = ["Your draft is ready. It’s still private." if e["kind"]=="done" else "i couldn’t write that draft, it’s paused"]
             elif e["kind"]=="done" and e["project"] not in ("remember","recall"):
                 informal = os.getenv("EMIN_ASSISTANT")=="1" and e["job_kind"]=="chat"
                 prefix = []

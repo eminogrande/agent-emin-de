@@ -1,5 +1,5 @@
 {
-  "iban.paymentrequired.com": ["IBAN", "open a euro account and send bank transfers", "ein Eurokonto eröffnen und Geld überweisen", "it runs online, but connecting it still needs a Nuri passkey", "zum Verbinden brauchst du noch einen Nuri-Passkey"],
+  "iban.paymentrequired.com": ["IBAN", "open a euro account and send bank transfers", "ein Eurokonto eröffnen und Geld überweisen", "linking a euro account still needs a Nuri passkey", "für die Verbindung zum Eurokonto brauchst du noch einen Nuri-Passkey"],
   "wallet.paymentrequired.com": ["Wallet", "manage an agent wallet", "eine Wallet für einen Agenten verwalten"],
   "banking.paymentrequired.com": ["Banking", "check a bank account and manage cards", "ein Konto prüfen und Karten verwalten"],
   "calls.paymentrequired.com": ["Calls", "make phone calls", "Anrufe tätigen"],

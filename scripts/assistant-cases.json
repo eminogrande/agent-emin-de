@@ -28,7 +28,7 @@
     {"text":"Which day did I say?", "expect":"Saturday", "avoid":"Friday"}
   ],
   "tools": [
-    {"voice":"Can you install tools?", "expect":"link", "bubbles":2},
+    {"voice":"Can you install tools?", "expect":"link", "bubbles":3},
     {"voice":"Which tools do you have? Can you search the web?", "expect":"web search is off", "bubbles":2},
     {"text":"can you use iban.paymentrequired.com tool?", "expect":["IBAN","isn’t connected"]},
     {"text":"what can it do?", "expect":"euro account"},

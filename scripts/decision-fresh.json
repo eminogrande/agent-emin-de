@@ -1,0 +1,18 @@
+[
+  ["install","en","Can I extend your toolkit by dropping in a link?"],
+  ["install","de","Könntest du selbstständig ein neues Plugin hinzufügen?"],
+  ["tools","en","Which of your tools can I use from my phone?"],
+  ["tools","de","Was für Tools stehen dir jetzt zur Verfügung?"],
+  ["name","en","Please use maple as my account name"],
+  ["name","de","Bitte verwende Wolke als meinen Namen"],
+  ["memory","en","When we talk again will you have my notes?"],
+  ["memory","de","Hast du Zugriff auf meine Liste mit offenen Aufgaben?"],
+  ["vision","en","Are you able to see images I send here?"],
+  ["vision","de","Kannst du das Foto hier sehen?"],
+  ["web","en","Is web browsing enabled on your end?"],
+  ["web","de","Kannst du gerade live im Internet suchen?"],
+  ["chat","en","Explain what a plug-in does without installing one"],
+  ["chat","de","Schreib eine kurze Nachricht über die Webseite von gestern"],
+  ["chat","en","Don't use any services yet, we are just brainstorming"],
+  ["chat","de","Lass die Verbindung zu meinem Konto so wie sie ist"]
+]

@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
+DIRECTORY = json.loads(Path(__file__).with_name("services.json").read_text())
 LINK = re.compile(r"(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?",re.I|re.ASCII)
 # Keep mixed requests in chat. This vocabulary can only select a directory read.
 CHECK = set(("can could you i we which use it this that what do does the tool tools mcp available "
@@ -19,6 +20,24 @@ def endpoint(value):
         return url.hostname+url.path.rstrip("/")
 
 
+def public_key(value):
+    """Only an exact public name or endpoint. A URL never falls back to a substring."""
+    key = endpoint(value)
+    if key:
+        return key.removesuffix("/mcp")
+    names = [host for host, card in DIRECTORY.items() if card[0].casefold() == value.casefold()]
+    return names[0] if len(names) == 1 else None
+
+
+def lookup(value):
+    """Small read-only contract for other agents. Never include owner configuration."""
+    card = DIRECTORY.get(public_key(value.strip()))
+    if not card:
+        return {"found":False, "next":"Ask for the service link."}
+    return {"found":True, "name":card[0], "purpose":card[1], "callable":False,
+            "next":card[3] if len(card)>3 else "Explain what it does. This is a directory entry only."}
+
+
 def reply(store, job, cfg, records, topic="chat", lang="en"):
     words = [w.rstrip(",") for w in job["goal"].strip().rstrip("?!.,").split()]
     if not words or len(words)>40:
@@ -27,12 +46,30 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
     terms = {w.casefold().strip(",.?!") for w in words if w not in links}
     german = bool(terms & {"kannst","bitte","nutzen","installieren","verbinden","was","das","welche","du"})
     setup = terms & {"install","connect","add","enable","installieren","verbinden","einrichten"}
+    # A capability prediction may resolve a single exact catalog name. Do not
+    # turn an unknown word into a tool, or rescue an invalid link by its label.
+    known = []
+    if not links and topic in ("tools", "install"):
+        known = [key for key, card in DIRECTORY.items() if card[0].casefold() in terms - CHECK]
+    elif not links and records and records[0]["kind"]=="done":
+        # The entire reply may be a service name after a request to clarify.
+        key = public_key(" ".join(words))
+        if key in DIRECTORY:
+            previous = store.rows("SELECT text FROM events WHERE job=? AND kind='capability'", records[0]["job"])
+            if previous and previous[0]["text"] in ("name.en", "name.de", "tools", "install"):
+                known = [key]
+                if previous[0]["text"].startswith("name."):
+                    lang = previous[0]["text"].split(".")[1]
     # A recognized service link is metadata. It never becomes a callable endpoint.
     if len(words)>16 or terms - setup - CHECK:
-        if not links or topic not in ("tools", "install"):
+        if not known and (not links or topic not in ("tools", "install")):
             return
         german = lang == "de"
-    if links:
+    if known:
+        if len(known)>1:
+            return "welches tool meinst du?" if german else "which tool do you mean?"
+        key = known[0]
+    elif links:
         if terms and not (topic in ("tools", "install") or setup or terms & {"use","tool","tools","mcp","nutzen","available","what","was"}):
             return
         if len(links)>1:
@@ -51,8 +88,7 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
             return
         key = match[0]["text"]
 
-    directory = json.loads(Path(__file__).with_name("services.json").read_text())
-    card = directory.get((key or "").removesuffix("/mcp"))
+    card = DIRECTORY.get((key or "").removesuffix("/mcp"))
     registered = {endpoint(t.get("url")) for t in cfg["tools"].values() if isinstance(t,dict)}
     hub = endpoint(cfg.get("hub"))
     registered.add(hub)
@@ -63,7 +99,7 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
         return "ich finde dafür kein passendes tool" if german else "i couldn’t match that link to a tool here"
     store.log(job,"tool-link",key)
     if job["project"]=="voice" and card:
-        store.log(job,"voice-topic-de" if german else "voice-topic",("zugriff auf " if german else "access to the ")+card[0]+("-Tool" if german else " tool"))
+        store.log(job,"voice-topic-de" if german else "voice-topic",("ob ich das " if german else "whether i can use the ")+card[0]+("-Tool nutzen kann" if german else " tool"))
     if card and terms & {"what","was"} and not setup:
         return "damit kannst du "+card[2] if german else "it lets you "+card[1]
     if configured:
@@ -74,5 +110,8 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
             return card[4 if german else 3]
         return "ich kann hier keine tools verbinden" if german else "i can’t connect tools from this chat"
     name = card[0]+"-Tool" if german else card[0]+" tool"
-    return (f"ich hab das {name} gefunden, aber es ist hier nicht verbunden" if german else
-            f"i found the {name}, but it isn’t connected here")
+    status = (f"ich hab das {name} gefunden, aber es ist hier nicht verbunden" if german else
+              f"i found the {name}, but it isn’t connected here")
+    if len(card)>3:
+        return status + "\n" + card[4 if german else 3]
+    return status

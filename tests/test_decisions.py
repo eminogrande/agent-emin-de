@@ -7,7 +7,7 @@ from scripts.decisions import Decisions, SEED, normalized
 class TestDecisions(unittest.TestCase):
     def test_training_and_evaluation_are_separate(self):
         seed = json.loads(SEED.read_text())
-        self.assertEqual(set(seed), {"tools", "install", "memory", "vision", "web", "chat"})
+        self.assertEqual(set(seed), {"tools", "install", "memory", "vision", "web", "chat", "name"})
         samples = set()
         for group in seed.values():
             self.assertEqual(set(group), {"en", "de"})
@@ -24,6 +24,9 @@ class TestDecisions(unittest.TestCase):
         pairs = json.loads(SEED.with_name("capability-pairs.json").read_text())
         probes = [t for _, _, t in checks] + [case["voice"] for group in pairs.values() for case in group]
         holdout = json.loads(SEED.with_name("decision-holdout.json").read_text())
+        fresh_probes = json.loads(SEED.with_name("decision-fresh.json").read_text())
+        self.assertEqual({(k,lang) for k, lang, _ in fresh_probes}, {(k,lang) for k in seed for lang in ("en", "de")})
+        holdout += fresh_probes
         fresh = {normalized(t).casefold() for _,_,t in holdout}
         self.assertEqual(len(fresh),len(holdout))
         self.assertFalse(fresh.intersection(normalized(t).casefold() for t in probes))

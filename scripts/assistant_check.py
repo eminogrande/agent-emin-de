@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -17,7 +18,7 @@ CASES = Path(__file__).with_name("assistant-cases.json")
 def scenarios(path):
     groups = json.loads(path.read_text())
     inputs = {"text", "voice", "tick"}
-    options = {"teach", "archive", "expect", "avoid", "any", "via", "label", "bubbles", "tasks", "silent"}
+    options = {"teach", "archive", "expect", "avoid", "any", "via", "label", "bubbles", "tasks", "silent", "answer_only"}
     if not isinstance(groups, dict) or not groups:
         raise ValueError("Expected named scenarios")
     for name, turns in groups.items():
@@ -32,6 +33,10 @@ def scenarios(path):
                     terms = case[key] if isinstance(case[key], list) else [case[key]]
                     if not terms or not all(isinstance(t, str) and t.strip() for t in terms):
                         raise ValueError(f"Check {key} on {name}/{i}")
+            if "answer_only" in case and ("voice" not in case or type(case["answer_only"]) is not bool):
+                raise ValueError(f"Check voice answer on {name}/{i}")
+            if "silent" in case and type(case["silent"]) is not bool:
+                raise ValueError(f"Check silence on {name}/{i}")
             if "tick" in case and (type(case["tick"]) is not int or case["tick"] < 0):
                 raise ValueError(f"Check seconds on {name}/{i}")
             value = case.get("text", case.get("voice"))
@@ -47,17 +52,26 @@ def directory():
             for host, entry in json.loads(path.read_text()).items()}
 
 
-def score(case, out, via, labels):
-    text = " ".join(out).casefold()
+def score(case, out, via, labels, preview=False):
     checks = []
+    if case.get("answer_only") and (not preview or len(out) < 2):
+        checks.append("missing voice preview or answer")
+    text = " ".join(out[1:] if case.get("answer_only") else out).casefold()
+
+    def present(term):
+        # Whole words for short cues. Keep intentional phrase/stem tests unchanged.
+        if term.isalpha() and len(term) <= 4:
+            return bool(re.search(r"(?<!\w)" + re.escape(term.casefold()) + r"(?!\w)", text))
+        return term.casefold() in text
+
     for field in ("expect", "avoid"):
         terms = case.get(field, [])
         for term in [terms] if isinstance(terms, str) else terms:
-            if (term.casefold() in text) != (field == "expect"):
+            if present(term) != (field == "expect"):
                 checks.append(field+" "+term)
     if "any" in case:
         terms = case["any"]
-        if not any(t.casefold() in text for t in ([terms] if isinstance(terms, str) else terms)):
+        if not any(present(t) for t in ([terms] if isinstance(terms, str) else terms)):
             checks.append("missing alternatives")
     for name, actual in (("via",via), ("bubbles",len(out)), ("tasks",labels.count("task"))):
         if name in case and case[name]!=actual:
@@ -159,7 +173,10 @@ def replay(name, turns, url, model, classifier, lookup=None):
                 if (s.rows("SELECT 1 FROM charges") or s.rows("SELECT 1 FROM jobs WHERE kind='work'")
                         or s.rows("SELECT 1 FROM events WHERE kind='tool' OR (kind='attempt' AND text NOT IN ('remember','recall'))")):
                     raise RuntimeError("Unexpected action")
-                misses=score(case,out,via,labels)
+                preview = bool(job and kind == "voice" and s.rows(
+                    "SELECT 1 FROM events WHERE job=? AND kind IN ('voice-topic','voice-topic-de','voice-recap','voice-recap-de')",
+                    job["id"]))
+                misses=score(case,out,via,labels,preview)
                 if s.rows("SELECT 1 FROM jobs WHERE state!='done'"):
                     misses.append("unfinished")
                 route = s.rows("SELECT text FROM events WHERE job=? AND kind='capability'",job["id"]) if job else []

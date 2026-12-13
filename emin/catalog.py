@@ -7,7 +7,7 @@ import socket
 import urllib.parse
 import urllib.request
 
-from . import pay
+from . import features, pay
 
 CIRCLE = "https://api.circle.com/v2/x402/discovery/resources"
 ROOT = "https://{}.paymentrequired.com"
@@ -113,8 +113,13 @@ class Catalog:
             self.local.update({k:(ROOT.format(host)+path,desc) for k,(host,path,desc) in DIRECT.items()
                                if not worker or host not in ("vault","browser","mail")})
         if cfg.get("hub"):
-            self.local.update({k:(cfg["hub"].rstrip("/")+"/v1/"+k,v) for k,v in HUB.items()
-                               if not k.startswith("memory.") or (cfg.get("memory")=="hosted" and cfg.get("features",{}).get("memory",True) is True)})
+            for key, usage in HUB.items():
+                if key.startswith("memory.") and (cfg.get("memory") != "hosted" or
+                                                    not features.permits(cfg, "memory", "hosted")):
+                    continue
+                if key.startswith("tasks.") and not features.permits(cfg, "reminders", "hosted"):
+                    continue
+                self.local[key] = (cfg["hub"].rstrip("/")+"/v1/"+key, usage)
 
     def discover_local(self,op):
         if op.startswith(("github.", "gmail.")) and self.cfg.get("hub") and not self.checked:
@@ -142,14 +147,25 @@ class Catalog:
         self.checked = True
 
     def discover(self,query):
+        if not features.permits(self.cfg, "discovery", "hosted"):
+            return "Online discovery is off."
         query = query.strip().lower()
         if re.match(r"treg\b", query):
             if self.cfg.get("treg") is not True:
                 return "Treg discovery is off."
             return treg_search(query[4:].strip())
         connector = re.search(r"\b(github|gmail)\b", query)
-        if connector and self.cfg.get("hub") and not self.checked:
+        # A short operation name like "review" still needs the live hub menu.
+        short = {k for k in HUB if k.startswith(("github.", "gmail.")) and k.split(".")[1] == query}
+        if (connector or short) and self.cfg.get("hub") and not self.checked:
             self.available()
+        if short and self.cfg.get("hub"):
+            matches = sorted(short.intersection(self.local))
+            if not matches:
+                return "Unavailable here. No call was made."
+            for key in matches:
+                self.discover_local(key)
+            return json.dumps([{"id":k,"usage":self.local[k][1]} for k in matches], separators=(",",":"))
         if connector and not any(k.startswith(connector[1]+".") for k in self.local):
             return "Unavailable here. No call was made."
         if self.worker:

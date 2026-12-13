@@ -1,6 +1,6 @@
 # Run a single tool locally
 
-[Source map](ASSISTANT-MAP.md) · [Editable examples](../scripts/decision-seed.json) · [What is still fixed](DECISIONS.md) · [Latest Pi report](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md)
+[Source map](ASSISTANT-MAP.md) · [Editable examples](../scripts/decision-seed.json) · [What is still fixed](DECISIONS.md) · [Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md)
 
 [Choose a location for each module](ASSISTANT-MAP.md#where-each-module-runs) · [Model specifications](DECISIONS.md#exact-models)
 
@@ -20,6 +20,8 @@ flowchart TD
     Owner -->|Explicit typed request| N["🧠 Local notes"]
     CLI["💻 CLI"] --> Switch{"🔌 Selected module"}
     Client["🧰 MCP client"] --> Switch
+    Switch --> Directory["🔎 Service directory"]
+    Owner --> Directory
     Switch --> N
     Switch --> I
     Switch --> T["⏰ Reminder queue"]
@@ -29,23 +31,25 @@ flowchart TD
 
 ## Pick what runs
 
-Merge the relevant keys into an existing owner configuration in `~/.emin/config.json`. Leave unrelated settings intact. Missing feature switches preserve the existing controls. Use JSON booleans. Restart the affected processes after a change.
+Merge the relevant keys into an existing owner configuration in `~/.emin/config.json`. Leave unrelated settings intact. Missing feature switches preserve the existing controls. Existing booleans still work. False blocks the feature, true keeps its configured paths. You can also use `off`, `local`, `hosted` or `both` for memory, reminders and discovery. The settings filter available paths. They never add a server or pair a wallet. Restart affected processes after a change.
+
+The example keeps owner notes and reminders local and allows both discovery paths when configured.
 
 ```json
 {
   "features": {
-    "memory": true, "inbox": true, "reminders": true, "voice": true,
-    "decisions": true, "drafts": true, "reflection": false, "discovery": true
+    "memory": "local", "inbox": true, "reminders": "local", "voice": true,
+    "decisions": true, "drafts": true, "reflection": false, "discovery": "both"
   },
   "treg": false
 }
 ```
 
-- **Memory** covers manual personal notes and automatic agent memory. The separate top-level `memory` selects automatic memory mode. Setting that to `"off"` alone still allows explicit local notes. Set `features.memory` to false to block both. No records are erased.
+- **Memory** covers manual personal notes and automatic agent memory. The separate top-level `memory` selects automatic memory mode. Setting that to `"off"` alone still allows explicit local notes. The hosted path needs `memory` set to `hosted` at the top level and a configured hub. With both allowed, manual local notes stay separate from that store. If the selected path is disabled there is no automatic fallback. Set `features.memory` to false to block both. No records are erased.
 - **Inbox** pauses collection while the service runs. **Decisions** can stay on with Inbox off. Both use the same local E5 process on the Pi. Set both off and omit the service if you only need CLI tools.
-- **Reminders** pauses scheduling and delivery. Existing reminders can become due when re-enabled. Typed cancellation still works. **Reflection** has its own [consent and time zone](DAILY.md).
+- **Reminders** pauses scheduling and delivery. Existing reminders can become due when re-enabled. Typed cancellation still works. In the assistant profile, stats mode includes the one-off cancellation command. The hosted switch covers the entire hub scheduler including all `tasks.*` operations. Switching it off never cancels an existing remote job. **Reflection** has its own [consent and time zone](DAILY.md).
 - **Voice** also requires the top-level `voice` flag, ffmpeg and a local model. **Drafts** use local generation. The adapter still needs this checkout and an initialized owner home. Independent packages are tracked in [#22](https://github.com/eminogrande/agent-emin-de/issues/22).
-- **Discovery** controls link recognition and worker catalog exposure. Worker Treg queries require explicit opt-in. Wallet pairing, roles, remote endpoints and delegation keep their own settings.
+- **Discovery** controls local link recognition and public directory lookup separately from online catalog searches. Explicit owner calls by exact operation retain their own access checks. Worker Treg queries require explicit opt-in. Wallet pairing, roles, remote endpoints and delegation keep their own settings.
 
 ## Use a trusted local client
 
@@ -53,6 +57,7 @@ Run from the checkout. The owner chooses the home and optional group when launch
 
 ```sh
 python3 -m emin.offline --home "$HOME/.emin" list
+python3 -m emin.offline --home "$HOME/.emin" --only discovery call discovery.lookup '{"service":"IBAN"}'
 python3 -m emin.offline --home "$HOME/.emin" --only inbox call inbox.list '{}'
 python3 -m emin.offline --home "$HOME/.emin" --only memory mcp
 ```
@@ -65,6 +70,7 @@ The last line is the launch command for an MCP client. Set the checkout as its w
 | 📥 inbox | `inbox.list` with optional status reviewed, proposed or all | Existing [Inbox tables](../scripts/assistant.py). Reviewed tasks by default |
 | ⏰ reminders | `reminders.list`, `reminders.create` with text, every and optional count, `reminders.cancel` with id | Existing WhatsApp tables. Creating or cancelling needs a linked owner. Delivery needs the running bridge and internet |
 | 🎙️ voice | `voice.transcribe` with base64 audio | [Local speech](../emin/voice.py), maximum 4 MiB and one minute |
+| 🔎 discovery | `discovery.lookup` with a service name or URL | Public [directory](../emin/services.json) only. No network access, installation or private settings |
 | 🧮 decisions | `decisions.classify` with short text returns topic and language | E5 Python environment and checked local weights. Set `EMIN_E5_DIR` for nonstandard locations |
 
 No LFM chat server, remote key or wallet is needed for these operations. CLI and MCP share [one implementation](../emin/offline.py). Listing checks configuration and prerequisites. A running model must still answer for transcription to succeed. The separate decisions process loads E5 on first use. Keep it open for repeated calls.
@@ -94,8 +100,8 @@ The regular online agent can use `cea_model` set to `auto` without local LFM. Ke
 
 ## Pi handover
 
-1. Apply the test lab in [#23](https://github.com/eminogrande/agent-emin-de/pull/23) first. Check both PR heads against the reviewed commits. Verify the deployment checkout and keep the current home and service overrides.
+1. Start from the reported Pi 014 baseline, `6b850b8`. Verify the new merged commit against the reviewed change. Verify the deployment checkout and keep the current home and service overrides.
 2. Run `bash scripts/pi-assistant.sh check`. Use the existing E5 environment. Run the [replays](ASSISTANT-TESTS.md) against the Pi's actual loopback chat port. They use disposable homes. Record misses as well as scores.
-3. With jobs and outgoing sends idle, run `bash scripts/pi-assistant.sh enable` from the same checkout as the two owner services. This refreshes their environment, including `EMIN_DECISION_PORT=18788`. A restart alone on Pi 013 will miss this setting. Verify `curl -fsS http://127.0.0.1:18788/ready`.
-4. Check tool availability by voice, follow up with a supported link, then ask an unrelated question. Confirm two short bubbles for the capability check, accurate status, no private read and zero charges. Retest after switching one component off in a disposable profile.
+3. With jobs and outgoing sends idle, run `bash scripts/pi-assistant.sh enable` from the same checkout as the two owner services. This refreshes their environment, including `EMIN_DECISION_PORT=18788`. Pi 014 already has the setting. Verify `curl -fsS http://127.0.0.1:18788/ready`.
+4. Check tool availability by voice, follow up with a supported link, then ask an unrelated question. Confirm a brief voice summary, accurate status, no private read and zero charges. Up to four bubbles including the summary. Retest after switching one component off in a disposable profile.
 5. Record the SHA, results, settings changed and rollback in the next Pi report. To revert, restore the previous checkout and service overrides, reload the user units and restart them together when idle. Keep the current database.

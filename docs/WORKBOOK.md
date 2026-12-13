@@ -150,3 +150,39 @@ Two public Treg searches returned six priced listings. The hub listed 11 operati
 13 December 2026. The earlier map implied a single local or hosted choice for the whole assistant. The [revised map](ASSISTANT-MAP.md#where-each-module-runs) gives every component its own selection. Keep OptMem, Inbox, transcription and scheduling independently selectable. A local conversation must work with no wallet. WhatsApp is an internet channel. Future dual availability must avoid an implicit upload or duplicate side effects.
 
 Next verify three profiles with synthetic data. Disconnect the network and use local input with no wallet. Then omit local generation and use authorized Auto chat. Finally configure two schedulers and prove that only the selected one receives a single job, even after a timeout. These are acceptance goals. No new runtime modes were enabled by this documentation change.
+
+## Tool conversations
+
+13 December 2026 · [Pi 014 baseline](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) · [Edit the test conversation](../scripts/tool-conversation.json) · [Run it](ASSISTANT-TESTS.md#capability-checks)
+
+**Problem.** A broad question about using and installing tools fell through to chat. A supplied account name became a fictitious tool. The model reported an installation even though the bridge had issued no call. A correction containing a real domain also missed the local directory.
+
+**Change.** Teach the shared E5 classifier about combined capabilities, corrections and proposed names. Require a recent tool question before asking which service a name belongs to. Use local directory evidence for a matching service. If two questions start with a known capability and end with ordinary chat, answer the capability first and give the remaining question to LFM3. This keeps the original message in the journal without adding anything to the system prompt.
+
+**Example from the synthetic run**
+
+| Owner | Delivered reply |
+| --- | --- |
+| Can you use tools and install new ones? | by text i can save notes, show tasks, set reminders, draft posts<br>i can’t install new tools here, but send me a link and i’ll check it |
+| Use Juniper as the name | which service is that name for? |
+| Juniper | could you send me the link to the service? |
+| I meant the IBAN tool | i found the IBAN tool, but it isn’t connected here<br>linking a euro account still needs a Nuri passkey |
+| What can it do? | it lets you open a euro account and send bank transfers |
+
+**Verification.** Development machine, local x86 CPU, llama.cpp b13171, AtomicChat LFM3 1.7B Uncensored AD Q4_K_M, thinking off, 4096 context, 96 output limit for chat. The Pi uses a larger context. E5 used the pinned quantized weights. Disposable owner, no WhatsApp transport. Voice inputs start at transcription. No customer data, passkey, transaction or Pi deployment required.
+
+| Check | Result |
+| --- | --- |
+| Private four-turn reproduction | 4/4 through the bridge after the fix. Before, all four went to generation. Also repeated each incoming ID twice with the real local HTTP decision service. Four jobs, no duplicated deliveries. |
+| New synthetic conversations | 24/24, including German, corrections, a lookalike domain, a reset and a change of subject |
+| Connections and paired questions | 9/9 and 4/4. The install and note pair declined installation and addressed the note. The memory and France pair gave the limit and answered Paris. |
+| Directory | 32/32 over 16 entries, including follow-ups. No connection made. |
+| Classifier | 42/42 calibration and 20/20 on the previous holdout, both seen during development. 16/16 on a [fresh split](../scripts/decision-fresh.json) created after fitting. Replace this split before tuning against its results. |
+| General rehearsal | 28/35. Six natural recall failures and one missing-source article answer. [Issue 24](https://github.com/eminogrande/agent-emin-de/issues/24) stays open. |
+| Continuous conversation | 14/14 delivered. The model continued a draft after a day question and answered a German question in English. Delivery alone says nothing about quality. |
+
+**Live scope.** The public IBAN service advertised registration, connection, account, payment and event operations. The [provider code](https://github.com/nuri-com/paymentrequired-tools/blob/d7b033e6022f14bddcf44828c1f02d0d392109b8/services/iban/src/agent-tools.mjs) still uses Nuri for initial connection. A service link never authorizes account access. Only public metadata was requested. Independent access remains [issue 19](https://github.com/eminogrande/agent-emin-de/issues/19).
+
+**Pi 014 follow-ups.** Added checks for literal note bodies, Unicode record boundaries, drafts disabled while waiting, spaced reminder cancellation and live-menu discovery of a short operation name. Stats mode exposes a one-off reminder cancellation command. The ordinary phone reply stays free of IDs. Hosted placement checks used a mocked payment transport. A real paid operation still needs a separate test.
+
+**Next.** Rehearse in a temporary profile on the Pi. Verify both owner processes can reach the E5 service. Keep local-only chat, existing notes, model and wallet settings unchanged. Record the deployed commit and any misses.

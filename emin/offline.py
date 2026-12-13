@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from . import diagnostics, voice
-from .agents import memory
+from .agents import memory, personal_notes
 from .features import enabled
 from .store import Store
 
@@ -24,6 +24,7 @@ TOOLS = {
     "reminders.list": ("List upcoming reminders with Unix due times.", ""),
     "reminders.create": ("Queue an owner reminder for WhatsApp delivery. Every 1–99 m/h/d.", "text every count"),
     "reminders.cancel": ("Cancel an owner reminder by ID.", "id"),
+    "discovery.lookup": ("Find a service by name or link. No connection or payment.", "service"),
     "decisions.classify": ("Detect a capability question in English or German. No action.", "text"),
     "voice.transcribe": ("Transcribe base64 audio locally, up to 4 MiB and one minute.", "audio"),
 }
@@ -126,6 +127,11 @@ def call(store, name, args, only=None):
     value = args.get(field, "reviewed" if field == "status" else "")
     if field and (not isinstance(value, str) or not value.strip()):
         raise ValueError("Missing " + field)
+    if group == "discovery":
+        from .links import lookup
+        if len(value)>500:
+            raise ValueError("Use a name or link")
+        return lookup(value)
     if group == "decisions":
         if len(value)>500:
             raise ValueError("Use a short question")
@@ -137,8 +143,7 @@ def call(store, name, args, only=None):
         if name == "memory.note":
             memory(store, "personal", "note", value)
             return {"saved": True}
-        lines = memory(store, "personal", "recall", re.escape(value)).splitlines()
-        return [line.split(" ", 2)[2] for line in lines if line.startswith("#")][-10:]
+        return personal_notes(store, value)[-10:]
     if group == "inbox":
         if value not in STATUS:
             raise ValueError("Unknown status")
@@ -203,7 +208,7 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, required=True)
-    parser.add_argument("--only", choices=("memory", "inbox", "reminders", "voice", "decisions"))
+    parser.add_argument("--only", choices=sorted({name.split(".")[0] for name in TOOLS}))
     cmds = parser.add_subparsers(required=True, dest="cmd")
     cmds.add_parser("list")
     cmds.add_parser("mcp")

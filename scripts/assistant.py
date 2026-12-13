@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from emin.store import Store, event
-from emin.features import enabled
+from emin.features import enabled, question_pair
 from . import intent
 
 
@@ -33,7 +33,14 @@ class Board:
         if not hasattr(self.model, "decisions"):
             from .decisions import Decisions
             self.model.decisions = Decisions(self.model.embed)
-        return self.model.decisions.predict_with_language(job["goal"])
+        predict = self.model.decisions.predict_with_language
+        text = job["goal"]
+        result = predict(text)
+        if result[0] == "chat" and (pair := question_pair(text)):
+            topic, lang = predict(pair[0])
+            if topic not in ("chat", "name") and predict(pair[1])[0] == "chat":
+                return topic + "+chat", lang
+        return result
 
     def learn(self):
         rows = self.store.rows("SELECT * FROM feedback ORDER BY rowid DESC LIMIT 256")

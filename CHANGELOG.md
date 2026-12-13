@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 · Tool questions and service discovery
+
+- Ground installation answers in enabled features, distinguish account names from tools and keep corrections in the current conversation. Address paired capability and chat questions without another generator call.
+- Expose read-only `discovery.lookup` by public name or link through the local CLI and MCP. Filter existing memory, scheduling and discovery paths independently. No automatic installation, connection, cloud copy or payment.
+- Cover [Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) follow-ups for private note matching, disabled drafts, reminder cancellation, short review discovery and replay scoring.
+- Update the [module map](docs/ASSISTANT-MAP.md), [editable cases](scripts/tool-conversation.json), [measurements](docs/WORKBOOK.md#tool-conversations) and [Pi handover](docs/LOCAL-TOOLS.md#pi-handover).
+
 ## 2026-12-13 · Choose execution per module
 
 - Redraw the [module map](docs/ASSISTANT-MAP.md#where-each-module-runs) with a separate component in each box. Distinguish local use without a wallet, hosted execution through x402 and the proposed option to enable both. Mark availability and keep sync separate.

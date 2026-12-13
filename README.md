@@ -4,19 +4,19 @@
 
 [Offline modules and switches](docs/LOCAL-TOOLS.md) · [What decides the answer?](docs/DECISIONS.md) · [All components and source files](docs/ASSISTANT-MAP.md#which-part-does-what) · [Edit scenarios](scripts/assistant-cases.json) · [Read the replies](docs/ASSISTANT-RESULTS.md) · [Run a test](docs/ASSISTANT-TESTS.md) · [One MCP server per capability](https://github.com/eminogrande/agent-emin-de/issues/22)
 
-**Choose where each capability runs.** The target options are off, local, hosted or both. A conversation can run on the device with no wallet, remote tools or network. WhatsApp itself needs connectivity. Use local input when disconnected.
+**Choose where each capability runs.** Notes, scheduling and discovery have [independent location settings](docs/LOCAL-TOOLS.md#pick-what-runs). Other rows show the target design. A conversation can run on the device with no wallet, remote tools or network. WhatsApp itself needs connectivity. Use local input when disconnected.
 
 [![Local and hosted options for each module, with availability](docs/modules.svg)](docs/ASSISTANT-MAP.md#where-each-module-runs)
 
 A device can keep voice and memory local while using paid Auto for chat. With both paths enabled, choose one destination per operation. Enabling both never implies automatic copying or a second execution. [Exact model names and the two classifiers](docs/DECISIONS.md#exact-models) · [What is implemented today](docs/ASSISTANT-MAP.md#where-each-module-runs)
 
-[Pi 013](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) runs #20 plus the comma fix. Its installed build predates the new decision classifier and CLI/MCP adapter.
+[Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) runs #25. This update adds [tool conversations](scripts/tool-conversation.json) and a local directory that another agent can query by name or link. The directory explains a service without signing in or spending money. [Test results and limits](docs/WORKBOOK.md#tool-conversations)
 
-[Eight operations](emin/offline.py) run on demand in five groups. [E5](scripts/intent.py) embeds text for the Inbox and a [second local classifier](scripts/decisions.py) trained with [editable questions](scripts/decision-seed.json). Capability answers use [enabled features](emin/features.py) without reading personal records. [New rehearsal results](docs/WORKBOOK.md#local-capabilities) include the remaining recall failures.
+[Nine operations](emin/offline.py) run on demand in six groups. [E5](scripts/intent.py) embeds text for the Inbox and a [second local classifier](scripts/decisions.py) trained with [editable questions](scripts/decision-seed.json). Capability answers use [enabled features](emin/features.py) without reading personal records. [New rehearsal results](docs/WORKBOOK.md#local-capabilities) include the remaining recall failures.
 
 The Inbox and saved notes survive a fresh chat. Ordinary chat can miss both. The [lookup experiment](docs/ASSISTANT-TESTS.md) runs in temporary test accounts only.
 
-[Pi 013, wallet and remote services](docs/ASSISTANT-MAP.md#pi-013-and-the-next-connection) · The deployed local profile has no paired wallet or callable model tools.
+[Pi 014, wallet and remote services](docs/ASSISTANT-MAP.md#pi-014-and-the-next-connection) · The deployed local profile has no paired wallet or callable model tools.
 
 **Try a voice note.** Ask one question, then try a request with two jobs and a restriction. Check the brief paraphrase and the answer separately. Ordinary text gets up to three bubbles. Voice can add a short preview. The original stays in the local journal. Asking what the assistant heard now goes through ordinary chat. The Inbox still receives the whole request for review. No automatic dispatch.
 

@@ -35,6 +35,14 @@ def memory(store, scope, action, *args):
                           check=True, capture_output=True, text=True, timeout=5).stdout
 
 
+def personal_notes(store, term):
+    """Match only the note body. OptMem also searches its record IDs and dates."""
+    pattern = r"^#\d+ \S+ .*" + re.escape(term)
+    result = memory(store, "personal", "recall", pattern)
+    # OptMem separates records with LF. Other Unicode separators are note content.
+    return [m[1] for line in result.split("\n") if (m := re.fullmatch(r"#\d+ \S+ (.+)", line))]
+
+
 def status(store, job_id=None):
     where, args = ("WHERE id=?", (job_id,)) if job_id else ("", ())
     return store.rows(f"""SELECT id,project,kind,state,revision,calls,substr(goal,-200) goal,
@@ -81,7 +89,9 @@ class Agents:
         self.assistant = os.getenv("EMIN_ASSISTANT")=="1"
         if self.assistant and self.cfg["cea_model"] != "local":
             raise ValueError("The Pi assistant trial requires local conversation")
-        self.mem = self.cfg.get("memory","local") if features.enabled(store, "memory") else "off"
+        self.mem = self.cfg.get("memory", "local")
+        if self.mem in ("local", "hosted") and not features.permits(self.cfg, "memory", self.mem):
+            self.mem = "off"
         if self.mem not in ("local","hosted","off") or (self.mem=="hosted" and not self.cfg.get("hub")):
             raise ValueError("Choose local, off or hosted memory with a hub URL")
         self.workers = [ident(n) for n in self.cfg["workers"]]
@@ -288,7 +298,7 @@ class Agents:
         raise ValueError("Turn limit reached")
 
     def memo(self, job, scope, action, value=""):
-        if self.mem=="off" or not features.enabled(self.s,"memory"):
+        if self.mem=="off" or not features.enabled(self.s, "memory", self.mem):
             return ""
         if self.mem=="local":
             return memory(self.s,scope,action,*([re.escape(value) if action=="recall" else value] if value else []))
@@ -324,8 +334,7 @@ class Agents:
                     if re.match(r"plan \d{4}-\d{2}-\d{2} ",job["goal"]):
                         return "saved for tomorrow"
                     return "I’ll remember that."
-                lines = memory(self.s,"personal","recall",re.escape(job["goal"])).splitlines()
-                notes = [re.sub(r"^#\d+ \S+ ", "", t) for t in lines if t.startswith("#")]
+                notes = personal_notes(self.s, job["goal"])
                 return "\n".join(notes[:6]) or "I couldn’t find a note about that."
             except Exception:
                 self.s.log(job,"failed-tool",action)
@@ -390,6 +399,7 @@ class Agents:
         if self.cfg["cea_model"] == "local":
             soul = self.soul
             message = job["goal"]
+            lead = ""
             whatsapp = wa_chat
             if whatsapp:
                 style = self.s.home / "WHATSAPP.md"
@@ -405,7 +415,14 @@ class Agents:
                     if features.enabled(self.s, "discovery"):
                         if answer := links.reply(self.s,job,self.cfg,records,topic,lang):
                             return answer
-                    if topic != "chat":
+                        if topic in ("name", "chat"):
+                            if answer := features.clarify(self.s, job, records, topic, lang):
+                                return answer
+                    if topic.endswith("+chat"):
+                        if pair := features.question_pair(message):
+                            lead = features.describe(self.s, job, topic, lang) + "\n"
+                            message = pair[1]
+                    elif topic not in ("chat", "name"):
                         return features.describe(self.s, job, topic, lang)
                     # Capability context is names only. The generator cannot issue calls.
                     names = features.active_names(self.s, "en")
@@ -438,7 +455,7 @@ class Agents:
                     history.append({"role":"assistant","content":"That was only proposed for review."})
                 question = " ".join(message.casefold().split()).rstrip("?.!")
                 if self.assistant:
-                    if job["project"]=="voice":
+                    if job["project"]=="voice" and not lead:
                         from .voice import quick_reply, style as voice_style
                         if direct := quick_reply(self.s,job,question,records):
                             return direct
@@ -473,6 +490,7 @@ class Agents:
                     r"(?im)(?:^|[.!?]\s+)(?:ok(?:ay)?[,! ]+|sure[,! ]+)?"
                     r"(?:i(?:’ve|'ve| have| will|'ll|’ll)? )?(?:just |already )?"
                     r"(?:sent|paid|transferred|scheduled|booked|cancelled|canceled|saved|done|all set|remind you|send it|set a reminder)\b"
+                    r"|\b(?:is now|was just|has been|successfully) (?:installed|connected|activated)\b"
                     r"|^(?:your |the )?payment (?:was |has been |is )?(?:sent|made|completed|processed)\b"
                     r"|\b(?:ich habe|ich hab|wurde|ist|betrag|geld|zahlung)\b[^.!?]{0,80}\b"
                     r"(?:überwiesen|bezahlt|verschickt|gesendet|gebucht|gespeichert|erledigt)\b"
@@ -482,7 +500,7 @@ class Agents:
                 if (0<len(topic)<=72 and len(topic.split())<=9 and not re.search(r"[<>\n]|https?://",topic)
                         and topic.casefold() not in (answer.casefold(),job["goal"].strip().casefold())):
                     self.s.log(job,"voice-topic-de" if result.get("language")=="de" else "voice-topic",topic)
-            return answer
+            return lead + answer
         active = self.s.rows("""SELECT id,state,substr(goal,1,72) goal FROM jobs
             WHERE kind='work' AND state IN ('running','queued','paused')
             ORDER BY state='paused', id DESC LIMIT 4""") if "dispatch" in actions else []
@@ -557,7 +575,7 @@ class Agents:
             if self.mem=="off":
                 del actions["recall"]
             catalog = Catalog(self.cfg, worker=True)
-            if features.enabled(self.s,"discovery") and (catalog.local or self.cfg.get("circle") or self.cfg.get("treg") is True):
+            if features.enabled(self.s, "discovery", "hosted") and (catalog.local or self.cfg.get("circle") or self.cfg.get("treg") is True):
                 hint = " Find listings only with treg <public keywords>." if self.cfg.get("treg") is True else ""
                 actions["find"] = (tool("find","Find up to 3 paid tools by keyword, e.g. gmail."+hint,query=S),catalog.discover)
                 actions["use"] = (tool("use","Call a found id with JSON args. Costs shared wallet funds.",offer=S,args=O),
@@ -576,7 +594,7 @@ class Agents:
 
     def local(self, job):
         if job["project"]=="blog" and not features.enabled(self.s,"drafts"):
-            return "drafts are off here"
+            raise RuntimeError("Local drafts disabled")
         cfg = self.cfg["local"]
         spec = {"url":diagnostics.endpoint(cfg["url"]), "loopback":True}
         model = cfg["model"]

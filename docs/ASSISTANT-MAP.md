@@ -8,7 +8,7 @@
 
 ![Each capability has a local path and a hosted path with an availability label](modules.svg)
 
-**Read across each row.** The two columns are choices for a single capability. The picture shows a target design with current availability badges. Pi 013 means the component was present in the [reported installation](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md). Hub means the service advertised operations. A quote alone confirms a price. PR #25 and In code refer to work still to verify on the device.
+**Read across each row.** The two columns are choices for a single capability. The picture shows a target design with current availability badges. Pi 014 means the component was present in the [reported installation](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md). Hub means the service advertised operations. A quote alone confirms a price. In code marks work still to verify on the device.
 
 | Choice | Example | Effect |
 | --- | --- | --- |
@@ -17,7 +17,7 @@
 | Hosted | Chat via Auto | A connected device can omit the local chat model. Paid inference uses the wallet. |
 | Both | Scheduler here and online | Pick one scheduler for a given job. Never create the same reminder twice. |
 
-Today the [switches](LOCAL-TOOLS.md#pick-what-runs) enable groups. The four-way selector is a design goal. The local adapter shares a checkout and owner home. E5, the two classifiers and the Inbox still share code. Voice recognition works locally after the audio arrives. A local reminder can become due offline, while WhatsApp delivery needs connectivity. Hosted scheduled tasks have a separate job store and require polling.
+The [switches](LOCAL-TOOLS.md#pick-what-runs) support four locations for memory, scheduling and discovery. The others keep their existing choices. The local adapter shares a checkout and owner home. E5, the two classifiers and the Inbox still share code. Voice recognition works locally after the audio arrives. A local reminder can become due offline, while WhatsApp delivery needs connectivity. Hosted scheduled tasks have a separate job store and require polling.
 
 A lightweight setup could use hosted chat, local notes and local speech with Inbox disabled. A fully disconnected setup needs local input and a local chat model. A plain chat can run with every optional tool off. On the hosted side the target is wallet-gated execution via x402. Public menus and provider authorization are separate. There is no implicit upload, shared history or automatic synchronization.
 
@@ -33,7 +33,7 @@ Select any component name below for its source in the agent. For remote services
 
 ### Local pieces
 
-| Piece | Job | Boundary on Pi 013 |
+| Piece | Job | Boundary on Pi 014 |
 | --- | --- | --- |
 | [📨 WhatsApp](../emin/whatsapp.py#L426) | Owner messages and replies | Needs a connection for delivery. Photos supply captions only. |
 | [🍓 Pi bridge](../emin/whatsapp.py#L88) | Routes text and transcribed speech into local queues | Typed owner controls can bypass generation. |
@@ -43,8 +43,8 @@ Select any component name below for its source in the agent. For remote services
 | [📓 Journal](../emin/store.py#L27) | Stores jobs, answers and recent context | A new chat hides past conversation from normal replies. |
 | [✍️ Style](../emin/WHATSAPP.md) | WHATSAPP.md and VOICE.md | Editable wording. The bridge limits bubbles. |
 | [🧭 E5](../scripts/intent.py#L45) | Xenova/multilingual-e5-small, quantized ONNX, turns similar text into nearby vectors | A small classifier labels each part. Teach updates the classifier using up to 256 corrections. Splitting and initial priority still use rules. |
-| [🧮 Decisions](../scripts/decisions.py) | Scores capability questions and language using the same E5 | New on this branch. [Editable facts](../emin/capabilities.json) reflect [switches](../emin/features.py). |
-| [🔌 Local adapter](../emin/offline.py) | Eight operations across five groups, CLI or MCP stdio | New on this branch. Runs on demand for trusted clients. |
+| [🧮 Decisions](../scripts/decisions.py) | Scores capability questions and language using the same E5 | This update adds name clarification. [Editable facts](../emin/capabilities.json) reflect [switches](../emin/features.py). |
+| [🔌 Local adapter](../emin/offline.py) | Nine operations across six groups, CLI or MCP stdio | Pi 014 tested eight. This revision adds public directory lookup. |
 | [📥 Inbox](../scripts/assistant.py#L13) | Stores suggestions and reviewed tasks in SQLite | “Show my inbox” reads the list. A suggestion never starts work. |
 | [🧠 OptMem](../src/memo#L654) | Stores explicit personal notes using [memo](../src/memo) | “Remember this: …” and “Recall: …” by text survive a reset. Ordinary chat has no general lookup. |
 | [⏰ Reminders](../emin/whatsapp.py#L66) | Schedules owner messages locally | Typed requests, independent of the chat model. |
@@ -79,21 +79,21 @@ The [last Pi report](https://github.com/eminogrande/pi5-server/blob/main/STATUS.
 | [💳 Banking](../emin/services.json#L4) | Manage a bank account or cards | Listed. |
 | [💸 Remit](../emin/services.json#L7) | Send money to Tanzania | Listed. |
 | [₿ Buy Bitcoin](../emin/services.json#L11) | Create checkout links | Listed. |
-| [🔎 Treg](../emin/catalog.py#L77) | Find third-party tools | Pi 013 recognizes links. This branch adds opt-in worker search for public prices. |
+| [🔎 Treg](../emin/catalog.py#L77) | Find third-party tools | Pi 014 recognizes links. Opt-in worker search looks for public prices. |
 | [🟠 Circle](../emin/catalog.py#L60) | Find paid services | Link recognized. Worker discovery off. |
 
 ## Connection review on 13 December 2026
 
 | Path | Last evidence | Next proof |
 | --- | --- | --- |
-| WhatsApp and local chat | [Pi 013](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) runs #20 plus the comma fix. #23 was checked separately. This branch still needs a Pi run. | Check a mixed request, a correction and a tool link. |
+| WhatsApp and local chat | [Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) runs #25 with E5 enabled. This update still needs a Pi run. | Check a mixed request, a correction and a tool link. |
 | Daily reflection | [#17](https://github.com/eminogrande/agent-emin-de/pull/17) uses a [local preset](../emin/skills/reflection/SKILL.md). | Rehearse before deployment. Confirm silence alone sends nothing, then greet the assistant. |
 | Auto | [Operator report](https://github.com/eminogrande/router/issues/54#issuecomment-7674513680) confirms [402-v0.3.5](https://github.com/eminogrande/router/releases/tag/402-v0.3.5) is deployed. Sponsored chat is intentionally paused. Free chat returned 503 and paid chat quoted 0.001 USDC. | Verify an actual completion before switching the Pi. |
 | Account connectors | [Tools PR 11](https://github.com/nuri-com/paymentrequired-tools/pull/11) adds optional read-only settings. The live catalog still exposes only public GitHub review among these providers. | Try one authorized mailbox and repository in isolation. Verify an unrelated wallet needs its own grant. |
 | Independent wallet | [Standalone client](https://github.com/nuri-com/paymentrequired-tools/pull/9) uses a separate passkey and pairs the Pi. The registration page responded. The [Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json) is unpaired per [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md). | Verify live contract wallet acceptance before switching. Never copy the old key. |
 | Tools | [Tools release](https://github.com/nuri-com/paymentrequired-tools/releases/tag/v2026.12.13) reports a real paid review of one public file. HTTP and MCP each exposed 11 operations. The separate IBAN server listed five. | [Check availability before charging](https://github.com/nuri-com/paymentrequired-tools/issues/8). Browser and vault require separate live tests. |
 
-## Pi 013 and the next connection
+## Pi 014 and the next connection
 
 Solid lines show the reported local setup. Dotted lines show missing connections or disabled paths. Remote counts came from a separate development host.
 
@@ -108,7 +108,9 @@ flowchart TD
     Intent --> Board["📥 Inbox"]
     Intake -->|Typed control| Notes["🧠 OptMem"]
     Intake -->|Typed control| Timer["⏰ Scheduler"]
-    Intake -->|PR 20| Match["🧰 Local tool directory"]
+    E --> Decision["🧮 Capability classifier"]
+    Decision -->|Public facts| Menu["🗒️ Enabled features"]
+    Intake -->|Service link| Match["🧰 Local tool directory"]
     Match -.->|No execution| Hub["🧩 Hosted tools"]
     Chat -.->|Disabled| PM["🗂️ Project manager"]
     PM -.-> Workers["🛠️ Workers"]

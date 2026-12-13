@@ -281,29 +281,99 @@ class PiAssistant(unittest.TestCase):
                 self.s.submit("voice",question,"chat",origin="wa:menu"+str(i))
                 self.a.run(self.s.claim("chat"))
                 out=self.drain()
-                self.assertEqual(len(out),2)
+                self.assertEqual(len(out), 2 if term == "web search" else 3)
                 self.assertTrue(out[0].endswith("?"))
-                self.assertIn(term,out[1])
+                self.assertIn(term,out[-1])
             model.assert_not_called()
             self.message("Can you install tools and draft a note?","mixed")
             self.a.run(self.s.claim("chat"))
             model.assert_called_once()
             self.assertFalse(self.s.rows("SELECT * FROM charges"))
 
+    def test_two_questions_get_a_capability_answer_and_only_one_chat_call(self):
+        model = FakeModel()
+        board = assistant.Board(self.s, model)
+        model.decisions = unittest.mock.Mock()
+        model.decisions.predict_with_language.side_effect = [("chat","en"), ("memory","en"), ("chat","en")]
+        self.a.decide = board.decide
+        self.message("Can you access my notes? Which planet is red?")
+        with patch.object(self.a,"model",return_value={"content":"Mars"}) as chat, patch(
+                "emin.agents.memory",side_effect=AssertionError):
+            self.a.run(self.s.claim("chat"))
+            replies = self.drain()
+            self.assertIn("notes", replies[0])
+            self.assertEqual(replies[-1], "mars")
+            chat.assert_called_once()
+            self.assertEqual(chat.call_args.args[2][-1]["content"], "Which planet is red?")
+        self.assertFalse(self.s.rows("SELECT 1 FROM charges"))
+
+    def test_disabled_queued_draft_is_never_announced_as_ready(self):
+        self.message("Draft a blog post: A blue car")
+        (self.s.home/"config.json").write_text(json.dumps({"features":{"drafts":"off"}}))
+        with patch("emin.pay.post", side_effect=AssertionError):
+            self.a.run(self.s.claim("local"))
+        self.assertEqual(self.drain(), ["i couldn’t write that draft, it’s paused"])
+        self.message("show me the full draft", "followup")
+        self.assertIn("don’t have a finished draft", " ".join(self.drain()))
+
+    def test_reminder_receipt_and_cancellation_when_disabled(self):
+        self.message("/stats on")
+        self.drain()
+        self.message("/remind 1h 1 call home", "next")
+        self.assertIn("/remind cancel 1", self.drain()[0])
+        (self.s.home/"config.json").write_text(json.dumps({"features":{"reminders":False}}))
+        self.message("/remind   cancel   1", "stop")
+        self.assertIn("Cancelled", self.drain()[0])
+        self.assertFalse(self.s.rows("SELECT 1 FROM wa_reminders WHERE due IS NOT NULL"))
+
+    def test_suggested_name_needs_tool_context_and_never_becomes_a_tool(self):
+        tags = iter(["install", "name", "chat", "tools", "chat", "name"])
+        self.a.decide = lambda job: (next(tags), "en")
+        before = (self.s.home/"config.json").read_bytes()
+        with patch.object(self.a, "model", return_value={"content":"Hi there"}) as model, patch(
+                "urllib.request.build_opener", side_effect=AssertionError):
+            for i, (text, expected) in enumerate([
+                    ("can you add tools now?", "can’t install"),
+                    ("use robin for the name", "which service"),
+                    ("robin", "link"),
+                    ("i meant the IBAN tool", "isn’t connected"),
+                    ("what can it do?", "euro account"),
+                    ("start a new chat", "fresh chat"),
+                    ("use robin for the name", "hi there")]):
+                self.message(text, str(i))
+                if job := self.s.claim("chat"):
+                    self.a.run(job)
+                out = " ".join(self.drain())
+                self.assertIn(expected, out)
+                self.assertNotIn("parameter", out)
+            model.assert_called_once()
+        self.assertEqual(before, (self.s.home/"config.json").read_bytes())
+        self.assertFalse(self.s.rows("SELECT 1 FROM charges"))
+        self.assertFalse(self.s.rows("SELECT 1 FROM events WHERE kind IN ('attempt','tool')"))
+        self.assertFalse(self.s.rows("SELECT 1 FROM jobs WHERE kind!='chat'"))
+
+    def test_local_model_cannot_confirm_an_unverified_installation(self):
+        with patch.object(self.a,"model",return_value={"content":"Great, Marlin is now installed."}):
+            self.message("marlin")
+            self.a.run(self.s.claim("chat"))
+            self.assertNotIn("installed", " ".join(self.drain()))
+            self.assertTrue(self.s.rows("SELECT 1 FROM events WHERE kind='unverified'"))
+
     def test_tool_link_followup_and_reset_are_local(self):
         before=(self.s.home/"config.json").read_bytes()
         with patch.object(self.a,"model",side_effect=AssertionError), patch(
                 "urllib.request.build_opener",side_effect=AssertionError):
             for i,(text,expected) in enumerate([
-                    ("can you use iban.paymentrequired.com tool?","i found the IBAN tool, but it isn’t connected here"),
-                    ("can you install that tool please","it runs online, but connecting it still needs a Nuri passkey"),
+                    ("can you use iban.paymentrequired.com tool?",["i found the IBAN tool, but it isn’t connected here",
+                                                             "linking a euro account still needs a Nuri passkey"]),
+                    ("can you install that tool please","linking a euro account still needs a Nuri passkey"),
                     ("what can it do?","it lets you open a euro account and send bank transfers"),
                     ("start a new chat","fresh chat, your notes and tasks are still here"),
                     ("can you install that tool please","which tool? send me the link")]):
                 self.message(text,str(i))
                 if job:=self.s.claim("chat"):
                     self.a.run(job)
-                self.assertEqual(self.drain(),[expected])
+                self.assertEqual(self.drain(),expected if isinstance(expected,list) else [expected])
         self.assertEqual(before,(self.s.home/"config.json").read_bytes())
         self.assertFalse(self.s.rows("SELECT 1 FROM charges"))
         self.assertFalse(self.s.rows("SELECT 1 FROM jobs WHERE kind!='chat'"))
@@ -333,9 +403,9 @@ class PiAssistant(unittest.TestCase):
                     self.message(text,str(i))
                     self.a.run(self.s.claim("chat"))
                     out=self.drain()
-                    self.assertEqual(len(out),1)
+                    self.assertEqual(len(out), 2 if expected.startswith("IBAN") else 1)
                     self.assertIn(expected,out[0])
-                    self.assertNotIn("secret",out[0])
+                    self.assertNotIn("secret"," ".join(out))
         self.assertFalse(self.s.rows("SELECT 1 FROM charges"))
 
     def test_tool_link_ignores_ordinary_sentence_punctuation(self):
@@ -352,9 +422,9 @@ class PiAssistant(unittest.TestCase):
                     self.message(text,str(i))
                     self.a.run(self.s.claim("chat"))
                     out=self.drain()
-                    self.assertEqual(len(out),1)
+                    self.assertEqual(len(out), 2 if expected.startswith("IBAN") else 1)
                     self.assertIn(expected,out[0])
-                    self.assertNotIn("secret",out[0])
+                    self.assertNotIn("secret"," ".join(out))
         self.assertFalse(self.s.rows("SELECT 1 FROM charges"))
 
     def test_tool_link_voice_and_topic_change(self):
@@ -363,7 +433,8 @@ class PiAssistant(unittest.TestCase):
         with patch.object(self.a,"model",return_value={"content":"Madrid."}) as model:
             self.s.submit("voice","can you use iban.paymentrequired.com?","chat",origin="wa:voice")
             self.a.run(self.s.claim("chat"))
-            self.assertEqual(self.drain(),["you mean access to the IBAN tool?","i found the IBAN tool, but it isn’t connected here"])
+            self.assertEqual(self.drain(),["you mean whether i can use the IBAN tool?",
+                "i found the IBAN tool, but it isn’t connected here","linking a euro account still needs a Nuri passkey"])
             model.assert_not_called()
             self.message("What time is it in Madrid?","new")
             self.a.run(self.s.claim("chat"))

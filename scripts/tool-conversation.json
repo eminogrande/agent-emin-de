@@ -1,0 +1,36 @@
+{
+  "name-or-service": [
+    {"text":"so, can you use tools and install new ones now?", "via":"bridge", "expect":["notes","can’t install","link"], "avoid":["MCP","parameter"], "bubbles":2},
+    {"text":"name and settings? just use juniper as the name", "via":"bridge", "expect":"which service", "avoid":["parameter","tool name","installed"], "bubbles":1},
+    {"text":"juniper", "via":"bridge", "expect":"link", "avoid":["parameter","installed"], "bubbles":1},
+    {"text":"no the service is iban.paymentrequired.com, i meant the IBAN tool", "via":"bridge", "expect":["IBAN","isn’t connected","passkey"], "avoid":["parameter","juniper"], "bubbles":2},
+    {"text":"what can it do?", "expect":"euro account", "via":"bridge"},
+    {"text":"can you connect it?", "expect":"Nuri passkey", "via":"bridge"},
+    {"text":"What’s the capital of Italy?", "via":"model", "expect":"Rome", "avoid":["service","IBAN","passkey"]},
+    {"text":"can you install that tool please", "via":"bridge", "expect":"link", "avoid":"IBAN"}
+  ],
+  "voice": [
+    {"voice":"Are you able to add more tools yet?", "via":"bridge", "bubbles":3, "expect":["install","can’t","link"], "avoid":["parameters","MCP"]},
+    {"voice":"Can you use the IBAN tool?", "via":"bridge", "expect":["IBAN","isn’t connected"], "bubbles":3},
+    {"text":"https://iban.paymentrequired.com.bad.example/mcp", "via":"bridge","expect":"couldn’t match","avoid":"Nuri"},
+    {"text":"can you connect it?", "via":"bridge", "expect":"couldn’t match", "avoid":"IBAN"}
+  ],
+  "deutsch":[
+    {"text":"Kannst du inzwischen Tools benutzen und neue installieren?", "via":"bridge", "expect":["installieren","link"], "avoid":"Parameter"},
+    {"text":"Verwende bitte Nala als Benutzernamen", "via":"bridge", "expect":"Dienst", "avoid":"installiert"},
+    {"text":"Nala", "via":"bridge", "expect":"Link", "avoid":"Parameter"},
+    {"text":"ich meine den Dienst iban.paymentrequired.com", "via":"bridge", "expect":["IBAN","nicht verbunden","Passkey"]},
+    {"text":"was kann das?", "via":"bridge", "expect":"Eurokonto"}
+  ],
+  "correction":[
+    {"text":"can i use ibm.paymentrequired.com?", "via":"bridge", "expect":"couldn’t match", "avoid":["IBAN","Nuri"]},
+    {"text":"i want to use the IBAN tool", "via":"bridge", "expect":["IBAN","isn’t connected"], "avoid":["parameter","installed"]},
+    {"text":"what can it do?", "via":"bridge", "expect":"bank transfers"}
+  ],
+  "other-service":[
+    {"text":"I want to try the tool at calls.paymentrequired.com please", "via":"bridge", "expect":["Calls","isn’t connected"], "avoid":["IBAN","Nuri"]},
+    {"text":"what can it do?", "via":"bridge", "expect":"phone calls"},
+    {"text":"start a new chat", "expect":"fresh chat"},
+    {"text":"can you install that tool please", "via":"bridge", "expect":"link", "avoid":"Calls"}
+  ]
+}

@@ -49,10 +49,13 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights", type=Path, default=Path.home() / ".cache" / "emin-e5")
-    parser.add_argument("--holdout", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--holdout", action="store_true")
+    group.add_argument("--fresh", action="store_true")
     args = parser.parse_args()
     model = Decisions(Intent(args.weights).embed)
-    checks = json.loads(SEED.with_name("decision-holdout.json" if args.holdout else "decision-check.json").read_text())
+    split = "fresh" if args.fresh else "holdout" if args.holdout else "check"
+    checks = json.loads(SEED.with_name(f"decision-{split}.json").read_text())
     missed = 0
     for topic, language, text in checks:
         actual = model.predict_with_language(text)
