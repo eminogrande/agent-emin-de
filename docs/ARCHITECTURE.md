@@ -14,7 +14,7 @@ This preview supports pairing, address display and reads. Auto and Treg price ch
 
 ## Public MCP links in owner chat
 
-The assistant checks for a dedicated wallet, Auto Router or Treg intent first. A negated wallet instruction makes no request. The last completed wallet turn can supply the subject of “connect it” or “done”. Unrelated turns and a chat reset end this context.
+The assistant checks for a dedicated wallet, Auto Router or Treg intent first. A full typed request or a standalone wallet link is required to start pairing. A mention, quoted request, definition or negation is not consent. An acknowledgement can poll an existing request but cannot start one. The last completed wallet turn can supply the subject of “connect it” or “done”. Unrelated turns and a chat reset end this context.
 
 For other public endpoints, [the link handler](../emin/tool_links.py) discovers tools, stores the endpoint and compatible names in local events, and checks them again before reuse. A single eligible zero-input read can run on receipt of the link. One-input reads use an explicit query or the immediate short answer to a public topic question. No chat history is attached. Public topics are limited to four short words. Incoming messages and replies still have normal owner chat retention. The local model history excludes marked wallet and MCP exchanges.
 

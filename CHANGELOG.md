@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 · Require a direct wallet request
+
+- Match the whole request before starting pairing, including address and history reads. Reported speech, questions about wallets and lost-wallet stories no longer open an approval.
+- Keep deliberate links, personal balance requests and contextual reconnects. Completion messages poll existing requests without starting a new one.
+
 ## 2026-12-13 · Connect tools in conversation
 
 - Start or resume the same wallet approval from a balance request, a wallet link or a follow-up. A negative message makes no request. Acknowledging approval reads the balance.

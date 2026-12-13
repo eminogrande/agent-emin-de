@@ -2,7 +2,7 @@
 
 ## Owner requests on the Pi
 
-Ask in ordinary language or send a tool link. The owner chat checks for tools before asking the local model to answer. Pairing never requires account details in a message.
+Ask in ordinary language or send a tool link. The owner chat checks for tools before asking the local model to answer. Ask directly for your balance or send the wallet link by itself. A quoted request, lost-wallet story or question about how wallets work does not start pairing. Never send account details in a message.
 
 | Owner message | What happens with the test profile enabled |
 | --- | --- |

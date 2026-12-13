@@ -201,7 +201,15 @@ def wallet(home, action):
 
 # Route a request by intent and subject, including the previous owner turn.
 # A mention inside a quote, a negative statement or a different URL is not consent.
+POLITE = r"(?:(?:then|please|can you|could you|would you|let['’]s) )*"
 CONNECT = re.compile(r"\b(?:connect|pair|link|set up|add|use|try|enable|activate|integrate)\b")
+CONNECT_REQUEST = re.compile(
+    rf"{POLITE}{CONNECT.pattern} (?:my |the |this )?(?:paymentrequired |agent )?wallet(?: tool)?"
+    r"(?: (?:and (?:we )?|to )check my balance)?(?: for me)?(?: now)?(?: please)?")
+READ_REQUEST = re.compile(
+    rf"{POLITE}(?:(?:check|show|tell|get|give|read)(?: me)? (?:my |the |this )?|(?:what(?:['’]s| is| are) )?my )"
+    r"(?:(?:wallet )?(?:current |usdc |base usdc )?balance|wallet (?P<field>funds|address(?:es)?|history|activity|transactions))"
+    r"(?: for me)?(?: now)?(?: please)?")
 READ = re.compile(r"\b(?:balance|funds|how much (?:money|usdc|do i have|is in))\b")
 DECLINE = re.compile(r"\b(?:no|never|not|cannot|don['’]?t|can['’]?t|stop|avoid|without|disconnect|unpair)\b")
 COMPLETE = re.compile(r"(?:(?:ok|okay|yes|yeah|all|i|i've|i have|i just|just|it['’]s|im|i'm) )*"
@@ -222,10 +230,6 @@ def wallet_intent(text, recent):
     if re.search(r"https?://|\w\.\w|@|[\x22`]", clean):
         return
     named = bool(re.search(r"\bwallet\b",clean))
-    balance = bool(READ.search(clean))
-    if not (named or recent or (balance and re.fullmatch(
-            r"(?:(?:please|check|show|me|tell|can|could|you|what's|what|is|get|my|the|usdc|current) )+balance(?: please)?",clean))):
-        return
     if re.search(r"\b(?:review|merge|deploy|write|translate|quote|example|explain|story|pretend|if|when|how to|how do i)\b",clean):
         return
     if DECLINE.search(clean):
@@ -234,24 +238,29 @@ def wallet_intent(text, recent):
         return
     if re.search(r"\b(?:pay|transfer|send|buy|swap|sell|withdraw|spend)\b",clean):
         return "spend" if named else None
-    if recent and (COMPLETE.fullmatch(clean) or CONTEXT_CONNECT.fullmatch(clean)
-                   or clean in ("yes","yes please","please do","go ahead","try again","new link","fresh link")):
+    if recent and (CONTEXT_CONNECT.fullmatch(clean) or clean in (
+            "yes","yes please","please do","go ahead","try again","new link","fresh link")):
         return "pair"
-    if not named and recent and not re.fullmatch(
-            r"(?:(?:check|show|me|what's|what|is|the|my|and|usdc|current) )*(?:balance|how much do i have)(?: now)?",clean):
-        return
-    if named and re.search(r"\b(?:connected|paired|status)\b",clean) and not balance:
+    if recent and COMPLETE.fullmatch(clean):
+        return "balance"  # Acknowledgement can poll a pending grant, never create one.
+    if named and re.search(r"\b(?:connected|paired|status)\b",clean) and not READ.search(clean):
         return "status"
-    if named and "address" in clean:
-        return "addresses"
-    if named and re.search(r"\b(?:history|activity|transactions)\b", clean):
-        return "history"
-    request = named and CONNECT.search(clean) and not clean.startswith(("i use ","i used ","he ","she ","they "))
-    if balance or request or re.fullmatch(WALLET_URL,text):
+
+    # Match the whole request. Even an address or history read can start a grant.
+    if re.fullmatch(WALLET_URL,text) or CONNECT_REQUEST.fullmatch(clean):
+        return "pair"
+    if match := READ_REQUEST.fullmatch(clean):
+        field = match["field"]
+        if field in ("address","addresses"):
+            return "addresses"
+        if field in ("history","activity","transactions"):
+            return "history"
+        return "pair"
+    if re.fullmatch(r"how much(?: money| usdc)? (?:is in|do i have in) my wallet",clean):
+        return "pair"
+    if recent and re.fullmatch(r"(?:and )?(?:the |my )?(?:balance|how much do i have)(?: now)?",clean):
         return "pair"
     if link:
-        if re.fullmatch(r"wallet (?:is |is an? )?(?:an? )?mcp(?: server| tool)?",clean):
-            return "pair"
         return "about"
 
 

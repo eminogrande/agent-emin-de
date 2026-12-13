@@ -111,7 +111,7 @@ class OwnerTools(unittest.TestCase):
             for text in ("wallet.paymentrequired.com","https://wallet.paymentrequired.com/mcp",
                          "please use this wallet","connect it","I approved it","check my balance"):
                 self.assertIn("approval pending",self.ask(text))
-                call.assert_called_with(self.s.home,"pair")
+                call.assert_called_with(self.s.home,"balance" if text=="I approved it" else "pair")
             self.assertEqual(call.call_count,6)
         for text in ("connect it","done","never connect it","read https://example.org/wallet",
                      "https://wallet.paymentrequired.com.evil.example/mcp","translate connect my wallet",
@@ -397,6 +397,26 @@ class OwnerTools(unittest.TestCase):
             wallet.reset_mock()
             self.assertIn("pairing requested",self.ask("pair https://wallet.paymentrequired.com/mcp please"))
             wallet.assert_called_once_with(self.s.home,"pair")
+
+    def test_questions_and_quoted_wallet_mentions_never_pair(self):
+        state = self.s.home/"paymentrequired-mcp"
+        with patch.object(self.s,"log"), patch.object(tools,"server") as server:
+            for token in (None,"a"*64):
+                if token:
+                    tools.save(state,token)
+                for text in ("I said 'connect my wallet' yesterday",
+                             "Does this wallet use a passkey?",
+                             "I lost my wallet and need a link to a bank",
+                             "that wasn't a request to connect my wallet",
+                             "what is a wallet balance?",
+                             "you can not use wallet.paymentrequired.com",
+                             "what is a wallet address?", "what is wallet history?",
+                             "show my address", "what is my history?"):
+                    with self.subTest(text=text,pending=bool(token)):
+                        job = dict(project="inbox",goal=text)
+                        tools.reply(self.s,job,dict(owner_tools=True),[])
+                        server.assert_not_called()
+                        self.assertEqual(state.read_text() if state.exists() else None,token)
 
     def test_no_external_action_from_voice_or_mixed_request(self):
         with patch.object(tools,"server",side_effect=AssertionError):
