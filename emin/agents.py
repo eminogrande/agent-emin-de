@@ -379,7 +379,7 @@ class Agents:
                 soul = (style if style.exists() else ROOT / "WHATSAPP.md").read_text()
             prompt = soul.strip() + "\nChat only. No tools or payments. Never ask for secrets."
             if whatsapp:
-                prompt += "\nText only. You cannot see images or live data. Never claim you saved, scheduled or sent anything."
+                prompt += "\nFor photos you only get the caption. No vision or live data. Never claim you saved, scheduled or sent anything."
                 if job["project"] == "caption":
                     return "I got your caption, but I can’t see the photo. Can you describe it?"
                 # Answer standalone capability checks from the bridge, including transcripts.
@@ -389,11 +389,16 @@ class Agents:
                                 r"|what (?:do|can) you see (?:in|on) (?:the|this|that) (?:photo|picture|image))",question):
                     return "I can only read the caption"
                 if re.fullmatch(r"kannst du (?:das |mein |meine |die )?(?:bild(?:er)?|fotos?) "
-                                r"(?:sehen|erkennen|lesen|analysieren)",question):
+                                r"(?:hier )?(?:sehen|anschauen|erkennen|lesen|analysieren)",question):
                     return "Ich kann nur den Text zum Bild lesen"
             # Some local templates put reasoning in content even with thinking disabled.
             answer = self.loop(job, "cea", prompt, message, {}, 1, history)
             if whatsapp:
+                # The bridge has no pixels. Check first-person claims, even for new phrasings.
+                if re.match(r"(?i)(?:yes[,! ]+)?i can (?:see|view) (?:the |your )?(?:image|picture|photo)s?\b",answer):
+                    return "I can only read the caption"
+                if re.match(r"(?i)(?:ja[,! ]+)?ich kann (?:die |das |deine? )?(?:bild(?:er)?|fotos?) (?:sehen|anschauen)\b",answer):
+                    return "Ich kann nur den Text zum Bild lesen"
                 # Local chat cannot do work. Suppress common invented receipts, even on a missed intent.
                 if re.search(
                     r"(?im)(?:^|[.!?]\s+)(?:ok(?:ay)?[,! ]+|sure[,! ]+)?"

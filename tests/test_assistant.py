@@ -374,15 +374,27 @@ class PiAssistant(unittest.TestCase):
                           "chat",origin="wa:voice")
             self.a.run(self.s.claim("chat"))
             self.assertEqual(self.drain(),["I can only read the caption"])
-            self.message("Kannst du Bilder sehen?")
-            self.a.run(self.s.claim("chat"))
-            self.assertEqual(self.drain(),["Ich kann nur den Text zum Bild lesen"])
+            for i, text in enumerate(("Kannst du Bilder sehen?", "Kannst du mein Foto hier anschauen?")):
+                self.message(text, str(i))
+                self.a.run(self.s.claim("chat"))
+                self.assertEqual(self.drain(),["Ich kann nur den Text zum Bild lesen"])
         # Don't consume a second request just because a turn mentions photos.
         text="Can you see pictures? Help me write a caption."
         self.message(text,"long")
         with patch.object(self.a,"model",return_value={"content":"What’s in the photo?"}) as model:
             self.a.run(self.s.claim("chat"))
             self.assertEqual(model.call_args.args[2][-1]["content"],text)
+
+    def test_local_false_vision_claims_and_caption_distinction(self):
+        for i,(raw,shown) in enumerate([
+            ("Yes, I can see the image you shared.", "I can only read the caption"),
+            ("Ja, ich kann die Bilder sehen, wenn du sie hier postest.", "Ich kann nur den Text zum Bild lesen"),
+            ("I can see the caption.", "I can see the caption."),
+            ("Ich kann das Bild nicht sehen.", "Ich kann das Bild nicht sehen.")]):
+            self.message("What did you get?",str(i))
+            with patch.object(self.a,"model",return_value={"content":raw}):
+                self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),[shown])
 
     def test_phone_labels_and_asides_are_plain_but_journal_is_exact(self):
         for i,(raw,shown) in enumerate([
