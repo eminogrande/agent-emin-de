@@ -2,15 +2,39 @@
 
 [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md) records what is installed. A merged change still needs to reach the Pi. Keep this map, the README and the changelog together when a connection changes.
 
+[What is editable, automatic or enforced](PI-ASSISTANT.md#where-behavior-lives)
+
 ## Connection review on 13 December 2026
 
 | Path | Last evidence | Next proof |
 | --- | --- | --- |
-| WhatsApp and local chat | [Pi 011](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-011.md) deployed #17. This voice change still needs a Pi trial. | Switch topics, ask for a recap and check the transcript on request. |
+| WhatsApp and local chat | [Pi 012](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-012.md) deployed #18. The changes below still need Pi verification. | Check a mixed request, a correction and a tool link. |
 | Daily reflection | [#17](https://github.com/eminogrande/agent-emin-de/pull/17) uses a [local preset](../emin/skills/reflection/SKILL.md). | Rehearse before deployment. Confirm silence alone sends nothing, then greet the assistant. |
-| Auto | [Router release](https://github.com/eminogrande/router/releases/tag/402-v0.3.2) published. Version unknown, free chat 503, unpaid chat 402 at review time. | [Verify activation and actual completions](https://github.com/eminogrande/router/issues/54). |
-| Independent wallet | [Standalone client](https://github.com/nuri-com/paymentrequired-tools/pull/9) uses a separate passkey and pairs the Pi. Public root still served the legacy client. | Verify live contract wallet acceptance before switching. Never copy the old key. |
-| Tools | [Tools release](https://github.com/nuri-com/paymentrequired-tools/releases/tag/v2026.12.13) reports a real paid review of one public file. Discovery returned 11 operations. | [Check availability before charging](https://github.com/nuri-com/paymentrequired-tools/issues/8). Browser and vault require separate live tests. |
+| Auto | [Router release](https://github.com/eminogrande/router/releases/tag/402-v0.3.4) published. [Two unsigned checks](https://github.com/eminogrande/router/issues/54#issuecomment-7674172737) saw free chat 503 and paid chat 402. Deployed revision unknown. | [Verify activation and actual completions](https://github.com/eminogrande/router/issues/54). |
+| Independent wallet | [Standalone client](https://github.com/nuri-com/paymentrequired-tools/pull/9) uses a separate passkey and pairs the Pi. The registration page responded. The [Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json) is unpaired per [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md). | Verify live contract wallet acceptance before switching. Never copy the old key. |
+| Tools | [Tools release](https://github.com/nuri-com/paymentrequired-tools/releases/tag/v2026.12.13) reports a real paid review of one public file. HTTP and MCP each exposed 11 operations. The separate IBAN server listed five. | [Check availability before charging](https://github.com/nuri-com/paymentrequired-tools/issues/8). Browser and vault require separate live tests. |
+
+## Pi 012 and the next connection
+
+Solid lines show the reported local setup. Dotted lines show missing connections or disabled paths. Remote counts came from a separate development host.
+
+```mermaid
+flowchart TD
+    WA["WhatsApp"] --> Intake["Text or local transcription"]
+    Intake --> Chat["LFM3 chat"]
+    Intake --> Board["E5 Inbox proposals"]
+    WA -->|Typed controls| Notes["Local notes and reminders"]
+    Chat -.->|Proposed| Match["Local tool directory"]
+    Match -.->|No execution| Hub["Hub and external catalogs"]
+    Chat -.->|Disabled| PM["Manager and workers"]
+    PM -.-> Hub
+    PM -.-> Auto["Auto"]
+    Signer["Wallet pairing code"] -.->|Unpaired| Wallet["Owner wallet"]
+    Wallet -.->|Paid inference| Auto
+    Wallet -.->|Paid tools| Hub
+```
+
+The live profile has an empty tool map and a hub URL. [Pairing](../emin/pair.py) and [x402](../emin/pay.py) ship with the agent. Pairing alone cannot turn on delegation. Circle discovery exists in the worker catalog and is off. A directory entry for treg identifies its site only. No active treg adapter. The owner-only boundary for browser, mail and vault still applies.
 
 ## The Pi and the owner
 
@@ -33,22 +57,23 @@ flowchart TD
     Preset -->|Relevant context| CEA
     Clock -->|Owner zone selected| Preset
     Preset -->|Scheduled brief| Out
-    Style["Short chat instructions and recent excerpts"] --> CEA
+    Style["WHATSAPP.md, VOICE.md and recent excerpts"] --> CEA
     CEA -->|Conversation| Model["Local LFM3 1.7B"]
     Draft -->|Transcript only| Model
     Model --> Results["Stored results"]
     CEA -->|Pending work notice| Results
     Results -->|Answer| Out["WhatsApp replies"]
-    Model -->|Voice only| Topic["Optional brief topic"]
+    Model -->|Voice only| Topic["Optional voice gist"]
     Topic -->|Before answer| Out
-    Jobs -->|Transcript on request| Out
+    CEA -->|Tool link| Lookup["Local directory and settings"]
+    Lookup -->|Recognition only| Out
     Notes --> Out
     Clock --> Out
     Out --> Me
 ```
 
 - Text and voice share the conversation. Only typed owner commands can create reminders or durable notes. The transcript of a voice note cannot silently execute a command.
-- Local chat uses WHATSAPP.md and up to four recent excerpts of 320 characters each. The default generation limit is 96 tokens. The bridge removes common formatting and long dashes from ordinary prose, preserves links and sends up to four bubbles. Say `more` for the next page. Say `Show me the full text` for the stored answer. Neither extends a model cutoff.
+- Local chat uses WHATSAPP.md and up to four recent excerpts of 320 characters each. The default generation limit is 96 tokens. The bridge removes common formatting and long dashes from ordinary prose, preserves links and sends up to three chat bubbles plus the optional voice gist. Say `more` for the next page. Say `Show me the full text` for the stored answer. Neither extends a model cutoff.
 - The Inbox records suggestions independently. A preference can get a natural reply without an automatic memory write. The complete request goes to chat immediately. An incorrect label cannot suppress the answer. No task starts just because E5 classified it.
 - `/new` starts a fresh conversation. The journal, saved notes, reminders and Inbox persist. Earlier replies and drafts stop appearing through the chat shortcuts. `/feedback` records a private correction. Teach changes the local classifier. Neither retrains LFM3.
 - Explicit drafts use the existing local queue and the same model slot. Chat can still wait for the model during generation. The local journal holds both source and result. No blog text goes to Auto, GitHub or OptMem automatically.

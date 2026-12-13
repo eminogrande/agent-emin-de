@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Voice intent and local service checks
+
+- Remove the typed transcript replay triggers. Use editable chat and voice instructions for a brief request and response. Limit ordinary assistant replies to three bubbles, plus an optional voice preview.
+- Recognize known service links locally and explain what is configured. Keep the last match for an immediate follow-up. No link fetch, install, account connection, worker start or payment.
+- Add a continuous 14-turn voice and text rehearsal. Extend isolated checks to 21 cases including mixed requests and tool access. Document [the boundaries](docs/PI-ASSISTANT.md#where-behavior-lives), [field tests](docs/WORKBOOK.md) and [handoff criteria](https://github.com/eminogrande/agent-emin-de/issues/8#issuecomment-7673994104).
+
 ## 2026-12-13 · Voice replies and check-in delivery
 
 - Use a brief topic and answer in one local turn. Keep the transcript available on request. Answer direct voice questions about private data access from the bridge.

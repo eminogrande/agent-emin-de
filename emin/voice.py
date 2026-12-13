@@ -15,6 +15,25 @@ from .pay import Direct
 LIMIT = 4 * 1024 * 1024
 
 
+def style(home):
+    source = home / "VOICE.md"
+    default = Path(__file__).with_name("VOICE.md")
+    defaults = default.read_text().splitlines()
+    try:
+        lines = source.read_text().splitlines()
+    except (OSError,UnicodeError):
+        lines = defaults
+    frames = dict(line.split(" = ",1) for line in defaults + lines if " = " in line and "{topic}" in line)
+    return "\n".join(line for line in lines if "{topic}" not in line).strip(), frames
+
+
+def preview(home, row):
+    from .whatsapp import casual
+    language = "de" if row["kind"].endswith("-de") else "en"
+    topic = casual(row["text"].strip()).rstrip(".?!")
+    return style(home)[1][language].replace("{topic}",topic)
+
+
 def quick_reply(store, job, question, records):
     """Use known bridge limits and recent topics without asking a model to guess."""
     if re.fullmatch(r"can you (?:see|access|read) (?:all )?my (?:open tasks|memory|saved notes)"
@@ -23,7 +42,7 @@ def quick_reply(store, job, question, records):
         return "i can see our recent chat, for tasks or saved notes i need a text message"
     if re.fullmatch(r"kannst du meine (?:offenen aufgaben|gespeicherten notizen|erinnerungen)"
                     r"(?: (?:lesen|sehen|abrufen|anzeigen))?",question):
-        store.log(job,"voice-topic","zugriff auf deine aufgaben und notizen")
+        store.log(job,"voice-topic-de","zugriff auf deine aufgaben und notizen")
         return "hier nur unseren letzten chat, für aufgaben oder notizen schreib mir bitte kurz"
 
     german = question in ("worum ging es","worüber haben wir gesprochen")
@@ -37,14 +56,14 @@ def quick_reply(store, job, question, records):
     for row in reversed(records):
         if row["kind"]!="done":
             continue
-        found = store.rows("SELECT text FROM events WHERE job=? AND kind='voice-topic' ORDER BY id DESC LIMIT 1",
+        found = store.rows("SELECT text FROM events WHERE job=? AND kind IN ('voice-topic','voice-topic-de') ORDER BY id DESC LIMIT 1",
                            row["job"])
         if not found:
             return
         if found[0]["text"] not in topics:
             topics.append(found[0]["text"])
     if topics:
-        store.log(job,"voice-recap","zuletzt im chat" if german else "our last few messages")
+        store.log(job,"voice-recap-de" if german else "voice-recap","unseren letzten chat" if german else "a recap of our chat")
         return ("es ging um " if german else "we talked about ")+(" und " if german else " and ").join(topics)
 
 

@@ -150,15 +150,6 @@ def ingest(s, page, voice=False):
                                 db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",
                                            ("i’ll show what i heard" if enabled else "i’ll just send the answer",))
                                 continue
-                            elif phrase in ("show my last transcript","what did you hear","show transcript","show the transcript",
-                                            "zeig mir das transkript","was hast du verstanden"):
-                                row = db.execute("""SELECT id,goal FROM jobs WHERE origin LIKE 'wa:%' AND project='voice'
-                                    AND kind='chat' AND id>coalesce((SELECT CAST(text AS INTEGER) FROM events
-                                    WHERE kind='new-chat' ORDER BY id DESC LIMIT 1),0) ORDER BY id DESC LIMIT 1""").fetchone()
-                                db.execute("INSERT INTO outgoing(text,state,chat_job) VALUES(?,'queued',?)",
-                                           (row["goal"] if row else "i don’t have a voice note in this chat",
-                                            row["id"] if row else None))
-                                continue
                             elif phrase in ("show my inbox","zeig meinen posteingang","what’s still open",
                                             "what's still open","what other unfinished business do we have",
                                             "what unfinished business do we have","was ist noch offen"):
@@ -327,6 +318,7 @@ def chat_page(db, event_id, text, position=0, capacity=4, informal=False):
                     else:
                         parts.append(line)
     if informal:
+        capacity = min(capacity,3)
         parts = [casual(part) for part in parts]
         if len(parts)>1 and parts[0].endswith(":") and parts[1].startswith("- ") and parts[0].casefold().startswith(("here’s ","here's ")):
             parts.pop(0)
@@ -362,10 +354,11 @@ def queue_reports(s):
                 prefix = []
                 if informal and e["project"]=="voice" and not db.execute(
                         "SELECT 1 FROM ticks WHERE name='wa-preview' AND last=0").fetchone():
-                    row = db.execute("SELECT text FROM events WHERE job=? AND kind IN ('voice-topic','voice-recap') ORDER BY id DESC LIMIT 1",
+                    row = db.execute("SELECT kind,text FROM events WHERE job=? AND kind IN ('voice-topic','voice-recap','voice-topic-de','voice-recap-de') ORDER BY id DESC LIMIT 1",
                                      (e["job"],)).fetchone()
-                    if row and (topic := plain_text(row["text"]).strip()):
-                        prefix = [casual(topic)]
+                    if row:
+                        from .voice import preview
+                        prefix = [plain_text(preview(s.home,row)).strip()]
                 replies = prefix + chat_page(db,e["id"],e["text"],capacity=4-len(prefix),informal=informal)
             else:
                 replies = bubbles(e["kind"], e["text"])

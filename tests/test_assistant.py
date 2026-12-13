@@ -59,7 +59,7 @@ class PiAssistant(unittest.TestCase):
             self.assertEqual(data["max_tokens"],96)
             self.assertEqual(data["messages"][-1]["content"],message)
         out=self.drain()
-        self.assertEqual(len(out),4)
+        self.assertEqual(len(out),3)
         self.assertEqual(out[:3],["one","two","three"])
         self.assertNotIn("more",out[-1])
         self.assertEqual(job["goal"],message)
@@ -86,7 +86,7 @@ class PiAssistant(unittest.TestCase):
                 self.assertEqual(post.call_count,1)
                 self.assertEqual(post.call_args.args[4]["max_tokens"],96)
             out=self.drain()
-            self.assertEqual(len(out),4)
+            self.assertEqual(len(out),3)
             self.assertTrue(all(len(b)<=120 for b in out))
             self.assertNotIn("more",out[-1])
             row=self.s.rows("SELECT text FROM events WHERE kind='usage' ORDER BY id DESC LIMIT 1")[0]
@@ -115,9 +115,9 @@ class PiAssistant(unittest.TestCase):
         result=dict(choices=[dict(message={"content":"One. Two. Three. Four. Five."},finish_reason="stop")])
         with patch("emin.pay.post",return_value=(result,{})) as post:
             self.a.run(self.s.claim("chat"))
-            self.assertEqual(self.drain(),["one","two","three","four"])
+            self.assertEqual(self.drain(),["one","two","three"])
             self.message("/more","next")
-            self.assertEqual(self.drain(),["five"])
+            self.assertEqual(self.drain(),["four","five"])
             self.assertIsNone(self.s.claim("chat"))
             self.assertEqual(post.call_count,1)
             self.assertEqual(post.call_args.args[4]["max_tokens"],240)
@@ -267,6 +267,93 @@ class PiAssistant(unittest.TestCase):
                 voice.transcribe(self.s.home,audio(61))
             decoder.assert_called_once()
 
+    def test_tool_questions_are_read_only_and_mixed_jobs_stay_in_chat(self):
+        self.message("start a new chat")
+        self.drain()
+        with patch.object(self.a,"model",return_value={"content":"Which first?"}) as model:
+            for i,(question,term) in enumerate([
+                    ("Can you install tools?","install"),
+                    ("Which tools do you have? Can you search the web?","web search"),
+                    ("Kannst du Tools installieren?","link")]):
+                self.s.submit("voice",question,"chat",origin="wa:menu"+str(i))
+                self.a.run(self.s.claim("chat"))
+                out=self.drain()
+                self.assertEqual(len(out),2)
+                self.assertTrue(out[0].endswith("?"))
+                self.assertIn(term,out[1])
+            model.assert_not_called()
+            self.message("Can you install tools and draft a note?","mixed")
+            self.a.run(self.s.claim("chat"))
+            model.assert_called_once()
+            self.assertFalse(self.s.rows("SELECT * FROM charges"))
+
+    def test_tool_link_followup_and_reset_are_local(self):
+        before=(self.s.home/"config.json").read_bytes()
+        with patch.object(self.a,"model",side_effect=AssertionError), patch(
+                "urllib.request.build_opener",side_effect=AssertionError):
+            for i,(text,expected) in enumerate([
+                    ("can you use iban.paymentrequired.com tool?","i found the IBAN tool, but it isn’t connected here"),
+                    ("can you install that tool please","it runs online, but connecting it still needs a Nuri passkey"),
+                    ("what can it do?","it lets you open a euro account and send bank transfers"),
+                    ("start a new chat","fresh chat, your notes and tasks are still here"),
+                    ("can you install that tool please","which tool? send me the link")]):
+                self.message(text,str(i))
+                if job:=self.s.claim("chat"):
+                    self.a.run(job)
+                self.assertEqual(self.drain(),[expected])
+        self.assertEqual(before,(self.s.home/"config.json").read_bytes())
+        self.assertFalse(self.s.rows("SELECT 1 FROM charges"))
+        self.assertFalse(self.s.rows("SELECT 1 FROM jobs WHERE kind!='chat'"))
+        self.assertFalse(self.s.rows("SELECT 1 FROM events WHERE kind IN ('usage','attempt','tool')"))
+
+    def test_tool_link_matches_only_known_endpoints(self):
+        self.a.cfg.update(hub="https://tools.paymentrequired.com",tools={
+            "private":{"url":"https://private.example.org/mcp","token":"secret"}})
+        with patch.object(self.a,"model",side_effect=AssertionError):
+            for i,(text,expected) in enumerate([
+                    ("https://IBAN.paymentrequired.com/mcp/","IBAN tool"),
+                    ("kannst du das iban.paymentrequired.com tool nutzen?","IBAN-Tool"),
+                    ("https://private.example.org","configured"),
+                    ("https://tools.paymentrequired.com/mcp","configured"),
+                    ("https://vault.paymentrequired.com","Vault"),
+                    ("https://treg.to/","treg"),
+                    ("https://agents.circle.com/services","Circle"),
+                    ("https://private.example.org/other","couldn’t match"),
+                    ("can you connect it?","couldn’t match"),
+                    ("http://iban.paymentrequired.com","couldn’t match"),
+                    ("https://iban.paymentrequired.com.example.org","couldn’t match"),
+                    ("https://iban.paymentrequired.com@evil.example/mcp","couldn’t match"),
+                    ("https://iban.paymentrequired.com/mcp?auth=secret","couldn’t match"),
+                    ("https://127.0.0.1/mcp","couldn’t match"),
+                    ("https://iban.paymentrequired.com https://vault.paymentrequired.com","which tool")]):
+                with self.subTest(text=text):
+                    self.message(text,str(i))
+                    self.a.run(self.s.claim("chat"))
+                    out=self.drain()
+                    self.assertEqual(len(out),1)
+                    self.assertIn(expected,out[0])
+                    self.assertNotIn("secret",out[0])
+        self.assertFalse(self.s.rows("SELECT 1 FROM charges"))
+
+    def test_tool_link_voice_and_topic_change(self):
+        self.message("start a new chat")
+        self.drain()
+        with patch.object(self.a,"model",return_value={"content":"Madrid."}) as model:
+            self.s.submit("voice","can you use iban.paymentrequired.com?","chat",origin="wa:voice")
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),["you mean access to the IBAN tool?","i found the IBAN tool, but it isn’t connected here"])
+            model.assert_not_called()
+            self.message("What time is it in Madrid?","new")
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),["madrid"])
+            self.message("can you install that tool please","old")
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),["which tool? send me the link"])
+            self.message("Write a sentence about iban.paymentrequired.com","write")
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(model.call_count,2)
+            self.assertNotIn("buybitcoin.paymentrequired.com",str(model.call_args))
+
     def test_voice_topic_and_answer_are_separate_without_an_extra_call(self):
         self.message("start a new chat")
         self.drain()
@@ -274,11 +361,11 @@ class PiAssistant(unittest.TestCase):
         self.s.submit("voice",text,"chat",origin="wa:test")
         job=self.s.claim("chat")
         answer="I can explain a diff. I can explain a diff. Just ask."
-        output=json.dumps(dict(topic="Coding and GitHub",answer=answer))
+        output=json.dumps(dict(topic_details="Coding and GitHub",answer=answer))
         result=dict(choices=[dict(message={"content":output},finish_reason="stop")])
         with patch("emin.pay.post",return_value=(result,{})) as post:
             self.a.run(job)
-            self.assertEqual(self.drain(),["coding and GitHub","i can explain a diff"])
+            self.assertEqual(self.drain(),["you mean coding and GitHub?","i can explain a diff"])
             self.assertEqual(post.call_count,1)
             data=post.call_args.args[4]
             self.assertIn(text,data["messages"][-1]["content"])
@@ -287,8 +374,7 @@ class PiAssistant(unittest.TestCase):
             self.assertEqual(data["max_tokens"],96)
             self.message("show me the full text","full")
             self.assertEqual(self.drain(),[answer])
-            self.message("what did you hear?","replay")
-            self.assertEqual(self.drain(),[text])
+            self.assertEqual(job["goal"],text)
             self.message("hide voice previews","hide")
             self.drain()
             self.s.submit("voice","How about a second example?","chat",origin="wa:off")
@@ -301,10 +387,33 @@ class PiAssistant(unittest.TestCase):
             self.assertNotIn("voice-topic",str(data))
             self.assertEqual(data["messages"][-2]["content"],answer)
 
+    def test_owner_can_change_voice_style_without_affecting_text(self):
+        self.message("start a new chat")
+        self.drain()
+        self.message("What is two plus two?","text")
+        marker = "Keep the corrected date"
+        (self.s.home/"VOICE.md").write_text(marker+"\nen = did you mean {topic}?")
+        with patch.object(self.a,"model",return_value={"content":"Four."}) as model:
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),["four"])
+            self.assertNotIn(marker,str(model.call_args))
+            text="Compare trains and draft a note. Saturday instead of Friday. Don't book."
+            board=assistant.Board(self.s,FakeModel())
+            self.s.submit("voice",text,"chat",origin="wa:mixed")
+            board.collect()
+            model.return_value={"content":json.dumps(dict(topic_details="Saturday trains and a draft",answer="Which first?"))}
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),["did you mean saturday trains and a draft?","which first?"])
+            self.assertIn(marker,str(model.call_args))
+            self.assertEqual(model.call_count,2)
+            self.assertIn("Don't book",str(board.list()))
+            self.assertFalse(self.s.rows("SELECT 1 FROM jobs WHERE kind!='chat'"))
+            self.assertFalse(self.s.rows("SELECT 1 FROM charges"))
+
     def test_voice_never_echoes_broken_json_or_accepts_an_action_claim(self):
         self.message("start a new chat")
         self.drain()
-        for i,raw in enumerate(['{"topic":"hello",',json.dumps(dict(topic="Send money",answer="Sent €40."))]):
+        for i,raw in enumerate(['{"topic_details":"hello",',json.dumps(dict(topic_details="Send money",answer="Sent €40."))]):
             self.s.submit("voice","unrelated question","chat",origin="wa:failure"+str(i))
             with patch.object(self.a,"model",return_value={"content":raw}):
                 self.a.run(self.s.claim("chat"))
@@ -343,7 +452,7 @@ class PiAssistant(unittest.TestCase):
             self.s.submit("voice","Okay, can you give me a list of everything that we did today?",
                           "chat",origin="wa:recap")
             self.a.run(self.s.claim("chat"))
-            self.assertEqual(self.drain(),["our last few messages","we talked about coding and saved notes"])
+            self.assertEqual(self.drain(),["you mean a recap of our chat?","we talked about coding and saved notes"])
             model.assert_not_called()
             self.message("start a new chat","reset")
             self.drain()
@@ -358,7 +467,7 @@ class PiAssistant(unittest.TestCase):
         self.s.finish(self.s.claim("chat"),"Here's what we discussed:\n• Coding\n• Open tasks")
         self.assertEqual(self.drain(),["- Coding\n- Open tasks"])
 
-    def test_voice_preview_pages_verbatim_replay_and_reset(self):
+    def test_voice_pages_and_transcript_questions_use_current_chat(self):
         self.message("Start a new chat","begin")
         self.drain()
         text = "My idea " + "word "*80 + "don't send it"
@@ -368,11 +477,15 @@ class PiAssistant(unittest.TestCase):
         self.s.finish(job,"Response: Yes — that's fine. Second. Third. Fourth.")
         page = self.drain()
         self.assertEqual(len(page),4)
-        self.assertEqual(page,["hold the draft","yes, that's fine","second","third"])
+        self.assertEqual(page,["you mean hold the draft?","yes, that's fine","second","third"])
         self.message("more","page")
         self.assertEqual(self.drain(),["fourth"])
         self.message("what did you hear?","transcript")
-        self.assertEqual(self.drain(),[text])
+        self.assertFalse(self.drain())
+        with patch.object(self.a,"model",return_value={"content":"You asked to hold the draft."}) as model:
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),["you asked to hold the draft"])
+            self.assertIn("don't send it",str(model.call_args))
         self.message("hide voice previews","hide")
         self.drain()
         self.s.submit("voice","Something private","chat",origin="wa:v2")
@@ -381,8 +494,11 @@ class PiAssistant(unittest.TestCase):
         self.message("/new","reset")
         self.drain()
         self.message("show my last transcript","old")
-        self.assertNotIn("private",self.drain()[0])
-        self.assertIsNone(self.s.claim("chat"))
+        self.assertFalse(self.drain())
+        with patch.object(self.a,"model",return_value={"content":"Which message?"}) as model:
+            self.a.run(self.s.claim("chat"))
+            self.assertNotIn("Something private",str(model.call_args))
+            self.assertEqual(self.drain(),["which message?"])
 
     def test_reset_drops_voice_completion_and_previews_from_previous_chat(self):
         self.message("start a new chat","begin")
@@ -408,7 +524,6 @@ class PiAssistant(unittest.TestCase):
         sent=[]
         whatsapp.deliver(self.s,sent.append)
         self.assertIn("old topic",str(sent))
-        self.message("what did you hear?","old-quote")
         self.message("show me the full text","old-answer")
         self.message("/remind 1m 1 water","timer")
         self.message("/new","fresh")

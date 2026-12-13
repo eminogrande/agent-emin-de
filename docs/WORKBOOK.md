@@ -70,3 +70,28 @@ Tried plain instructions first. LFM3 sometimes skipped the preview, repeated the
 - Replayed two topic switches from synthetic transcripts in temporary homes on x86 with the AtomicChat LFM3 1.7B Q4_K_M file, SHA-256 `b22df65673b54ed326f18f74826d76f3b65dadc237ffd6306cd52be04544827d`. Both returned two bubbles per turn for coding, private data access and recap. No live audio or WhatsApp delivery. The topic can still be generic.
 - The 18 phone cases check delivery and actions. Some answers were wrong. The model confused chicken feed with human food, missed the opening hours in a long request and missed the name in a German follow-up. Keep voice chat-only. Compare these cases on the Pi before expanding access.
 - Reproduced both Pi 011 gaps. A pause during a retryable send kept an evening message alive. A morning message displaced the previous answer. Added regression tests for both.
+
+## 2026-12-13 · After Pi 012
+
+The [deployment report](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-012.md) confirmed #18. A category alone gave the owner little evidence of understanding. The transcript shortcut also intercepted an ordinary question. Remove that shortcut and make the voice instruction editable. The original input remains available locally. Do not turn a short paraphrase into the instructions a worker receives.
+
+### What we tried
+
+- Played the tool-link question in a disposable WhatsApp outbox on x86 with the same AtomicChat LFM3 1.7B Q4_K_M and E5. The old model invented a validation service and invited bank details. With the local directory the IBAN question and connection follow-up took zero model calls. No connection, action or payment. [Account access](https://github.com/eminogrande/agent-emin-de/issues/19) remains separate.
+- Tried different short voice instructions and output fields. Some copied the last turn or claimed web access. The retained wording denied live browsing in both test phrasings. The preview can still be generic. No phrase match for the owner's conversational question.
+- All 21 disposable phone cases passed the delivery and action checks. The coding, notes and recap sequence also passed. Voice started from text after transcription. These runs did not contact the Pi, WhatsApp or a bank.
+- In the mixed train and draft case E5 suggested two tasks. The reply kept the hold but failed to ask a priority question. The model also missed the shop hours and a German name. These are quality failures. Rehearse the [correction and handoff sequence](https://github.com/eminogrande/agent-emin-de/issues/8#issuecomment-7673994104) before enabling dispatch.
+
+### One ongoing chat and service checks
+
+Ran [14 turns](../scripts/voice_check.py) through one disposable WhatsApp conversation with real E5 and LFM3 inference where needed. The final turns explicitly reset and checked for a stale tool reference. No jobs beyond chat and no charges. These are selected observations, not a language quality score.
+
+| Test | Result |
+| --- | --- |
+| Ask about installing tools | The first trial produced a short label. The revised directory reply asked “you mean adding new tools?” and offered to check a link. |
+| Ask about web search | One earlier model reply invented access. The local directory now answers narrow capability questions without model inference. These answers use bounded English and German vocabulary and profile facts in code. The preview frames live in VOICE.md. |
+| Link and immediate follow-up | The service was identified. The agent explained the existing passkey requirement. No software was installed. |
+| Two jobs then a correction | In continuous context it dropped the draft, missed Saturday on the correction and recovered Saturday when asked directly. The isolated case did better. Do not dispatch from a preview. |
+| Language change | A German question got an English answer after several English turns. |
+
+Unsigned external probes were separate from this chat. The wallet registration page returned 200. Two starter requests returned 503. Two paid Auto requests returned valid 0.001 USDC quotes. HTTP and MCP each advertised 11 hub operations with an extended timeout after initial timeouts. The separate IBAN server listed five methods. Browser, vault and memory gave quotes only. No wallet pairing, funds, account access or paid completion were tested. See [router follow-up](https://github.com/eminogrande/router/issues/54#issuecomment-7674172737).
