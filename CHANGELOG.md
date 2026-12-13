@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 · Separate the wallet endpoint from passkey approvals
+
+- Route typed wallet calls to wallet.paymentrequired.com/mcp. Accept approval links only on passkey.paymentrequired.com.
+- Check the anonymous grant profile and the single read-only tool before sending a pending ID or wallet key. Reject legacy, mixed, duplicated and paginated menus.
+
 ## 2026-12-13 · Typed wallet requests and public price checks
 
 - Resolve wallet pairing, status and immediate follow-ups before local model inference. Explain Model Context Protocol without asking for credentials.

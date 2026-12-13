@@ -13,17 +13,19 @@ from decimal import Decimal
 from . import features, mote, pay
 
 ORIGIN = "https://passkey.paymentrequired.com"
-MCP = ORIGIN + "/wallet/mcp"
+MCP = "https://wallet.paymentrequired.com/mcp"
 EXPECTED = {"rpId":"paymentrequired.com", "origin":ORIGIN, "cosigner":"AgentCosigner"}
 KEY = re.compile(r"npw1_[A-Za-z0-9_-]{43}")
 PENDING = re.compile(r"[0-9a-f]{64}")
-WALLET = r"(?:my |the )?(?:(?:https://)?(?:wallet|passkey)\.paymentrequired\.com(?:/mcp)?/?|(?:paymentrequired |agent )?wallet)"
+WALLET_URL = r"(?:https://)?wallet\.paymentrequired\.com(?:/mcp)?/?"
+WALLET = rf"(?:my |the )?(?:{WALLET_URL}|(?:paymentrequired |agent )?wallet)"
 PAIR = re.compile(rf"(?:(?:then|please|can you|could you|let's) )*(?:pair|connect|link|set up) {WALLET}(?: for me)?(?: please)?")
 BALANCE = re.compile(rf"(?:(?:check|show|show me|what is|what's|get) )?(?:{WALLET} balance|(?:my )?balance (?:in|of|on) {WALLET})")
 TREG = re.compile(r"(?:please )?(?:(?:search|check|find on|use) )?(?:/treg|treg(?:\.to)?)(?: (?:for |search for )?([a-z][a-z0-9 -]{0,62}))?")
 FOLLOW = re.compile(r"(?:(?:lol|ok|so|then|but) )*(?:(?:what|which)(?: kind of)? (?:details|parameters|credentials|info|information|account)(?: .{0,64})?|what do you need(?: from me)?|what now|how do i pair it)")
 UNPAIRED = "No wallet paired here. Send /wallet pair to start with PaymentRequired."
-DOWN = "I couldn't verify the wallet service at passkey.paymentrequired.com. No pairing or payment confirmed."
+DOWN = ("I couldn't verify the wallet service at wallet.paymentrequired.com. "
+        "No pairing or payment confirmed. Approve only on passkey.paymentrequired.com.")
 
 
 def post(body, headers):
@@ -39,13 +41,28 @@ def server():
         data, reply = post(body, headers)
         if body["method"]=="initialize":
             hello = data["result"]
-            if (hello["serverInfo"]["name"] != "paymentrequired-wallet"
+            if ("instructions" in hello or hello["serverInfo"]["name"] != "paymentrequired-wallet"
+                    or hello["protocolVersion"] != body["params"]["protocolVersion"]
                     or hello["capabilities"]["experimental"]["paymentrequired.agentGrant"] != EXPECTED):
                 raise ValueError("Wrong wallet service")
+        elif body["method"]=="tools/list":
+            # Check the raw page before mote indexes tool names and hides duplicates.
+            page = data["result"]
+            tools = page["tools"]
+            if ("nextCursor" in page or not isinstance(tools,list) or len(tools)!=1
+                    or tools[0]["name"]!="wallet"):
+                raise ValueError("Expected only the read-only wallet tool")
+            schema = tools[0]["inputSchema"]
+            props = schema["properties"]
+            if (schema["additionalProperties"] is not False or schema["required"]!=["action"]
+                    or set(props)!={"action","wallet_key","request_id","new"} or props["new"]["const"] is not True):
+                raise ValueError("Unexpected wallet schema")
+            actions = props["action"]["enum"]
+            if not isinstance(actions,list) or len(actions)!=2 or set(actions)!={"balance","history"}:
+                raise ValueError("Unexpected wallet actions")
         return data, reply
     client = mote.Server(checked)
-    if "wallet" not in client.tools():
-        raise ValueError("Wallet tool unavailable")
+    client.tools()  # Complete the anonymous checks before sending a request ID or wallet key.
     return client
 
 
@@ -143,11 +160,11 @@ def reply(store, job, cfg, records):
     if follow:
         mark("wallet")
         return "No details or credentials needed in chat. Approve only on passkey.paymentrequired.com."
-    if text in ("wallet.paymentrequired.com","wallet.paymentrequired.com/mcp") or (
+    if re.fullmatch(WALLET_URL,text) or (
             "mcp" in text.split() and re.search(r"\bwallet(?:\.paymentrequired\.com)?\b",text)):
         mark("wallet")
-        return ("MCP means Model Context Protocol. Wallet setup uses passkey.paymentrequired.com. "
-                "No account details needed here.")
+        return ("MCP means Model Context Protocol. The wallet uses wallet.paymentrequired.com/mcp. "
+                "Approve only on passkey.paymentrequired.com. No account details needed here.")
     action = None
     if PAIR.fullmatch(text) or text=="/wallet pair":
         action="pair"

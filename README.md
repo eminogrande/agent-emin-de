@@ -12,7 +12,7 @@ A local model can mistake a wallet request for ordinary conversation. Typed wall
 | `test auto router` | Send a fixed anonymous example for a price. Chat remains local. |
 | `/treg weather` or `/treg quote web search` | Look up public listings or request an unsigned sample price. No paid tool call. |
 
-For the owner trial, `owner_tools: true` enables these typed network requests. Treg also requires `treg: true`. The isolated HTTP probe stays offline. Voice and captions cannot start a grant. Use a test profile until the dedicated coordinator and grant service are available. The wallet preview never loads the separate CLI wallet or uses the existing provider's MCP route. See [architecture](docs/ARCHITECTURE.md) and [offline regression tests](tests/test_owner_tools.py).
+For the owner trial, `owner_tools: true` enables these typed network requests. Treg also requires `treg: true`. The isolated HTTP probe stays offline. Voice and captions cannot start a grant. The Pi sends wallet requests to `https://wallet.paymentrequired.com/mcp`. It checks the service identity and read-only actions before sharing a private request ID or key. The existing legacy service at that URL fails this check. The wallet starts a grant with `https://passkey.paymentrequired.com/mcp` and returns a browser approval link on that origin. Keep this trial off until both services pass the isolated pairing test. The CLI wallet stays separate. See [architecture](docs/ARCHITECTURE.md) and [offline regression tests](tests/test_owner_tools.py).
 
 ## Assistant at a glance
 

@@ -4,7 +4,9 @@
 
 WhatsApp ingestion still deduplicates incoming IDs and verifies the owner. The runner handles a narrow set of explicit requests outside the inbox database transaction. A wallet clarification follows the previous wallet job until a topic change or chat reset. The model never receives a tool schema, grant bearer or approval link. Automatic inference stays local. Remote requests require the owner opt-in, hosted discovery and typed input.
 
-The public wallet hostname in a message identifies the tool. The only wallet destination in this route is `https://passkey.paymentrequired.com/wallet/mcp`. MCP initialization must report the isolated AgentCosigner profile and RP ID `paymentrequired.com`. A grant request ID and then its bearer occupy one private file in the owner home. The request ID stays off the approval link. A failed poll never retries a payment. Use `/wallet restart` only for a stale pending request. It cannot replace a linked wallet.
+The Pi sends MCP calls only to `https://wallet.paymentrequired.com/mcp`. The anonymous handshake must identify the dedicated AgentCosigner profile, origin `https://passkey.paymentrequired.com` and RP ID `paymentrequired.com`. A second check requires the single wallet tool with only balance and history. The old service on the wallet host fails these checks. The coordinator requests and polls a grant at `https://passkey.paymentrequired.com/mcp`. The owner opens only an exact `/signature/<id>` link on the passkey host. The Pi sends its private wallet key only to the verified wallet endpoint.
+
+A grant request ID and then its bearer occupy one private file in the owner home. The request ID stays off the approval link. A failed poll never retries a payment. Use `/wallet restart` only for a stale pending request. It cannot replace a linked wallet.
 
 This preview supports pairing, address display and reads. Auto and Treg price checks never sign or charge. The separate command-line wallet and older experimental pairing protocols do not supply credentials for this route.
 
