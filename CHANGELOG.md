@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 · Optional wallet origin
+
+- Accept `https://paski.paymentrequired.com` through `EMIN_WALLET_ORIGIN` for registration and Safe co-signing. Keep the existing wallet host as the default and preserve Safe v2 signatures. Test both hosts and reject other origins before sending a request.
+
 ## 2026-12-13 · Pi 015 preflight and review
 
 - Add one German service explanation example after a missed Pi calibration question. Leave evaluation questions, model files and confidence thresholds unchanged.
