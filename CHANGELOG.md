@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Keep the Inbox out of the reply path
+
+- Remove the E5 wait and task notices from local chat. Classify independently and add everyday English and German question examples. Add ordinary typed shortcuts for notes, recall, new chats and Inbox.
+- Handle owner image events without fetching media. Keep captions as local text and acknowledge that images are unavailable. Group short list items. Explain the one-minute audio limit when exceeded.
+- Add an optional GitHub review hint for cloud Orbs, a ten-case phone rehearsal, twelve synthetic coaching rows, classifier isolation and audio duration tests. No remote execution enabled.
+
 ## 2026-12-13 · Plain conversation and a private draft
 
 - Keep mixed questions conversational while the board records proposed tasks. Remove the memory tutorial for preferences. Standalone proposed work still reports that it has not started.

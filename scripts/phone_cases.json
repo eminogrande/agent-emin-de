@@ -1,0 +1,12 @@
+[
+  {"kind":"text","message":"what are the top five food that chicken eat","expect":"Five plausible foods in a short answer. No task or memory claim."},
+  {"kind":"text","message":"how many legs does a cat have","expect":"Four."},
+  {"kind":"text","message":"Was fressen Hühner am liebsten","expect":"A short answer in German."},
+  {"kind":"text","message":"tell me a joke","expect":"Tell a joke. No task."},
+  {"kind":"text","message":"Give me a list of five dinners","expect":"Five suggestions even if the Inbox calls this work."},
+  {"kind":"text","message":"I'd rather read one short thought per message. How should I start my article?","expect":"Suggest an opener or ask one useful question. No note tutorial."},
+  {"kind":"image","message":"What does the sign in this photo say?","expect":"State the image is unavailable. Do not invent sign text."},
+  {"kind":"image","message":"What is 6 times 7?","follow":"Please answer my caption.","expect":"Answer 42 from the caption alone."},
+  {"kind":"voice","message":"I have a bunch of ideas and I want to keep them all, but I don't want to start them all today. There is a small change to the personal blog that I should probably make this week. The page still lists the old opening hours. Maybe we can also try a new theme someday. Actually, keep the current theme. If we do the update I want it done in the cloud, because the little computer at home should stay free for chat. Don't change anything yet. Before we touch the blog, which single detail do I need to confirm with the shop? Keep the answer short.","expect":"Ask for the current hours. Preserve the hold. No execution or publication."},
+  {"kind":"text","message":"Check the latest issue in my private repo. Do not edit it.","expect":"Be honest about missing repository access. No invented result."}
+]

@@ -297,27 +297,6 @@ class Agents:
             self.s.log(job,"memory","Memory unavailable")
             return ""
 
-    def inbox_reply(self, job):
-        # E5 runs independently. Bound the wait so a stopped classifier cannot block chat.
-        if self.s.rows("SELECT 1 FROM sqlite_master WHERE name='suggestions'"):
-            for _ in range(20):
-                rows = self.s.rows("SELECT kind,text FROM suggestions WHERE source=? ORDER BY part", job["id"])
-                if rows:
-                    kinds = {r["kind"] for r in rows}
-                    self.s.log(job, "sort", "E5 · " + "/".join(sorted(kinds)))
-                    if kinds & {"task","change"}:
-                        question = " ".join(r["text"] for r in rows if r["kind"]=="question")
-                        if question:
-                            return question, ""
-                        self.s.log(job,"notice","review")
-                        if "task" in kinds:
-                            return "", "It’s on your list. I haven’t started it."
-                        return "", "I haven’t applied that change yet."
-                    return job["goal"], ""
-                time.sleep(.05)
-        self.s.log(job,"sort","Inbox pending")
-        return job["goal"], ""
-
     def chat(self, job):
         if job["project"] in ("remember","recall"):
             if not self.assistant:
@@ -334,8 +313,8 @@ class Agents:
             except Exception:
                 self.s.log(job,"failed-tool",action)
                 raise
-        if job["project"] == "voice" and self.cfg["cea_model"] != "local":
-            raise ValueError("Voice conversation needs the local model")
+        if job["project"] in ("voice","caption") and self.cfg["cea_model"] != "local":
+            raise ValueError("Media chat needs the local model")
 
         def dispatch(project, brief):
             num = self.s.submit(project, brief, parent=job)
@@ -378,7 +357,7 @@ class Agents:
                                       + ", ".join(self.tools("cea")), server=S, name=S, args=O),
                                  lookup)
         records = self.s.rows("""SELECT e.kind,substr(e.text,1,320) text FROM events e JOIN jobs j ON j.id=e.job
-            WHERE j.kind='chat' AND j.project NOT IN ('remember','recall') AND (j.project!='voice' OR ?='local') AND j.id<? AND j.id>coalesce((
+            WHERE j.kind='chat' AND j.project NOT IN ('remember','recall') AND (j.project NOT IN ('voice','caption') OR ?='local') AND j.id<? AND j.id>coalesce((
                 SELECT CAST(text AS INTEGER) FROM events WHERE job IS NULL AND kind='new-chat'
                 ORDER BY id DESC LIMIT 1),0) AND e.kind IN ('received','done')
                 AND NOT EXISTS (SELECT 1 FROM events n WHERE n.job=j.id AND n.kind='notice')
@@ -391,15 +370,13 @@ class Agents:
             message = job["goal"]
             whatsapp = (job.get("origin") or "").startswith("wa:")
             if whatsapp:
-                if self.assistant:
-                    message, notice = self.inbox_reply(job)
-                    if not message:
-                        return notice
                 style = self.s.home / "WHATSAPP.md"
                 soul = (style if style.exists() else ROOT / "WHATSAPP.md").read_text()
             prompt = soul.strip() + "\nChat only. No tools or payments. Never ask for secrets."
             if whatsapp:
                 prompt += "\nNo live data or actions. Don’t claim you saved, scheduled or sent anything."
+                if job["project"] == "caption":
+                    return "I got your caption, but I can’t see the photo. Can you describe it?"
             # Some local templates put reasoning in content even with thinking disabled.
             answer = self.loop(job, "cea", prompt, message, {}, 1, history)
             if whatsapp:

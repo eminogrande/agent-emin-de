@@ -9,7 +9,7 @@ flowchart TD
     Me["You on WhatsApp"] --> WA["Owner's WhatsApp bridge"]
     WA -->|Voice note| Speech["LFM3 Audio"]
     Speech -->|Transcript as chat| Jobs["Local journal and queues"]
-    WA -->|Chat| Jobs
+    WA -->|Chat or caption| Jobs
     WA -->|Typed note or recall| Notes["Personal OptMem notes"]
     WA -->|Typed reminder| Clock["Reminder timer"]
     WA -->|Explicit blog draft after update| Draft["Local writing queue"]
@@ -17,7 +17,6 @@ flowchart TD
     Jobs --> E5["E5 and intent classifier"]
     E5 -->|Proposals| Board["Inbox on the Mac via local tunnel"]
     Board -->|Teach| E5
-    E5 -->|Question or task suggestion| CEA
     Style["Short chat instructions and recent excerpts"] --> CEA
     CEA -->|Conversation| Model["Local LFM3 1.7B"]
     Draft -->|Transcript only| Model
@@ -31,7 +30,7 @@ flowchart TD
 
 - Text and voice share the conversation. Only typed owner commands can create reminders or durable notes. The transcript of a voice note cannot silently execute a command.
 - Local chat uses WHATSAPP.md and up to four recent excerpts of 320 characters each. The default generation limit is 96 tokens. The bridge removes common formatting and long dashes from ordinary prose, preserves links and sends up to four bubbles. Say `more` for the next page. Say `Show me the full text` for the stored answer. Neither extends a model cutoff.
-- The Inbox records suggestions independently. A preference can get a natural reply without an automatic memory write. A mixed request can get an answer while proposed tasks wait. A task alone can still get a pending notice. No task starts just because E5 classified it.
+- The Inbox records suggestions independently. A preference can get a natural reply without an automatic memory write. The complete request goes to chat immediately. An incorrect label cannot suppress the answer. No task starts just because E5 classified it.
 - `/new` starts a fresh conversation. The journal, saved notes, reminders and Inbox persist. Earlier replies and drafts stop appearing through the chat shortcuts. `/feedback` records a private correction. Teach changes the local classifier. Neither retrains LFM3.
 - Explicit drafts use the existing local queue and the same model slot. Chat can still wait for the model during generation. The local journal holds both source and result. No blog text goes to Auto, GitHub or OptMem automatically.
 
@@ -60,7 +59,7 @@ flowchart TD
     Hub -.->|Future file and PR connector| GitHub["Selected GitHub repositories"]
 ```
 
-The hosted path is optional. The owner wallet handles payments outside the prompt. Skills explain how to use tools. First-party secret-bearing results stay on the owner side. The current hub GitHub connector covers account connection, repositories and issues. File editing, opening PRs and running repository checks need a separate implementation. Keep repository credentials out of chat.
+The hosted path is optional. The owner wallet handles payments outside the prompt. Skills explain how to use tools. First-party secret-bearing results stay on the owner side. The base hub GitHub connector covers account connection, repositories and issues. The optional [Orb review](https://github.com/nuri-com/paymentrequired-tools/pull/6) reads one configured file on the hub and passes it to a disposable cloud sandbox without GitHub credentials. It needs a separate deployment and provider access. File editing, opening PRs and running repository checks need a separate implementation. Keep repository credentials out of chat.
 
 ## First useful test
 

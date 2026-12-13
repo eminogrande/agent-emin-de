@@ -26,6 +26,7 @@ HUB = {
     "agents.create":"role pma or ewa, task, optional at Unix time. isolated Orb",
     "agents.steer":"id task", "tasks.create":"operation reminder or github.issues or github.repos or gmail.search, args, at Unix seconds, interval seconds, runs, optional until",
     "tasks.events":"after sequence", "tasks.list":"{} saved schedules", "github.repos":"{} list repositories",
+    "github.review":"repo owner/name, path, task. Read-only Orb. Poll tasks.status with id.",
     "github.issues":"repo owner/name", "github.create_issue":"repo owner/name, title, optional body. Publishes.",
     "gmail.search":"query", "gmail.read":"id from gmail.search", "gmail.send":"to, subject, body. Sends now.",
     **{s+".connect":"return authorization URL" for s in ("github","gmail")},

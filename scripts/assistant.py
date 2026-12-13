@@ -5,7 +5,7 @@ import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from emin.store import Store
+from emin.store import Store, event
 from . import intent
 
 
@@ -49,6 +49,8 @@ class Board:
             for i,r in enumerate(rows):
                 db.execute("""INSERT OR IGNORE INTO suggestions(source,part,text,kind,project,priority)
                            VALUES(?,?,?,?,?,?)""", (job["id"],i,r["text"],r["kind"],r["project"],r["priority"]))
+            kinds = sorted({r["kind"] for r in rows})
+            event(db,job["id"],"sort","E5 · "+"/".join(kinds))
             db.execute("UPDATE inbox_cursor SET last=max(last,?) WHERE id=1", (job["id"],))
 
     def list(self, archived=False):

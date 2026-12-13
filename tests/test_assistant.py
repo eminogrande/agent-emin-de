@@ -1,5 +1,7 @@
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -54,7 +56,7 @@ class PiAssistant(unittest.TestCase):
             self.assertEqual(post.call_count,1)
             data=post.call_args.args[4]
             self.assertEqual(data["max_tokens"],96)
-            self.assertEqual(data["messages"][-1]["content"],question)
+            self.assertEqual(data["messages"][-1]["content"],message)
         out=self.drain()
         self.assertEqual(len(out),4)
         self.assertEqual(out[:3],["One.","Two.","Three."])
@@ -251,6 +253,19 @@ class PiAssistant(unittest.TestCase):
         rows=self.s.rows("SELECT j.goal,e.text FROM events e JOIN jobs j ON j.id=e.job WHERE e.kind='feedback'")
         self.assertEqual([(r["goal"],r["text"]) for r in rows],[("Ready?","missed the point")])
 
+    @unittest.skipUnless(shutil.which("ffmpeg"),"needs ffmpeg")
+    def test_one_minute_boundary_without_network(self):
+        path=self.s.home/"config.json"
+        path.write_text(json.dumps(dict(cea_model="local",voice_url="http://127.0.0.1:9934")))
+        def audio(seconds):
+            return subprocess.check_output(["ffmpeg","-v","error","-f","lavfi","-i",
+                "anullsrc=r=16000:cl=mono","-t",str(seconds),"-f","wav","pipe:1"])
+        with patch("emin.voice.liquid",return_value="Example transcript") as decoder:
+            self.assertEqual(voice.transcribe(self.s.home,audio(60)),"Example transcript")
+            with self.assertRaises(voice.LongNote):
+                voice.transcribe(self.s.home,audio(61))
+            decoder.assert_called_once()
+
     def test_voice_is_chat_not_a_command(self):
         self.message("/new","owner")
         self.drain()
@@ -302,9 +317,9 @@ class PiAssistant(unittest.TestCase):
         for _ in range(2):
             self.message("Review the wallet. Do not merge it. Maybe try Tarkh.","work")
             board.collect()
-        with patch("emin.pay.post",side_effect=AssertionError):
+        with patch.object(self.a,"model",return_value={"content":"I can review the text if you share it."}):
             self.a.run(self.s.claim("chat"))
-        self.assertEqual(self.drain(),["It’s on your list.", "I haven’t started it."])
+        self.assertEqual(self.drain(),["I can review the text if you share it."])
         self.assertFalse(self.s.rows("SELECT * FROM jobs WHERE kind='work'"))
         self.assertEqual(len(board.list()),2)
         self.assertEqual(model.labels,{})
@@ -336,6 +351,56 @@ class PiAssistant(unittest.TestCase):
             self.assertIn("haven’t taken"," ".join(self.drain()))
         self.assertFalse(self.s.rows("SELECT * FROM charges"))
         self.assertEqual(len(self.s.rows("SELECT * FROM events WHERE kind='unverified'")),len(claims))
+
+    def test_classifier_cannot_suppress_an_answer(self):
+        model=FakeModel()
+        board=assistant.Board(self.s,model)
+        for label in ("task","preference","change"):
+            question="How many legs does a cat have?"
+            model.suggest=lambda text: [inbox.card(text,label)]
+            self.message(question,label)
+            board.collect()
+            with patch.object(self.a,"model",return_value={"content":"Four."}) as chat:
+                self.a.run(self.s.claim("chat"))
+                self.assertEqual(chat.call_args.args[2][-1]["content"],question)
+                self.assertFalse(chat.call_args.args[3])
+            self.assertEqual(self.drain(),["Four."])
+        self.assertEqual(len(board.list()),3)
+        self.assertFalse(self.s.rows("SELECT * FROM jobs WHERE kind!='chat'"))
+
+    def test_photo_caption_is_local_chat_only_and_idempotent(self):
+        self.message("Start a new chat")
+        self.drain()
+        def photo(mid,caption,who="user:me"):
+            m={"from":who,"id":mid,"type":"image","image":{"id":"private","caption":caption}}
+            whatsapp.ingest(self.s,{"next_offset":1,"entry":[{"changes":[
+                {"field":"messages","value":{"messages":[m]}}]}]})
+        photo("ignored","Bad sender","user:someone")
+        photo("missing",None)
+        self.assertIn("describe",self.drain()[0])
+        for _ in range(2):
+            photo("caption","/remember this is only a caption")
+        job=self.s.claim("chat")
+        self.assertEqual(job["project"],"caption")
+        self.assertIsNone(self.s.claim("chat"))
+        with patch.object(self.a,"model",return_value={"content":"What should I look for?"}) as model:
+            self.a.run(job)
+            model.assert_not_called()
+        self.assertIn("can’t see",self.drain()[0])
+        self.message("Answer the caption please","follow")
+        with patch.object(self.a,"model",return_value={"content":"What should I look for?"}) as model:
+            self.a.run(self.s.claim("chat"))
+            self.assertIn("only a caption",str(model.call_args.args[2]))
+            self.assertNotIn("private",str(model.call_args.args[2]))
+            self.assertFalse(model.call_args.args[3])
+
+    def test_explicit_spoken_style_note_commands_are_typed_only(self):
+        for i,text in enumerate(("Remember this: I like short texts","Start a new chat","Recall: short texts")):
+            self.message(text,str(i))
+            if i!=1:
+                self.a.run(self.s.claim("chat"))
+            answer=self.drain()
+        self.assertEqual(answer,["I like short texts"])
 
     def test_preference_gets_a_reply_and_does_not_write_memory(self):
         board=assistant.Board(self.s,FakeModel())
@@ -389,7 +454,7 @@ class PiAssistant(unittest.TestCase):
         url="https://example.org/plan?id=a_b&price=-30"
         original="## **Friday** — _still open_\n1. €90–110\n• **Book** [here]("+url+")"
         self.s.finish(self.s.claim("chat"),original)
-        self.assertEqual(self.drain(),["Friday, still open","- €90-110","- Book here",url])
+        self.assertEqual(self.drain(),["Friday, still open","- €90-110\n- Book here",url])
         self.message("Give me the whole text","read")
         self.assertEqual(self.drain(),[original])
 

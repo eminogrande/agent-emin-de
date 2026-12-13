@@ -88,6 +88,23 @@ def ingest(s, page, voice=False):
             if change["field"] != "messages":
                 continue
             for m in change["value"].get("messages", []):
+                if isinstance(m,dict) and m.get("type")=="image":
+                    # Never fetch media, claim the owner, or parse a caption as a command.
+                    with s.db(True) as db:
+                        owner = db.execute("SELECT owner FROM wa").fetchone()[0]
+                        mid = m.get("id")
+                        if (not owner or owner != m.get("from") or not isinstance(mid,str) or not mid.strip()
+                                or not db.execute("INSERT OR IGNORE INTO inbound VALUES(?)",(mid,)).rowcount):
+                            continue
+                        image = m.get("image")
+                        caption = image.get("caption") if isinstance(image,dict) else None
+                        if (os.getenv("EMIN_ASSISTANT")=="1" and isinstance(caption,str)
+                                and caption.strip() and len(caption)<=1024):
+                            s.submit("caption",caption,"chat","wa:"+mid,tx=db)
+                        else:
+                            db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",
+                                       ("I can’t see the photo yet. Can you describe it?",))
+                    continue
                 if voice and isinstance(m,dict) and m.get("type")=="audio":
                     audio = m.get("audio")
                     if (isinstance(audio,dict) and audio.get("voice") is True
@@ -114,6 +131,14 @@ def ingest(s, page, voice=False):
                     # Only accept text and the explicit control commands. Never run a shell.
                     try:
                         phrase = body.strip().casefold().rstrip(".?!")
+                        if os.getenv("EMIN_ASSISTANT")=="1":
+                            if phrase in ("start a new chat","neuer chat"):
+                                body = "/new"
+                            elif phrase in ("show my inbox","zeig meinen posteingang"):
+                                body = "/inbox"
+                            elif note := re.fullmatch(r"(remember this|merk dir|recall|erinnere dich):\s+(.+)",body.strip(),re.I):
+                                save = note[1].casefold() in ("remember this","merk dir")
+                                body = ("/remember " if save else "/recall ") + note[2]
                         if body.split(maxsplit=1)[0] == "/remind":
                             reply = reminder(db, m["from"], body.strip())
                         elif body.strip() in ("/stats on", "/stats off"):
@@ -239,7 +264,12 @@ def chat_page(db, event_id, text, position=0):
                 parts.append(piece)
                 continue
             for thought in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])", plain_text(piece)):
-                parts.extend(textwrap.wrap(thought,width=120,break_on_hyphens=False))
+                for line in textwrap.wrap(thought,width=120,break_on_hyphens=False):
+                    if (line.startswith("- ") and parts and parts[-1].startswith("- ")
+                            and len(parts[-1])+len(line)<120):
+                        parts[-1] += "\n"+line
+                    else:
+                        parts.append(line)
     rest = parts[position:]
     db.execute("DELETE FROM wa_more WHERE event=?",(event_id,))
     if len(rest)<=4:
