@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbox · Pi trial</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f6f4;color:#142e2c;font:16px/1.5 system-ui;margin:4vh auto;padding:0 18px;max-width:800px}
+header,nav,article,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between}a{color:#116354}small,output{color:#506360}
+h1{font-size:2.3rem;letter-spacing:-.05em;margin:.6em 0 0}p{margin:4px 0 18px}
+textarea,select,input,button{font:inherit;border:1px solid #ccd7d3;border-radius:9px;padding:8px 11px;color:inherit;background:white}
+textarea{resize:vertical;width:100%;padding:15px;line-height:1.55}
+nav{margin:9px 0 20px}button{cursor:pointer}button[type=submit]{background:#11584f;color:white;border-color:#11584f}
+article{border-radius:12px;background:white;padding:15px 17px;margin:9px 0;border-left:4px solid #acbcb7}
+article[data-kind=task]{border-left-color:#13947c}article[data-kind=change]{border-left-color:#bd6a34}
+article p{width:100%;margin:0 0 3px;overflow-wrap:anywhere}article small{margin-left:auto}
+input{width:9em}article select,article input{font-size:14px;padding:6px}
+h2{font-size:1.1rem;letter-spacing:-.025em;margin:22px 0 6px}
+</style>
+<header><a href="/">← Pi trial</a><small>Preview only · Local rules</small></header>
+<h1>Inbox</h1>
+<p>Think out loud. Check how the agent sorts your message before it does anything.</p>
+<form>
+<textarea id="message" aria-label="Message" maxlength="6000" rows="6" required placeholder="Paste a message or try an example"></textarea>
+<nav><button type="submit">Sort message</button><button type="button" id="example">Try an example</button><button type="reset">Clear</button></nav>
+</form>
+<output id="summary">Nothing runs or gets saved. Refreshing clears your changes.</output>
+<div id="board"></div>
+<script>
+const $=id=>document.getElementById(id), form=document.querySelector('form');
+const labels={hold:'Leave on hold',question:'Question',idea:'Idea',preference:'Preference',change:'Change request',task:'Task'};
+const priorities={now:'Do first',plan:'Schedule',quick:'Delegate soon',later:'Backlog'};
+const buckets={...priorities,review:'For review',ideas:'Ideas and preferences'};
+let rows=[],version=0;
+function element(parent,tag,text){
+ const node=document.createElement(tag);if(text)node.textContent=text;parent.append(node);return node
+}
+function select(box,name,options,item,key){
+ const node=element(box,'select');node.setAttribute('aria-label',name);
+ for(const [value,title] of Object.entries(options))element(node,'option',title).value=value;
+ node.value=item[key];node.onchange=()=>{item[key]=node.value;if(item.kind==='task')item.priority??='plan';draw()}
+}
+function draw(){
+ $('board').replaceChildren();
+ for(const [key,title] of Object.entries(buckets)){
+  const group=rows.filter(r=>(r.kind==='task'?r.priority:['idea','preference'].includes(r.kind)?'ideas':'review')===key);
+  if(!group.length)continue;
+  element($('board'),'h2',title);
+  for(const r of group){
+   const card=element($('board'),'article');card.dataset.kind=r.kind;
+   element(card,'p',r.text);select(card,'Type',labels,r,'kind');
+   const project=element(card,'input');project.setAttribute('aria-label','Project');project.value=r.project;
+   project.oninput=()=>r.project=project.value;
+   if(r.kind==='task')select(card,'Priority',priorities,r,'priority');
+   element(card,'small','Part '+(rows.indexOf(r)+1))
+  }
+ }
+ $('summary').textContent=rows.length?rows.length+' items · '+rows.filter(r=>r.kind==='task').length+' proposed tasks · Nothing started. Edit below.':'Nothing runs or gets saved. Refreshing clears your changes.'
+}
+function clear(){version++;rows=[];draw()}
+form.onreset=clear;$('message').oninput=clear;
+$('example').onclick=()=>{$('message').value="Maybe we should try Tarkh. Check why free Auto is down now. Review the wallet PR by Friday. Report bugs only. Do not merge it. How would a visa check work? Remember I prefer short replies.";form.requestSubmit()};
+form.onsubmit=async e=>{
+ e.preventDefault();clear();const current=version;
+ try{
+  const res=await fetch('/inbox',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:$('message').value})});
+  if(!res.ok)throw Error();
+  const result=await res.json();if(version===current){rows=result;draw()}
+ }catch{if(version===current)$('summary').textContent='Could not sort this message. Check the trial and try again.'}
+}
+</script></html>

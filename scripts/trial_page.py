@@ -2,8 +2,13 @@
 import json
 from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
-HOST = "127.0.0.1:8787"
+if __package__:
+    from . import inbox
+else:
+    import inbox
+
 PAGE = """<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Pi trial</title>
 <style>
@@ -15,7 +20,7 @@ form,section{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
 article{background:white;padding:10px 16px;border-radius:12px;margin:8px 0;overflow-wrap:anywhere}
 summary{cursor:pointer}article pre{font:13px monospace}
 </style>
-<h1>Pi trial</h1><small id=model></small>
+<a href="/inbox">Try the Inbox preview →</a><h1>Pi trial</h1><small id=model></small>
 <p>Private practice. Only test notes and jobs can change. Only the fixed handoff test runs a worker. No WhatsApp or payments.</p>
 <section><select aria-label="Mode" id=mode><option value=chat>Chat only</option>
 <option value=tools>Practice with tools</option></select><button id=fresh>New chat</button>
@@ -62,7 +67,10 @@ el('run').onclick=()=>send('run');send('info');
 </script></html>"""
 
 
-def serve(name, complete, trial, scenarios):
+def serve(name, complete, trial, scenarios, port=8787):
+    if not 1 <= port <= 65535:
+        raise ValueError("Invalid web port")
+    host = f"127.0.0.1:{port}"
     with ExitStack() as stack:
         session = stack.enter_context(trial(complete))
 
@@ -76,22 +84,32 @@ def serve(name, complete, trial, scenarios):
                 self.end_headers()
 
             def do_GET(self):
-                if self.path != "/" or self.headers.get("Host") != HOST:
+                if self.path not in ("/", "/inbox") or self.headers.get("Host") != host:
                     return self.send_error(404)
                 self.headers_for("text/html")
-                self.wfile.write(PAGE.encode())
+                if self.path == "/inbox":
+                    self.wfile.write(Path(__file__).with_name("inbox.html").read_bytes())
+                else:
+                    self.wfile.write(PAGE.encode())
 
             def do_POST(self):
                 nonlocal session
-                if (self.path != "/trial" or self.headers.get("Host") != HOST or
-                        self.headers.get("Origin") != "http://" + HOST or
+                if (self.path not in ("/trial", "/inbox") or self.headers.get("Host") != host or
+                        self.headers.get("Origin") != "http://" + host or
                         self.headers.get_content_type() != "application/json"):
                     return self.send_error(403)
                 try:
                     size = int(self.headers["Content-Length"])
-                    if not 0 < size <= 8192:
+                    if not 0 < size <= (36032 if self.path == "/inbox" else 8192):
                         raise ValueError()
                     data = json.loads(self.rfile.read(size))
+                    if self.path == "/inbox":
+                        if not isinstance(data, dict) or not isinstance(data.get("text"), str):
+                            raise ValueError()
+                        rows = inbox.preview(data["text"])
+                        self.headers_for("application/json")
+                        self.wfile.write(json.dumps(rows).encode())
+                        return
                     op, text, mode = data["op"], data["text"], data["mode"]
                     if (op not in ("chat", "wipe", "info", "run") or mode not in ("chat", "tools")
                             or not isinstance(text, str) or (op == "chat" and not text.strip())):
@@ -113,8 +131,8 @@ def serve(name, complete, trial, scenarios):
                 for row in rows:
                     self.wfile.write((json.dumps(row) + "\n").encode())
 
-        with HTTPServer(("127.0.0.1", 8787), Handler) as server:
-            print(f"{name} · http://{HOST} · Ctrl+C to clear trial state", flush=True)
+        with HTTPServer(("127.0.0.1", port), Handler) as server:
+            print(f"{name} · http://{host} · Ctrl+C to clear trial state", flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:

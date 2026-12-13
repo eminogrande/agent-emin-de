@@ -1,5 +1,7 @@
 # agent-emin-de
 
+Try the [Inbox preview](docs/INBOX.md) for mixed English and German requests. Run `python3 scripts/inbox.py` for 32 offline examples. The private practice page now links to an editable priority view. Suggestions never start work.
+
 Vault records and browser sessions belong in an owner-controlled terminal, not a model reply. Agent tools block those services before payment. Never paste passwords, session links or pairing responses into chat.
 
 Try [11 everyday requests](docs/EMIN.md#daily-workflow-trials) with `python3 scripts/daily.py --port 9931`. Repeat with `--no-memory` to compare unwanted calls and input tokens. Exact tool names now return a single short usage hint. Use `python3 scripts/check-services.py` to test the public routes without signing anything.
