@@ -58,6 +58,8 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
     # turn an unknown word into a tool, or rescue an invalid link by its label.
     known = []
     retry = topic == "retry"
+    purpose = topic == "purpose"
+    about_service = topic in ("tools", "install", "retry", "purpose")
     if not links:
         phrase = " " + " ".join(w.casefold().strip(",.?!") for w in words) + " "
         for key, card in DIRECTORY.items():
@@ -71,7 +73,7 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
             # An explicit service name in a short directory question also
             # works when the classifier abstains or is unavailable.
             explicit = rest & {"tool","service","mcp"} and not (rest - CHECK - setup - {"service","with","work"})
-            if explicit or (topic in ("tools", "install", "retry") and rest):
+            if explicit or (about_service and rest):
                 known.append(key)
     if not known and not links and records and records[0]["kind"]=="done":
         # The entire reply may be a service name after a request to clarify.
@@ -84,7 +86,7 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
                     lang = previous[0]["text"].split(".")[1]
     # A recognized service link is metadata. It never becomes a callable endpoint.
     if len(words)>16 or terms - setup - CHECK:
-        if not retry and not known and (not links or topic not in ("tools", "install")):
+        if not (retry or purpose or known or (links and about_service)):
             return
         german = german or lang == "de"
     if known:
@@ -92,13 +94,13 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
             return "welches tool meinst du?" if german else "which tool do you mean?"
         key = known[0]
     elif links:
-        if terms and not (topic in ("tools", "install", "retry") or setup or terms & {"use","tool","tools","mcp","nutzen","available","what","was"}):
+        if terms and not (about_service or setup or terms & {"use","tool","tools","mcp","nutzen","available","what","was"}):
             return
         if len(links)>1:
             return "welches tool meinst du?" if german else "which tool do you mean?"
         key = endpoint(links[0])
     else:
-        if not retry and (not terms & {"it","tool","das","es"} or not (
+        if not (retry or purpose) and (not terms & {"it","tool","das","es"} or not (
                 setup or terms & {"use","nutzen","what","was"})):
             return
         previous = records and records[0]
@@ -122,12 +124,14 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
     store.log(job,"tool-link",key)
     if job["project"]=="voice" and card:
         name = card[0]
-        if retry:
+        if purpose:
+            summary = f"wofür {name} da ist" if german else f"what {name} does"
+        elif retry:
             summary = f"ob ich {name} testen kann" if german else f"whether i can test {name}"
         else:
             summary = f"ob ich das {name}-Tool nutzen kann" if german else f"whether i can use the {name} tool"
         store.log(job,"voice-topic-de" if german else "voice-topic",summary)
-    if card and terms & {"what","was"} and not setup and not retry:
+    if card and (purpose or (terms & {"what","was"} and not setup and not retry)):
         return "damit kannst du "+card[2] if german else "it lets you "+card[1]
     if configured:
         return ("das tool ist eingerichtet, aber in diesem chat deaktiviert" if german else
@@ -136,7 +140,7 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
         if german:
             return f"ich kann {card[0]} hier nicht testen, der Dienst ist nicht verbunden"
         return f"i can’t test {card[0]} here, it isn’t connected"
-    if setup:
+    if setup and not links and not known:
         if len(card)>3:
             return card[4 if german else 3]
         return "ich kann hier keine tools verbinden" if german else "i can’t connect tools from this chat"

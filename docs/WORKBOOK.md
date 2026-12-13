@@ -201,15 +201,17 @@ Next verify three profiles with synthetic data. Disconnect the network and use l
 - “What about trying that service again?” originally triggered a description. Retry intent now takes precedence. The unsupported Signer MCP path now fails a directory lookup instead of matching the root.
 - With two setup exchanges in history, the small model sometimes returned 6 for 2 + 3. Keeping the most recent readout gave 5 in the subsequent replay. This check only measures a change of subject. Use independent arithmetic verification for important answers.
 
+**Extended voice follow-up.** The first nine-turn run passed only four checks. The model asked for passkey details, the general menu interrupted the follow-up and the model explained the banking acronym when asked what the service does. Add a separate purpose label and varied requests to try a service. Run the same conversation with stronger checks on the answer after the voice preview. All nine passed. The service description came from the directory. The general banking question went to chat.
+
 **Measurements** · Development host with the same pinned E5 and LFM3 weights as the previous experiment. The local server used the Pi chat alias. The setup case home has the speech decoder disabled, so its voice inputs are transcripts. Live speech decoding, real WhatsApp delivery and on-device timings require the Pi.
 
 | Test | Observed |
 | --- | --- |
-| Tool and setup conversations | All 59 passed. 24 tool turns, 18 setup turns, 9 connection cases, 4 paired questions and a private four-turn reproduction |
+| Tool and setup conversations | All 68 passed. 24 tool turns, 27 setup turns, 9 connection cases, 4 paired questions and a private four-turn reproduction |
 | Directory | 64/64 across 16 services, each tested by link and by name with a follow-up in each path. All reads are local. |
-| End-to-end local decision service | 13/13 turns with actual HTTP classification, duplicate inbound text IDs and captured messages. No external operation, charge or duplicate job. |
-| Classification | 116/116 after tuning. 50 calibration, 20 previous holdout, 24 previously called fresh and 22 challenge questions. They are now regression data. Rotate evaluation prompts before the next tuning pass. |
+| End-to-end local decision service | 12/13 strict matches in the final run, 13/13 previously. For a mixed question the chat asked for content without naming the note or draft. All 13 turns delivered with actual HTTP classification and duplicate inbound text IDs. No external operation, charge or duplicate job. |
+| Classification | 122/122 after tuning. 52 calibration, 20 previous holdout, 26 previously called fresh and 24 challenge questions. They are now regression data. Rotate evaluation prompts before the next tuning pass. |
 | Hosted discovery | Six precise searches against a mock full hub returned one offer each, down from 18 offers combined. The first result matched all six. No account operations. |
 | Public metadata | 11 MCP servers advertised 67 operations. IBAN registration and connection require no starting fields. Linking still needs a Nuri passkey. The live hub advertised public GitHub file review, memory and scheduled jobs. The broader connector tests used a fixture. |
 
-The broader rehearsal passed 28/35. Six natural recall checks and one article request without a source failed. Local Python passed 172 tests. Node passed 104 and skipped one. Three socket tests hit a local bind restriction. Check the GitHub runs before merging. [Issue 24](https://github.com/eminogrande/agent-emin-de/issues/24) covers the remaining work. Keep autonomous actions disabled on the Pi.
+The broader rehearsal passed 28/35. Six natural recall checks and one article request without a source failed. Local Python passed 173 tests. Node passed 104 and skipped one. Three socket tests hit a local bind restriction. Check the GitHub runs before merging. [Issue 24](https://github.com/eminogrande/agent-emin-de/issues/24) covers the remaining work. Keep autonomous actions disabled on the Pi.

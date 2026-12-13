@@ -22,5 +22,16 @@
     {"text":"please try it now","expect":"couldn’t match","avoid":"IBAN","via":"bridge"},
     {"text":"how about using calls.paymentrequired.com instead?","expect":"Calls","via":"bridge","avoid":"IBAN"},
     {"voice":"can you test it?","expect":["Calls","isn’t connected"],"avoid":"IBAN","via":"bridge","bubbles":2}
+  ],
+  "testing-a-tool":[
+    {"text": "iban.paymentrequired.com", "via": "bridge"},
+    {"voice": "Can you please try out the IBAN tool and see if it works?", "via": "bridge", "expect": ["IBAN", "isn’t connected"], "avoid": ["parameters", "i can connect", "provide a Nuri passkey", "say more"], "answer_only": true},
+    {"voice": "Okay, now could you actually go and try to use this tool for me?", "via": "bridge", "expect": ["IBAN", "isn’t connected"], "avoid": ["parameters", "i can connect", "provide a Nuri passkey", "say more"], "answer_only": true},
+    {"voice": "Just try the tool at iban.paymentrequired.com for me please", "via": "bridge", "expect": ["IBAN", "isn’t connected"], "avoid": ["parameters", "i can connect", "provide a Nuri passkey", "say more"], "answer_only": true},
+    {"voice": "Test the IBAN tool", "via": "bridge", "expect": ["IBAN", "isn’t connected"], "avoid": ["parameters", "i can connect", "provide a Nuri passkey", "say more"], "answer_only": true},
+    {"voice": "I want to test iban.paymentrequired.com, can you connect to that service?", "via": "bridge", "expect": ["IBAN", "isn’t connected"], "avoid": ["parameters", "i can connect", "provide a Nuri passkey", "say more"], "answer_only": true},
+    {"voice": "Why don't you just test it for me?", "via": "bridge", "expect": ["IBAN", "isn’t connected"], "avoid": ["parameters", "i can connect", "provide a Nuri passkey", "say more"], "answer_only": true},
+    {"text": "Can you explain the IBAN tool in one sentence?", "expect": ["euro account", "bank transfers"], "via": "bridge", "avoid": ["parameters", "i can connect", "provide a Nuri passkey", "say more"]},
+    {"text": "what is an IBAN?", "via": "model", "any": ["account", "number"]}
   ]
 }

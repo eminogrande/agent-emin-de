@@ -22,5 +22,7 @@
   ["audio", "en", "How are voice notes transcribed here?"],
   ["audio", "de", "Welches Modell verarbeitet meine Sprachnachrichten?"],
   ["retry", "en", "Could you actually try connecting to it?"],
-  ["retry", "de", "Teste es doch mal für mich"]
+  ["retry", "de", "Teste es doch mal für mich"],
+  ["purpose","en","How would you describe this service?"],
+  ["purpose","de","Was genau kann dieses Tool?"]
 ]

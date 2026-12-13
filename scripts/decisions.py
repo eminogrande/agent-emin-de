@@ -46,18 +46,19 @@ class Decisions:
         scores = values[:-1]
         best = scores.argmax()
         if scores[best] < .45 or scores[best] - sorted(scores)[-2] < .15:
-            return "chat", language, 0.0
-        return labels[best], language, scores[best]
+            return "chat", language
+        return labels[best], language
 
     def predict_with_language(self, text):
         if not isinstance(text, str) or not text.strip() or len(text) > 500:
             return "chat", "en"
         vector = self.embed(normalized(text))
-        result = self.classify(vector, self.labels, self.coef)
-        second = self.classify(vector, *self.status)
-        if second[0] != "chat" and (result[0] == "chat" or second[2] > result[2]):
-            return second[:2]
-        return result[:2]
+        # The two regressions have different targets and scales. A specific
+        # question wins over a general capability when it passes both gates.
+        specific = self.classify(vector, *self.status)
+        if specific[0] != "chat":
+            return specific
+        return self.classify(vector, self.labels, self.coef)
 
     def predict(self, text):
         return self.predict_with_language(text)[0]

@@ -10,7 +10,7 @@
 
 A device can keep voice and memory local while using paid Auto for chat. With both paths enabled, choose one destination per operation. Enabling both never implies automatic copying or a second execution. [Exact model names and the two classifiers](docs/DECISIONS.md#exact-models) · [What is implemented today](docs/ASSISTANT-MAP.md#where-each-module-runs)
 
-[Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) runs #25. This update adds [tool conversations](scripts/tool-conversation.json) and a local directory that another agent can query by name or link. The directory explains a service without signing in or spending money. [Run the new conversation](scripts/setup-cases.json) · [Results and limits](docs/WORKBOOK.md#setup-and-follow-ups)
+[Pi 014](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-014.md) runs #25. This update adds [tool conversations](scripts/tool-conversation.json) and a local directory that another agent can query by name or link. The directory can explain a service or check its local connection state. Asking to test a service cannot sign in or spend money. [Run the new conversation](scripts/setup-cases.json) · [Results and limits](docs/WORKBOOK.md#setup-and-follow-ups)
 
 [Ten operations](emin/offline.py) run on demand in seven groups. The setup snapshot requires an explicit `--only status`. [E5](scripts/intent.py) embeds text for the Inbox and [local decisions](scripts/decisions.py) trained with editable [tool](scripts/decision-seed.json) and [setup](scripts/status-seed.json) questions. Capability answers use [enabled features](emin/features.py) without reading personal records. [New rehearsal results](docs/WORKBOOK.md#local-capabilities) include the remaining recall failures.
 

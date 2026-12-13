@@ -19,6 +19,8 @@
   ["audio","de","Wie machst du aus meiner Sprachnachricht einen Text?"],
   ["retry","en","All right, how about giving it a quick test?"],
   ["retry","de","Mach doch bitte einmal einen Test damit"],
+  ["purpose","en","Explain what I could use the transfer tool for"],
+  ["purpose","de","Wofür ist dieser Dienst gut?"],
   ["chat","en","Wait, don't try that, I was only asking"],
   ["chat","de","Das war nur eine Idee, bitte nichts verbinden"]
 ]

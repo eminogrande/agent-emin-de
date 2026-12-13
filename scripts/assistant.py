@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from emin.store import Store, event
-from emin.features import enabled, question_pair
+from emin.features import CONTEXT, enabled, question_pair
 from . import intent
 
 
@@ -38,7 +38,7 @@ class Board:
         result = predict(text)
         if result[0] == "chat" and (pair := question_pair(text)):
             topic, lang = predict(pair[0])
-            if topic not in ("chat", "name", "retry") and predict(pair[1])[0] == "chat":
+            if topic != "chat" and topic not in CONTEXT and predict(pair[1])[0] == "chat":
                 return topic + "+chat", lang
         return result
 

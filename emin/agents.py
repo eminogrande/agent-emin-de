@@ -422,7 +422,7 @@ class Agents:
                         if pair := features.question_pair(message):
                             lead = features.describe(self.s, job, topic, lang, self.cfg) + "\n"
                             message = pair[1]
-                    elif topic not in ("chat", "name", "retry"):
+                    elif topic != "chat" and topic not in features.CONTEXT:
                         return features.describe(self.s, job, topic, lang, self.cfg)
                     # Keep the latest status exchange for a follow-up, without
                     # stacking stale readouts in the generator's tiny history.

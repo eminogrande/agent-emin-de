@@ -17,7 +17,7 @@
 | 🧭 Shared local encoder | [Xenova/multilingual-e5-small](../scripts/intent.py#L10-L34), quantized ONNX, pinned revision `761b726d` | A 384-number vector for a text fragment |
 | 🏷️ Inbox classifier | [Weighted multiclass ridge regression](../scripts/intent.py#L73-L97), regularization 0.1 | Task, idea, question, preference, hold, change or detail. Owner corrections get weight 6. Known text can use its saved label. |
 | 🧮 Capability classifier | [Multi-output ridge regression](../scripts/decisions.py), regularization 0.1. Added in PR #25 | Chat, tools, installation, name, memory, vision or web, plus a language estimate. |
-| 🗺️ Setup classifier | [Separate ridge weights](../scripts/status-seed.json) on the same E5 vector | Setup, wallet, audio, retry or chat, plus a language estimate. |
+| 🗺️ Setup classifier | [Separate ridge weights](../scripts/status-seed.json) on the same E5 vector | Setup, wallet, audio, retry, purpose or chat, plus a language estimate. |
 | 🛰️ Hosted difficulty encoder | [EmbeddingGemma 2](https://github.com/eminogrande/router/blob/402-v0.3.5/sidecars/nuri-embedder/embedder.py), `onnx-community/embeddinggemma-2-ONNX` | 512 numbers for the Auto scorer when the embedding stage runs |
 | 📈 Hosted difficulty scorer | [XGBoost regressor v0.3.0](https://github.com/eminogrande/router/blob/402-v0.3.5/deploy/nuri/README.md) | Predicts difficulty. Auto combines the score with other routing signals to choose an eligible model. |
 
@@ -89,7 +89,7 @@ For local WhatsApp style, an existing `~/.emin/WHATSAPP.md` or `~/.emin/VOICE.md
 
 **Experimental** means the feature exists only in the [test runner](../scripts/assistant_check.py#L72-L112). With `--lookup`, a [single question](../scripts/assistant_check.py#L141-L143) is compared to [example sentences](../scripts/lookup-examples.json). The runner chooses among chat, notes, Inbox and reminders using E5 similarity. The minimum score of 0.85, lead of 0.02, sources and record selection are hand-set. This is separate from Teach. Two inappropriate reads in the [fresh challenge](ASSISTANT-RESULTS.md#fresh-challenge-after-tuning) show why it stays isolated.
 
-The capability classifier has a different job. It learns from 244 examples at startup. A second set of weights uses those examples as negatives plus [160 setup and follow-up examples](../scripts/status-seed.json). Both sets use the same vector. A confident setup or follow-up label wins if the first result was chat or its score was lower. [Trace a message](SETUP.md#one-message-on-the-pi). It has no exact-text shortcut and does not train from chat history or Inbox corrections. It can describe a feature, never read a record. The local speech and chat models remain unchanged.
+The capability classifier has a different job. It learns from 244 examples at startup. A second set of weights uses those examples as negatives plus [226 setup and service examples](../scripts/status-seed.json). Both sets use the same vector. The two classifiers have different target sets. Try a confident setup or service label first, then use the general capability classifier if it abstains. Never compare raw scores across classifiers. [Trace a message](SETUP.md#one-message-on-the-pi). It has no exact-text shortcut and does not train from chat history or Inbox corrections. It can describe a feature, never read a record. The local speech and chat models remain unchanged.
 
 ## What is modular today?
 

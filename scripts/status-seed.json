@@ -102,7 +102,9 @@
       "Is your speech model on-device or online?",
       "Are you running a voice recognition model?",
       "Which model is used for voice messages?",
-      "Can you use a local model for transcription?"
+      "Can you use a local model for transcription?",
+      "Where are voice messages converted to text?",
+      "Where is my audio transcribed?"
     ],
     "de": [
       "Kannst du Sprachnachrichten verstehen?",
@@ -147,7 +149,19 @@
       "How about a short trial?",
       "Let's give that one a quick try",
       "Would you mind doing a quick check on it?",
-      "Go on then, give it a shot"
+      "Go on then, give it a shot",
+      "Try the calendar tool and see if it works",
+      "Test the weather tool",
+      "Run a test with the mapping service",
+      "Can we try out this tool to see whether it is working?",
+      "Can you just go ahead and try using the tool please?",
+      "Try out that tool",
+      "Try the music plugin for me",
+      "Okay could you test the tool from notes.example.org now?",
+      "Are you able to connect to travel.example.org for a test?",
+      "Can we actually try using this tool right away?",
+      "Test the transit tool",
+      "Please try out the bank tool"
     ],
     "de": [
       "Dann probier es bitte mal aus",
@@ -157,7 +171,11 @@
       "Teste mal ob der Dienst funktioniert",
       "Versuche dich damit zu verbinden",
       "Probier dieses Tool mal aus",
-      "Können wir es mal versuchen?"
+      "Können wir es mal versuchen?",
+      "Teste das Kalender-Tool",
+      "Teste bitte den Dienst im Link",
+      "Willst du das Tool mal ausprobieren?",
+      "Kannst du versuchen ob das Tool funktioniert?"
     ]
   },
   "chat": {
@@ -177,7 +195,13 @@
       "How do banks work?",
       "How does a voice call work?",
       "Where did we talk about payments?",
-      "Is the train running today?"
+      "Is the train running today?",
+      "What is an account number?",
+      "What is a vault?",
+      "What does a router do?",
+      "Write a short story about the travel tool",
+      "How do I test my own software?",
+      "Help me test a recipe"
     ],
     "de": [
       "Wo ist mein Portemonnaie?",
@@ -187,6 +211,54 @@
       "Kannst du es übersetzen?",
       "Bezahl das Essen",
       "Nimm die Bahn"
+    ]
+  },
+  "purpose": {
+    "en": [
+      "What is this service for?",
+      "Explain the calendar tool to me",
+      "Can you describe what the browser tool does?",
+      "Explain that service in a few words",
+      "What would I use this plugin for?",
+      "Tell me what the booking tool is for",
+      "How does this tool work?",
+      "Can you describe the purpose of the travel tool?",
+      "Give me a short explanation of the map service",
+      "What can that tool do for me?",
+      "What is the purpose of this integration?",
+      "What could I do with this service?",
+      "What is the tool at calendar.example.org used for?",
+      "Summarise the invoice tool for me",
+      "What does the phone service do?",
+      "Explain the calendar tool in simple words",
+      "Explain what I can use the booking plugin for",
+      "Can you explain the mapping tool to me in a sentence?",
+      "Explain briefly what I can do with the payment tool",
+      "What can I use this tool for?",
+      "Can you sum up the invoice service in one line?",
+      "What does the email tool do in one sentence?",
+      "Explain how I can use this particular tool",
+      "Explain what one uses the browser tool for",
+      "Tell me what I would use the calendar tool for",
+      "Could you explain what the currency tool can be used for?",
+      "Describe what a money transfer service is for",
+      "Explain the point of the booking tool in one line"
+    ],
+    "de": [
+      "Wofür ist das Tool gedacht?",
+      "Was kann dieser Dienst?",
+      "Beschreibe das Kalender Tool",
+      "Erklär mir das Tool kurz",
+      "Was macht dieser Dienst genau?",
+      "Wozu dient die Erweiterung?",
+      "Was könnte man mit dem Tool machen?",
+      "Erklär bitte den Dienst von buchung.example.org",
+      "Erkläre mir bitte das Kalender Tool",
+      "Was kann dieses Werkzeug?",
+      "Was macht dieses Tool für mich?",
+      "Was kann das Tool eigentlich genau?",
+      "Erklär mir das Banking Tool in einem Satz",
+      "Erkläre mir den Sinn von diesem Tool"
     ]
   }
 }

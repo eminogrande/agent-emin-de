@@ -48,5 +48,7 @@
   ["audio", "en", "Do you transcribe my voice messages on this device?"],
   ["audio", "de", "Verstehst du Sprachnachrichten?"],
   ["retry", "en", "Try it"],
-  ["retry", "de", "Probier das mal"]
+  ["retry", "de", "Probier das mal"],
+  ["purpose","en","What would the booking service do for me?"],
+  ["purpose","de","Erkläre mir das Browser Tool"]
 ]

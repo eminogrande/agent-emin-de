@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 · Explain a service or check its connection
+
+- Separate requests to explain a named service from requests to try it. Prefer a confident specific intent to a generic list of tools. Keep both paths read-only.
+- Add a [nine-turn follow-up](scripts/setup-cases.json) that switches between testing IBAN, asking about the service and asking what an IBAN is. Document the [routing decision](docs/SETUP.md) and the [results](docs/WORKBOOK.md#setup-and-follow-ups).
+
 ## 2026-12-13 · Setup questions and service follow-ups
 
 - Answer local model, voice and wallet questions from device settings. Add [a small setup view](docs/SETUP.md) for explicit CLI and MCP clients. No wallet contents or private identifiers enter it.

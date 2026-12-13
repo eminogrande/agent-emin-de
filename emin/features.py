@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 
+# These predictions need conversation context. None is a standalone action.
+CONTEXT = {"name", "purpose", "retry"}
 MENU = json.loads(Path(__file__).with_name("capabilities.json").read_text())
 
 
@@ -52,7 +54,7 @@ def decision(job):
             response = conn.getresponse()
             if response.status == 200:
                 key, lang = json.loads(response.read(128))
-                if lang in MENU and isinstance(key,str) and key.removesuffix("+chat") in MENU[lang]["answers"]:
+                if lang in MENU and isinstance(key,str) and (key in CONTEXT or key.removesuffix("+chat") in MENU[lang]["answers"]):
                     return key, lang
         finally:
             conn.close()

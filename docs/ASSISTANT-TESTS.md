@@ -39,7 +39,7 @@ PY="$HOME/.local/share/emin-e5/bin/python"
 python3 scripts/check-hub-gates.py
 ```
 
-[Setup cases](../scripts/setup-cases.json) cover local model selection, payment capability, retrying a service and switching subjects. The test home deliberately disables the speech decoder and accepts transcripts as inputs. Check actual audio separately. The directory suite tests each entry by link and by name, then follows up in each conversation.
+[Setup cases](../scripts/setup-cases.json) cover local model selection, payment capability, retrying a service, explaining what it does and switching subjects. The test home deliberately disables the speech decoder and accepts transcripts as inputs. Check actual audio separately. The directory suite tests each entry by link and by name, then follows up in each conversation.
 
 [Tool conversations](../scripts/tool-conversation.json) cover name corrections, lookalikes, changing topic and reset. `answer_only: true` scores the answer separately from a verified voice preview. Short single-word terms must match whole words. Silence is a JSON boolean. Review meaning even when automatic checks pass.
 

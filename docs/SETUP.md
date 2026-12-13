@@ -8,7 +8,7 @@
 >
 > i can’t test IBAN here, it isn’t connected
 
-The directory recognizes a public service. The current Pi chat cannot install it, sign in to it or execute a paid request. IBAN linking still requires a Nuri passkey. The [independent account work](https://github.com/eminogrande/agent-emin-de/issues/19) is separate.
+Asking “what is an IBAN?” remains an ordinary chat question. Asking “what does the IBAN tool do?” reads the service description. The current Pi chat cannot install it, sign in to it or execute a paid request. IBAN linking still requires a Nuri passkey. The [independent account work](https://github.com/eminogrande/agent-emin-de/issues/19) is separate.
 
 ## One message on the Pi
 
@@ -39,7 +39,7 @@ flowchart TD
 ```
 
 - **Two independent decisions.** The Inbox can propose work. The reply path can explain what is available. Neither prediction authorizes an action. E5 represents text numerically. The Inbox and reply classifiers use those representations for separate tasks.
-- **One pass for a capability question.** Two small sets of learned weights score the same vector. The first covers existing tool questions. The second covers setup, wallet, audio and follow-ups. A two-part question can need separate scores for the parts. The [thresholds and arbitration](../scripts/decisions.py) are fixed. Changing a label cannot grant a permission.
+- **One pass for a capability question.** Two small sets of learned weights score the same vector. The first covers existing tool questions. The second covers setup, wallet, audio and service questions. A confident specific label takes priority. Asking what a service does returns its purpose. Asking to test it checks its local status. A two-part question can need separate scores for the parts. The [thresholds and arbitration](../scripts/decisions.py) are fixed. Changing a label cannot grant a permission.
 - **Short context.** A service follow-up checks the immediately preceding chat result, inside the current session. A new link replaces the old match, including when the new link is unknown. If both recent exchanges are capability readouts, only the latest is included in the next ordinary model request. The journal keeps both. A mixed reply with generated content stays in context.
 - **When uncertain.** The bridge still recognizes simple links without E5. More varied phrasing can fall through to local generation. A language model can be wrong. The [local chat path](../emin/agents.py) gives it no executable tools.
 
