@@ -1,5 +1,7 @@
 # Inbox · agent experience trial
 
+For persistent sorting of new WhatsApp messages, use the [Pi assistant](PI-ASSISTANT.md). The original practice page below stays disposable.
+
 The owner can think aloud without starting work. A message may contain an idea, a question, a request, a correction and a constraint. Try them together. This preview only sorts text. Even a mistaken task suggestion cannot dispatch a worker, write a note, contact Auto or spend money.
 
 ## Try your own messages

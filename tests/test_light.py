@@ -96,6 +96,24 @@ class Light(unittest.TestCase):
                          ["done","done","paused","paused"])
         self.assertFalse(self.s.rows("SELECT * FROM charges"))
 
+    def test_only_local_chat_can_return_marked_partial_text(self):
+        self.a.cfg["cea_model"]="local"
+        job=self.chat()
+        message={"content":"First part"}
+        choice={"message":message,"finish_reason":"length"}
+        with patch("emin.pay.post",return_value=({"choices":[choice]},{})) as post:
+            self.assertEqual(self.a.chat(job),"First part [truncated]")
+            self.assertEqual(post.call_count,1)
+            self.assertEqual(post.call_args.args[4]["max_tokens"],512)
+            self.assertRaises(ValueError,self.a.infer,job,"cea",[],[],"free")
+            self.assertEqual(post.call_args.args[4]["max_tokens"],240)
+            self.assertRaises(ValueError,self.a.infer,job,"cea",[],[{}],"local")
+            for bad in ({"content":" "},{"content":"partial","tool_calls":[{}]},
+                        {"content":"partial","function_call":{"name":"dispatch"}}):
+                choice["message"]=bad
+                self.assertRaises(ValueError,self.a.chat,job)
+        self.assertFalse(self.s.rows("SELECT * FROM charges"))
+
     def test_owner_only_voice_deduplicated(self):
         whatsapp.init(self.s)
         audio={"from":"user:a","type":"audio","id":"x","audio":{"id":"one","voice":True}}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Local WhatsApp assistant
+
+- Answer local voice notes as conversation. Keep receipts private and support optional usage footers, recent aggregate metrics and feedback on delivered replies.
+- Add typed personal notes, an optional private Inbox, explicit corrections, archive and restore. Keep the classifier separate from actions. Limit repeated or invented receipts.
+- Add a Pi installer, rollback instructions and English and German cases. The held-out comparison matched 14/16 with E5 and 10/16 with rules. One negation was incorrectly proposed as a change. Keep autonomous tools disabled.
+
 ## 2026-12-13 · Inbox preview
 
 - Removed a historical router credential reference from these notes.
@@ -9,6 +15,10 @@
 ## 2026-12-13 · Private tool responses
 
 - Block model requests for Vault records and browser sessions before purchase, including directory aliases and configured tool endpoints. Keep direct owner access separate. Test that no request, charge or credential reaches a model through these paths.
+
+## 2026-12-13 · Local chat reply length
+
+- Allow up to 512 output tokens in local-only conversation. Show a clearly marked partial text reply at the limit instead of discarding it. No retries or changes to hosted, worker, tool or voice paths.
 
 ## 2026-12-13 · Daily workflow trials
 

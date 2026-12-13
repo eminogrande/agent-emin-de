@@ -368,8 +368,8 @@ class Channel(Base):
         sends = []
         for _ in range(3):
             whatsapp.deliver(self.s, sends.append)
-        self.assertEqual(len(sends), 2)
-        self.assertEqual(sends[1]["to"], "user:one")
+        self.assertEqual([m["text"]["body"] for m in sends], ["Hello"])
+        self.assertEqual(sends[0]["to"], "user:one")
         self.assertEqual(self.s.rows("select cursor from wa")[0]["cursor"], 123)
 
     def test_only_valid_owner_text_can_pin_and_steer(self):

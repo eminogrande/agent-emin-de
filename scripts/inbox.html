@@ -30,7 +30,42 @@ const $=id=>document.getElementById(id), form=document.querySelector('form');
 const labels={hold:'Leave on hold',question:'Question',idea:'Idea',preference:'Preference',change:'Change request',task:'Task'};
 const priorities={now:'Do first',plan:'Schedule',quick:'Delegate soon',later:'Backlog'};
 const buckets={...priorities,review:'For review',ideas:'Ideas and preferences'};
-let rows=[],version=0;
+let rows=[],version=0,archived=false;
+const owner=document.documentElement.hasAttribute("data-owner");
+async function api(data){
+ const res=await fetch('/inbox',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(!res.ok)throw Error();
+ return res.json()
+}
+async function load(past){
+ const current=++version;
+ try{
+  const data=await api({op:'list',archived:past});
+  if(current!==version)return;
+  rows=data;archived=past;draw()
+ }catch{$('summary').textContent='Cannot read your inbox. Check the connection.'}
+}
+function button(box,name,action){
+ const b=element(box,'button',name);b.type='button';b.onclick=action
+}
+if(owner){
+ document.title='My inbox';
+ document.querySelector('header').textContent='Private · This Pi only';
+ document.querySelector('p').textContent='Your latest WhatsApp messages. Correct a card and choose Teach to personalize future suggestions. No work starts here.';
+ const bar=element(document.querySelector('header'),'section');
+ button(bar,'Refresh inbox',()=>load(false));button(bar,'Archive',()=>load(true));
+ element(bar,'a','Try a message').href='#message';
+ document.querySelector('button[type=submit]').textContent='Preview only';
+ $('message').rows=2
+}
+async function update(r,op){
+ const box=$('summary');
+ try{
+  await api({...r,op});await load(archived);
+  box.textContent=op==='teach'?'Saved on this Pi. Future suggestions will use your correction.':op==='restore'?'Restored.':'Moved to the archive.'
+ }catch{box.textContent='Couldn’t save that change. Refresh and try again.'}
+ box.scrollIntoView({block:'nearest'})
+}
 function element(parent,tag,text){
  const node=document.createElement(tag);if(text)node.textContent=text;parent.append(node);return node
 }
@@ -51,9 +86,16 @@ function draw(){
    const project=element(card,'input');project.setAttribute('aria-label','Project');project.value=r.project;
    project.oninput=()=>r.project=project.value;
    if(r.kind==='task')select(card,'Priority',priorities,r,'priority');
-   element(card,'small','Part '+(rows.indexOf(r)+1))
+   if(r.id){
+    if(!archived)button(card,'Teach',()=>update(r,'teach'));
+    button(card,archived?'Restore':'Archive',()=>update(r,archived?'restore':'archive'))
+   }else element(card,'small','Part '+(rows.indexOf(r)+1))
   }
  }
+ if(owner&&rows[0]?.id){
+  $('summary').textContent=archived?'Archived items':'Suggestions only. No actions taken.';return
+ }
+ if(owner&&!rows.length){$('summary').textContent='No items here yet.';return}
  $('summary').textContent=rows.length?rows.length+' items · '+rows.filter(r=>r.kind==='task').length+' proposed tasks · Nothing started. Edit below.':'Nothing runs or gets saved. Refreshing clears your changes.'
 }
 function clear(){version++;rows=[];draw()}
@@ -62,9 +104,8 @@ $('example').onclick=()=>{$('message').value="Maybe we should try Tarkh. Check w
 form.onsubmit=async e=>{
  e.preventDefault();clear();const current=version;
  try{
-  const res=await fetch('/inbox',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:$('message').value})});
-  if(!res.ok)throw Error();
-  const result=await res.json();if(version===current){rows=result;draw()}
+  const result=await api({text:$('message').value});if(version===current){rows=result;draw()}
  }catch{if(version===current)$('summary').textContent='Could not sort this message. Check the trial and try again.'}
 }
+if(owner)load(false);
 </script></html>
