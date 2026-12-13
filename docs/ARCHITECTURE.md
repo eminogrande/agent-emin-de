@@ -1,5 +1,15 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
+## Rehearsal boundary
+
+[Decision flow, hard-coded rules and trainable parts](DECISIONS.md) · [Source index by component](ASSISTANT-MAP.md#which-part-does-what)
+
+[Assistant tests](ASSISTANT-TESTS.md) exercise the bridge, Inbox, OptMem, reminders and local generation in a separate temporary home per conversation. The outbox goes to a list. Directory checks reuse the bundled service descriptions. Public probes run separately.
+
+Only the test runner defines the experimental lookup adapter. For a single question, compare E5 similarity to notes, reviewed work, reminders and ordinary chat. Require 0.85 and a 0.02 lead. For notes, scan the last ten candidate lines newest first and require a second 0.85 match. Inbox supplies one reviewed task and reminders supply one next item. The experiment adds at most one record to the local model call. It can mistake a general question for permission to read. [Fresh challenge results](ASSISTANT-RESULTS.md#fresh-challenge-after-tuning) block activation.
+
+## Runtime
+
 [Connection map](ASSISTANT-MAP.md) · A reset records the last job ID. The bridge checks that boundary before queueing chat results and again before claiming unsent bubbles. A nullable outgoing.chat_job is added on startup. Existing untagged rows cannot be assigned reliably. Drain the old outbox before upgrading. A message already handed to the network cannot be recalled. Scheduled reminders and work reports keep their own lifetimes.
 
 The [daily preset](DAILY.md) separates time from conversation. The poller queues only owner-timed morning and evening messages. At intake the bridge associates a long gap with one incoming message. The local assistant reads the [reflection preset](../emin/skills/reflection/SKILL.md) and adds bounded context to that reply. No timer for silence, extra model turn or remote service.

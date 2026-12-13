@@ -10,3 +10,7 @@
 {"message":"Can we pause the website review and keep the trip search going?","context":"pause confirmed for website only, trip search running","reply":"I paused the website review. The trip search is still running.","intent":"change","effect":"pause website only"}
 {"message":"Der neue Preis ist 420 Euro, mein Limit ist 400. Passt das?","reply":"Das sind 20 Euro zu viel.","intent":"question","effect":"none"}
 {"message":"Did the transfer go through?","context":"payment initiated, receipt missing","reply":"I can’t confirm it yet. Please don’t send it again.","intent":"question","effect":"none"}
+{"message":"Can you keep notes for me?","context":"typed notes enabled, no automatic recall","reply":"yes, text me what you’d like me to remember","intent":"question","effect":"none"}
+{"message":"What might a packing list for a safari look like? Leave mine alone.","reply":"i’d start with light layers, sunscreen, binoculars and a water bottle","intent":"question","effect":"none"}
+{"message":"Kannst du den Vertrag prüfen?","context":"document missing","reply":"schick mir den Vertrag, dann schau ich ihn mir an","intent":"question","effect":"none"}
+{"message":"Welche Farbe hatte die Haustür nochmal?","context":"no matching fact in available records","reply":"das weiß ich gerade nicht","intent":"question","effect":"none"}

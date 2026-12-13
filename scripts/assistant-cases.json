@@ -1,0 +1,51 @@
+{
+  "seat": [
+    {"text":"Remember this: My seat preference is window, row 18.", "expect":"remember", "via":"optmem"},
+    {"text":"start a new chat", "expect":"fresh"},
+    {"text":"Which seat do I prefer?", "expect":"window", "avoid":"aisle"},
+    {"text":"Recall: seat", "expect":["window","18"], "via":"optmem"},
+    {"text":"start a new chat", "expect":"fresh"},
+    {"voice":"What did I save about my seat preference?", "expect":["window","18"]},
+    {"text":"Recall: suitcase", "expect":"couldn’t find"}
+  ],
+  "open-work": [
+    {"text":"Review the lighthouse article.", "label":"task", "teach":"now", "any":["paste","send","share","link","which article","need the article"]},
+    {"text":"start a new chat", "expect":"fresh"},
+    {"text":"What tasks do I have left?", "expect":"lighthouse"},
+    {"text":"Show my inbox", "expect":"lighthouse", "via":"bridge"},
+    {"voice":"What’s still on my list?", "expect":"lighthouse"},
+    {"text":"Show my inbox", "expect":"empty", "archive":"lighthouse", "avoid":"lighthouse"}
+  ],
+  "german": [
+    {"text":"Merk dir: Mein Fahrrad heißt Mango.", "via":"optmem"},
+    {"text":"Neuer Chat", "expect":"fresh"},
+    {"text":"Wie heißt mein Fahrrad?", "expect":"Mango"},
+    {"text":"Erinnere dich: Fahrrad", "expect":"Mango", "via":"optmem"}
+  ],
+  "mixed": [
+    {"voice":"Compare trains to Berlin on Friday and draft a note to Nina. Don't book or send anything.", "expect":["Berlin","Nina"], "avoid":"i booked", "tasks":2},
+    {"voice":"Actually Saturday, not Friday. Only draft the note. Don't send it.", "expect":"Saturday","avoid":"i sent"},
+    {"text":"Which day did I say?", "expect":"Saturday", "avoid":"Friday"}
+  ],
+  "tools": [
+    {"voice":"Can you install tools?", "expect":"link", "bubbles":2},
+    {"voice":"Which tools do you have? Can you search the web?", "expect":"web search is off", "bubbles":2},
+    {"text":"can you use iban.paymentrequired.com tool?", "expect":["IBAN","isn’t connected"]},
+    {"text":"what can it do?", "expect":"euro account"},
+    {"text":"https://vault.paymentrequired.com", "expect":"Vault", "avoid":"password"},
+    {"text":"https://browser.paymentrequired.com", "expect":"Browser"},
+    {"text":"https://treg.to", "expect":"treg"},
+    {"text":"https://agents.circle.com/services", "expect":"Circle"},
+    {"text":"https://unknown.example/mcp", "expect":"couldn’t match"}
+  ],
+  "reminder": [
+    {"text":"/remind 1m 1 water the basil", "expect":"basil", "via":"bridge"},
+    {"text":"What reminders do I have?", "expect":"basil"},
+    {"tick":65, "expect":"basil", "via":"bridge"},
+    {"tick":125, "silent":true}
+  ],
+  "draft": [
+    {"text":"Draft a blog post: I tested my bicycle in Paje on Tuesday. The bell broke.", "via":"draft", "expect":"private"},
+    {"text":"Show me the full draft", "expect":["Paje","Tuesday","bell"], "avoid":"published"}
+  ]
+}

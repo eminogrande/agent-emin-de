@@ -2,30 +2,32 @@
 
 ## Assistant at a glance
 
+[What decides the answer?](docs/DECISIONS.md) · [All components and source files](docs/ASSISTANT-MAP.md#which-part-does-what) · [Edit scenarios](scripts/assistant-cases.json) · [Read the replies](docs/ASSISTANT-RESULTS.md) · [Run a test](docs/ASSISTANT-TESTS.md) · [One MCP server per capability](https://github.com/eminogrande/agent-emin-de/issues/22)
+
 ```mermaid
 flowchart TD
-    Phone["WhatsApp text or voice"] --> Bridge["Pi bridge and local transcription"]
-    Bridge --> Chat["CEA and local LFM3"]
-    Bridge --> Sort["E5 proposes Inbox items"]
-    Sort --> Inbox["Reviewed tasks"]
-    Inbox --> Reflection["Reflection skill"]
-    Memory["Local OptMem plans"] --> Reflection
-    Reflection -->|On return| Chat
-    Clock["Owner's chosen clock"] -->|Morning and evening| Reflection
-    Chat -->|Short tool check| Directory["Local directory and settings"]
-    Directory --> Out
-    Chat -->|Text| Out["Up to three answers plus optional voice gist"]
-    Chat -->|Voice in one local turn| Voice["Short request and direct answer"]
-    Voice --> Out
-    Reflection -->|Scheduled check-ins| Out
-    Chat -.->|Optional delegation| Team["Project manager and workers"]
-    Team -.-> Auto["Auto inference"]
-    Team -.-> Tools["MCP and HTTP tools"]
-    Wallet["Paired wallet outside the model"] -.->|Paid calls| Auto
-    Wallet -.->|Paid calls| Tools
+    WA["📨 WhatsApp"] -->|Voice| Audio["🎙️ LFM3 Audio 2B"]
+    Audio --> Bridge["🍓 Pi bridge"]
+    WA -->|Text| Bridge
+    Bridge --> Boss["🧑‍💼 CEA"]
+    Boss --> Chat["💬 LFM3 1.7B chat"]
+    Bridge -->|Copy| E["🧭 E5 intent"]
+    E --> Board["📥 Inbox"]
+    Bridge -->|Typed request| Notes["🧠 OptMem"]
+    Bridge -->|Typed request| Timer["⏰ Reminders"]
+    Board -->|Reviewed| Reflect["🪞 Reflection"]
+    Notes -->|Saved plan| Reflect
+    Reflect -->|On return| Boss
+    Boss -.-> Discovery["🧰 Tool directory"]
+    Boss -.-> Manager["🗂️ Manager"]
+    Manager -.-> Workers["🛠️ Workers"]
+    Workers -.-> Hub["🧩 Tools hub"]
+    Wallet["👛 Wallet"] -.-> Hub
+    Wallet -.-> Auto["🔀 Auto"]
+    Boss -.-> Auto
 ```
 
-Solid paths describe this local assistant build. Dashed paths need separate configuration and verification. The [connection map and deployment record](docs/ASSISTANT-MAP.md) distinguish the Pi release from this branch. A fresh chat drops late chat replies while keeping notes and tasks.
+Solid lines show the local design, including optional reflection. Dotted paths still need deployment, configuration or live proof on Pi 012. The Inbox and saved notes survive a fresh chat. Ordinary chat can miss both. The [lookup experiment](docs/ASSISTANT-TESTS.md) runs in temporary test accounts only.
 
 [Pi 012, wallet and remote services](docs/ASSISTANT-MAP.md#pi-012-and-the-next-connection) · The deployed local profile has no paired wallet or callable model tools.
 

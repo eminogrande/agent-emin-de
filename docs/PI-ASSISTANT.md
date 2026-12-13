@@ -4,6 +4,8 @@ Use one ongoing owner chat. Keep the Pi on local LFM3 and its existing voice mod
 
 ## Where behavior lives
 
+[Decision flow, hard-coded rules and trainable parts](DECISIONS.md) · [Source index by component](ASSISTANT-MAP.md#which-part-does-what)
+
 | Layer | What happens | Where to change it |
 | --- | --- | --- |
 | Chat style | LFM3 decides the wording and whether to ask a question. A prompt can miss a detail. | Copy [WHATSAPP.md](../emin/WHATSAPP.md) or [VOICE.md](../emin/VOICE.md) into `~/.emin/` under the same name. Edits apply next turn. In VOICE.md, edit the en and de lines with a {topic} placeholder to change the question. Those two lines stay out of the prompt. Local WhatsApp uses these instead of the terminal SOUL. |

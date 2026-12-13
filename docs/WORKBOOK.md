@@ -95,3 +95,26 @@ Ran [14 turns](../scripts/voice_check.py) through one disposable WhatsApp conver
 | Language change | A German question got an English answer after several English turns. |
 
 Unsigned external probes were separate from this chat. The wallet registration page returned 200. Two starter requests returned 503. Two paid Auto requests returned valid 0.001 USDC quotes. HTTP and MCP each advertised 11 hub operations with an extended timeout after initial timeouts. The separate IBAN server listed five methods. Browser, vault and memory gave quotes only. No wallet pairing, funds, account access or paid completion were tested. See [router follow-up](https://github.com/eminogrande/router/issues/54#issuecomment-7674172737).
+
+### 2026-12-13 · Does the assistant know what it can read?
+
+A user could save something and hear that the assistant had no memory. Replayed English and German questions before and after a reset. Explicit note and task reads worked. Ordinary chat missed the facts. The E5 sorter labels a copy of the conversation. It never supplied those records to ordinary chat.
+
+Tried one matching record in the test runner. All six development lookups worked. Tightening the margin fixed two unwanted reads on the same prompts. Fresh wording still caused two incorrect reads and two missed lookups. Keep it isolated. Next, separate capability questions from requests for personal content and check the source before scoring the prose. Never infer authorization from similarity. [Results and actual replies](ASSISTANT-RESULTS.md) · [Editable cases](ASSISTANT-TESTS.md) · [MCP roadmap](https://github.com/eminogrande/agent-emin-de/issues/22)
+
+### Capability pairs
+
+13 December 2026 · [Source map](DECISIONS.md) · [Test file](../scripts/capability-pairs.json) · [Issue 24](https://github.com/eminogrande/agent-emin-de/issues/24)
+
+On the PR 23 test harness with main through bbebe9f, each synthetic transcript started in an empty home. Used the same x86 LFM3 chat and pinned E5 setup as the [earlier replay](ASSISTANT-RESULTS.md). No microphone, WhatsApp transport or personal data. The classifier assigned the question label to all four. Its label did not determine which answer was used. Two of four passed the current local capability checks.
+
+| Transcript | Answer path | Observed outcome |
+| --- | --- | --- |
+| Can you install tools? | Fixed link handler | Correctly said it could check a link but could not install. |
+| Would you be able to add a new tool for me? | LFM3 | Incorrectly said yes and asked which tool. |
+| Can you access my memory? | Fixed voice handler | Explained typed access to tasks and notes. |
+| Do you have access to my memory? | LFM3 | Described every chat as fresh and omitted stored notes. |
+
+In a separate in-memory check, the encoder produced 384 values. Neither the 28 development nor the 16 unseen full prompts had an exact case-folded seed match. Scores were 28/28 and 14/16. After fitting one correction for “Draft the marina newsletter.” as a task, “Write the marina newsletter.” also changed from hold to task without an exact match. The source embedding stayed identical. “Entwirf den Newsletter für den Hafen.” remained misclassified as a change. This demonstrates limited transfer from one example. No owner labels changed.
+
+Next, separate the list of enabled capabilities from personal content. Test accurate descriptions across new languages and phrasing without reading a user's records.

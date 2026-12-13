@@ -30,16 +30,18 @@ def check(name, url):
         nonlocal status
         req = urllib.request.Request(url, json.dumps(payload).encode() if payload is not None else None,
                                      {"Content-Type":"application/json", **(headers or {})})
-        resp = client.open(req, timeout=12)
+        resp = client.open(req, timeout=45 if name.startswith("list/") else 12)
         status = resp.status
         return resp
 
     try:
-        if name == "mcp":
+        if name == "mcp" or name.startswith("list/"):
             def post(data, headers):
                 with send(data, headers) as response:
                     return pay.read_response(response, data), response.headers
             names = set(mote.Server(post).tools())
+            if name.startswith("list/"):
+                return bool(names), json.dumps(sorted(names))[:500]
             return REQUIRED <= names, f"{len(names)} advertised tools"
         with send(body) as response:
             data = response.read(512000)
@@ -83,6 +85,12 @@ if __name__ == "__main__":
                  "browser":"https://browser.paymentrequired.com/v1/browser/open",
                  "starter":"https://auto.paymentrequired.com/v1/free/chat/completions",
                  "paid":"https://auto.paymentrequired.com/v1/chat/completions"}
+    if sys.argv[1:]==["--inventory"]:
+        # Only the public first-party MCP addresses from the published directory.
+        services="wallet banking iban calls router remit mail inbox vault buybitcoin tools"
+        endpoints={"list/"+k:f"https://{k}.paymentrequired.com/mcp" for k in services.split()}
+    elif sys.argv[1:]:
+        sys.exit("Usage: python scripts/check-services.py [--inventory]")
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(probe, endpoints.items()))
     sys.exit(int(not all(results)))
