@@ -6,6 +6,15 @@ import os
 import re
 from getpass import getpass
 
+DEFAULT_WALLET_ORIGIN = "https://wallet.paymentrequired.com"
+
+
+def wallet_origin():
+    origin = os.environ.get("EMIN_WALLET_ORIGIN", DEFAULT_WALLET_ORIGIN)
+    if origin not in (DEFAULT_WALLET_ORIGIN, "https://passkey.paymentrequired.com"):
+        raise ValueError("Unsupported EMIN_WALLET_ORIGIN")
+    return origin
+
 
 def ephemeral():
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -42,7 +51,7 @@ def unlock(private, reply, name=""):
 
 
 def registration(name=""):
-    url = "https://wallet.paymentrequired.com/register"
+    url = wallet_origin() + "/register"
     name = name.strip().lower()
     if not name:
         return url

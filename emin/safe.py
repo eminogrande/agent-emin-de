@@ -4,13 +4,16 @@ import urllib.request
 from eth_account import Account
 from eth_account.messages import encode_defunct, encode_typed_data
 from eth_utils import keccak, to_checksum_address
+from .pair import DEFAULT_WALLET_ORIGIN, wallet_origin
 from .pay import typed, Direct
 
-COSIGN = "https://wallet.paymentrequired.com/passkey/cosign"
+COSIGN = DEFAULT_WALLET_ORIGIN + "/passkey/cosign"
 
 
 def request_signature(body):
-    req = urllib.request.Request(COSIGN,json.dumps(body).encode(),{"Content-Type":"application/json"})
+    origin = wallet_origin()
+    endpoint = COSIGN if origin == DEFAULT_WALLET_ORIGIN else origin + "/passkey/cosign"
+    req = urllib.request.Request(endpoint,json.dumps(body).encode(),{"Content-Type":"application/json"})
     with urllib.request.build_opener(Direct).open(req,timeout=8) as resp:
         return json.loads(resp.read(2048))["signature"]
 
@@ -33,6 +36,7 @@ class Safe:
             message_types={"SafeMessage":[{"name":"message","type":"bytes"}]},
             message_data={"message":inner})
         digest = keccak(b"\x19"+message.version+message.header+message.body)
+        # The Safe v2 proof label is fixed across transport origins.
         proof = self.device.sign_message(encode_defunct(text="wallet.paymentrequired.com/cosign/v2/"+digest.hex()))
         remote = request_signature({"authorization":auth,"proof":"0x"+proof.signature.hex()})
         if (not isinstance(remote,str) or not remote.startswith("0x") or len(remote)!=132

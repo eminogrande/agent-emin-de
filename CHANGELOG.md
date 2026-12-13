@@ -41,6 +41,10 @@
 - Give local callers shorter corrections for invalid input. Narrow worker discovery to the requested operation and make ambiguous names require a service. Clarify the four owner-only mail operations.
 - Extend the [Pi preflight](scripts/pi-assistant.sh), [replays](scripts/setup-cases.json), [architecture](docs/ARCHITECTURE.md) and [workbook](docs/WORKBOOK.md#setup-and-follow-ups).
 
+## 2026-12-13 · Optional wallet origin
+
+- Accept `https://passkey.paymentrequired.com` through `EMIN_WALLET_ORIGIN` for registration and Safe co-signing. Keep the existing wallet host as the default and preserve Safe v2 signatures. Verify the corrected host and reject similar spellings before registration or signing can send a request.
+
 ## 2026-12-13 · Tool questions and service discovery
 
 - Ground installation answers in enabled features, distinguish account names from tools and keep corrections in the current conversation. Address paired capability and chat questions without another generator call.
