@@ -1,0 +1,197 @@
+"""Typed owner requests only. No model dispatch or generic URL execution."""
+import fcntl
+import http.client
+import json
+import os
+import re
+import secrets
+import stat
+import tempfile
+import urllib.request
+from decimal import Decimal
+
+from . import features, mote, pay
+
+ORIGIN = "https://passkey.paymentrequired.com"
+MCP = ORIGIN + "/wallet/mcp"
+EXPECTED = {"rpId":"paymentrequired.com", "origin":ORIGIN, "cosigner":"AgentCosigner"}
+KEY = re.compile(r"npw1_[A-Za-z0-9_-]{43}")
+PENDING = re.compile(r"[0-9a-f]{64}")
+WALLET = r"(?:my |the )?(?:(?:https://)?(?:wallet|passkey)\.paymentrequired\.com(?:/mcp)?/?|(?:paymentrequired |agent )?wallet)"
+PAIR = re.compile(rf"(?:(?:then|please|can you|could you|let's) )*(?:pair|connect|link|set up) {WALLET}(?: for me)?(?: please)?")
+BALANCE = re.compile(rf"(?:(?:check|show|show me|what is|what's|get) )?(?:{WALLET} balance|(?:my )?balance (?:in|of|on) {WALLET})")
+TREG = re.compile(r"(?:please )?(?:(?:search|check|find on|use) )?(?:/treg|treg(?:\.to)?)(?: (?:for |search for )?([a-z][a-z0-9 -]{0,62}))?")
+FOLLOW = re.compile(r"(?:(?:lol|ok|so|then|but) )*(?:(?:what|which)(?: kind of)? (?:details|parameters|credentials|info|information|account)(?: .{0,64})?|what do you need(?: from me)?|what now|how do i pair it)")
+UNPAIRED = "No wallet paired here. Send /wallet pair to start with PaymentRequired."
+DOWN = "I couldn't verify the wallet service at passkey.paymentrequired.com. No pairing or payment confirmed."
+
+
+def post(body, headers):
+    # No chat text, existing wallet keys from other profiles, redirects or x402 retries.
+    request = urllib.request.Request(MCP, json.dumps(body).encode(),
+                                     {**headers,"Content-Type":"application/json"})
+    with urllib.request.build_opener(pay.Direct).open(request, timeout=5) as response:
+        return pay.read_response(response, body), response.headers
+
+
+def server():
+    def checked(body, headers):
+        data, reply = post(body, headers)
+        if body["method"]=="initialize":
+            hello = data["result"]
+            if (hello["serverInfo"]["name"] != "paymentrequired-wallet"
+                    or hello["capabilities"]["experimental"]["paymentrequired.agentGrant"] != EXPECTED):
+                raise ValueError("Wrong wallet service")
+        return data, reply
+    client = mote.Server(checked)
+    if "wallet" not in client.tools():
+        raise ValueError("Wallet tool unavailable")
+    return client
+
+
+def save(path, value):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        f.write(value.encode())
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(f.name, path)
+
+
+def wallet(home, action):
+    """One owner, one persisted grant request. The MCP key never enters the transcript."""
+    path = home / "paymentrequired-mcp"
+    if not path.exists() and action not in ("pair","restart"):
+        return UNPAIRED
+    try:
+        with (home / "paymentrequired-mcp.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                meta = path.lstat()
+                if not stat.S_ISREG(meta.st_mode) or meta.st_mode & 0o077 or meta.st_size>128:
+                    raise ValueError("Invalid wallet state")
+                token = path.read_text()
+            except FileNotFoundError:
+                token = None
+            if token is not None and not (KEY.fullmatch(token) or PENDING.fullmatch(token)):
+                raise ValueError("Invalid wallet state")
+            if action=="status":
+                return ("PaymentRequired wallet linked. Use /wallet balance to refresh."
+                        if KEY.fullmatch(token or "") else "Wallet not paired yet. Send /wallet check after approval.")
+            if action=="restart" and token and KEY.fullmatch(token):
+                return "A wallet is already linked. I kept the existing wallet."
+            client = server()
+            if token is None or action=="restart":
+                if action not in ("pair","restart"):
+                    return UNPAIRED
+                token = secrets.token_hex(32)
+                save(path, token)
+            pending = PENDING.fullmatch(token)
+            args = {"new":True,"request_id":token} if pending else {"wallet_key":token}
+            history = action=="history" and not pending
+            raw, error = client.call("wallet", {"action":"history" if history else "balance", **args})
+            result = json.loads(raw)
+            if pending and result.get("status")=="expired":
+                path.unlink()
+                return "That request expired. Send /wallet pair for a fresh link."
+            if error or result.get("ok") is not True:
+                return DOWN
+            if pending and result.get("status")=="connect_required":
+                link = result["approval_url"]
+                if (result.get("request_id")!=token or token in link
+                        or not re.fullmatch(re.escape(ORIGIN)+r"/signature/[0-9a-f]{64}",link)):
+                    return DOWN
+                return "Approve with your PaymentRequired passkey, then send /wallet check.\n"+link
+            if history:
+                rows = result["history"]
+                if not isinstance(rows, list):
+                    return DOWN
+                if not rows:
+                    return "No activity recorded by this wallet service."
+                return f"Recent wallet operations: {len(rows)} recorded, {sum(r.get('status')=='done' for r in rows)} completed."
+            address = result["address"]
+            if not re.fullmatch(r"0x[0-9a-fA-F]{40}",address) or not int(address,16):
+                return DOWN
+            if pending:
+                if result.get("status")!="done" or not KEY.fullmatch(result["wallet_key"]):
+                    return DOWN
+                save(path,result["wallet_key"])
+            if action=="addresses":
+                btc, sol = result.get("btc_address",""),result.get("solana_address","")
+                if not (re.fullmatch(r"bc1p[a-z0-9]{58}",btc) and re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}",sol)):
+                    return "Some addresses are unavailable. Do not fund this test wallet."
+                return f"Base Safe {address} (read only, do not fund)\nBitcoin {btc}\nSolana {sol}"
+            amount = str(result.get("usdc",""))
+            value = (f"{Decimal(amount):f} USDC" if not result.get("balance_unavailable")
+                     and re.fullmatch(r"[0-9]{1,24}(?:\.[0-9]{1,6})?", amount) else "balance unavailable")
+            return f"Wallet linked (read only) · Base Safe {address}\n{value}"
+    except (ValueError, TypeError, KeyError, AttributeError, OSError, http.client.HTTPException, RecursionError):
+        return DOWN
+
+
+def reply(store, job, cfg, records):
+    text = " ".join(job["goal"].casefold().split()).rstrip("?.!")
+    # Keep follow-ups local to the previous wallet turn and respect /new.
+    last = records[0] if records else None
+    follow = (last and last["kind"]=="done" and FOLLOW.fullmatch(text) and
+              store.rows("SELECT 1 FROM events WHERE job=? AND kind='owner-tool' AND text='wallet'", last["job"]))
+    typed = job["project"]=="inbox"
+    online = (typed and cfg.get("owner_tools") is True and features.permits(cfg,"discovery","hosted")
+              and not (store.home/".emin-probe").exists())
+    def mark(name):
+        store.log(job,"owner-tool",name)
+
+    if follow:
+        mark("wallet")
+        return "No details or credentials needed in chat. Approve only on passkey.paymentrequired.com."
+    if text in ("wallet.paymentrequired.com","wallet.paymentrequired.com/mcp") or (
+            "mcp" in text.split() and re.search(r"\bwallet(?:\.paymentrequired\.com)?\b",text)):
+        mark("wallet")
+        return ("MCP means Model Context Protocol. Wallet setup uses passkey.paymentrequired.com. "
+                "No account details needed here.")
+    action = None
+    if PAIR.fullmatch(text) or text=="/wallet pair":
+        action="pair"
+    elif text in ("/wallet addresses", "wallet addresses", "show my wallet addresses"):
+        action="addresses"
+    elif text in ("/wallet history", "wallet history", "show my wallet history"):
+        action="history"
+    elif text=="/wallet restart":
+        action="restart"
+    elif BALANCE.fullmatch(text) or text in ("/wallet balance","/wallet check"):
+        action="balance"
+    elif text in ("/wallet","/wallet status","wallet status","is my wallet paired","is my wallet connected"):
+        action="status"
+    if re.match(r"^(?:please )?(?:pay|transfer|send|buy|swap)\b",text) and re.search(
+          r"\b(wallet|usdc|bitcoin|eth|btc|solana|auto router|treg)\b",text):
+        mark("wallet")
+        return "This wallet connection is read only. No payment sent."
+    if action or text.startswith("/wallet "):
+        mark("wallet")
+        if not features.permits(cfg,"status"):
+            return "Wallet status is off here."
+        if not action:
+            return "Use /wallet pair, /wallet check or /wallet balance. No credentials needed."
+        if not online and action!="status":
+            if action=="balance" and not (store.home/"paymentrequired-mcp").exists():
+                return "No wallet paired here. Online wallet access is off."
+            return "Wallet access is off here. Pairing requires passkey.paymentrequired.com. No details needed in chat."
+        return wallet(store.home, action)
+    if re.fullmatch(r"(?:please )?(?:(?:test|try|check|use|quote|enable|switch to) )?(?:the )?(?:paid )?(?:auto router|auto\.paymentrequired\.com|/auto)(?: quote| status| please)?", text):
+        mark("auto")
+        if not online:
+            return "Auto Router is off here. This chat is local and no payment was sent."
+        from .auto_quote import auto_quote
+        return auto_quote()+" Chat stays local."
+    if text.startswith("/auto "):
+        return "Use /auto quote for a price check. No payment sent."
+    query = TREG.fullmatch(text)
+    if query:
+        mark("treg")
+        if not online or cfg.get("treg") is not True:
+            return "Treg search is off here. No lookup ran."
+        if not query[1] or re.search(r"\b(my|me|password|secret|token|credentials?|seed|private)\b",query[1]):
+            return "Try /treg weather or /treg quote web search. Use public keywords only."
+        from .catalog import treg_reply
+        return treg_reply(query[1])
+    if text.startswith("/treg "):
+        return "Use /treg followed by one to four public keywords."

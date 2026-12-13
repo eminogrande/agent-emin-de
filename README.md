@@ -1,5 +1,19 @@
 # agent-emin-de
 
+## Owner requests on the Pi
+
+A local model can mistake a wallet request for ordinary conversation. Typed wallet requests and their immediate clarifications now take a deterministic path before classification. No account information is required in chat.
+
+| Owner message | What happens with the test profile enabled |
+| --- | --- |
+| `pair my wallet` or `/wallet pair` | Request a read-only grant and show a single-use PaymentRequired passkey page. |
+| `/wallet check` | Poll the pending grant and keep its key in a private file on the Pi. |
+| `/wallet balance`, `/wallet addresses`, `/wallet history` | Read Base USDC, show test identities or count local operations. Do not fund these addresses. |
+| `test auto router` | Send a fixed anonymous example for a price. Chat remains local. |
+| `/treg weather` or `/treg quote web search` | Look up public listings or request an unsigned sample price. No paid tool call. |
+
+For the owner trial, `owner_tools: true` enables these typed network requests. Treg also requires `treg: true`. The isolated HTTP probe stays offline. Voice and captions cannot start a grant. Use a test profile until the dedicated coordinator and grant service are available. The wallet preview never loads the separate CLI wallet or uses the existing provider's MCP route. See [architecture](docs/ARCHITECTURE.md) and [offline regression tests](tests/test_owner_tools.py).
+
 ## Assistant at a glance
 
 [How the agent knows its setup](docs/SETUP.md) · [Offline modules and switches](docs/LOCAL-TOOLS.md) · [What decides the answer?](docs/DECISIONS.md) · [All components and source files](docs/ASSISTANT-MAP.md#which-part-does-what) · [Edit scenarios](scripts/assistant-cases.json) · [Read the replies](docs/ASSISTANT-RESULTS.md) · [Run a test](docs/ASSISTANT-TESTS.md) · [One MCP server per capability](https://github.com/eminogrande/agent-emin-de/issues/22)

@@ -1,5 +1,13 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
+## Typed owner tools
+
+WhatsApp ingestion still deduplicates incoming IDs and verifies the owner. The runner handles a narrow set of explicit requests outside the inbox database transaction. A wallet clarification follows the previous wallet job until a topic change or chat reset. The model never receives a tool schema, grant bearer or approval link. Automatic inference stays local. Remote requests require the owner opt-in, hosted discovery and typed input.
+
+The public wallet hostname in a message identifies the tool. The only wallet destination in this route is `https://passkey.paymentrequired.com/wallet/mcp`. MCP initialization must report the isolated AgentCosigner profile and RP ID `paymentrequired.com`. A grant request ID and then its bearer occupy one private file in the owner home. The request ID stays off the approval link. A failed poll never retries a payment. Use `/wallet restart` only for a stale pending request. It cannot replace a linked wallet.
+
+This preview supports pairing, address display and reads. Auto and Treg price checks never sign or charge. The separate command-line wallet and older experimental pairing protocols do not supply credentials for this route.
+
 ## Loopback chat
 
 [`scripts.probe`](../scripts/probe.py) binds to 127.0.0.1 on port 18790. `GET /ready` reports status and the Git revision at startup. `POST /chat` requires a bearer token and one JSON field, `text` (1–4096 characters, 32 KiB request limit). Each response contains the ordered text bubbles in `replies`. Requests run serially. A timeout may occur after a write, so check the result before retrying.

@@ -400,7 +400,7 @@ class Agents:
                 ORDER BY e.id DESC LIMIT 4""",
                               self.cfg["cea_model"], job["id"], wa_chat)
         history = [{"role": "user" if x["kind"] == "received" else "assistant", "content": x["text"]}
-                   for x in reversed(records)]
+                   for x in reversed(records) if "/signature/" not in x["text"]]
         if self.cfg["cea_model"] == "local":
             soul = self.soul
             message = job["goal"]
@@ -415,7 +415,9 @@ class Agents:
                 if job["project"] == "caption":
                     return "I got your caption, but I can’t see the photo. Can you describe it?"
                 if self.assistant:
-                    from . import links
+                    from . import links, owner_tools
+                    if answer := owner_tools.reply(self.s,job,self.cfg,records):
+                        return answer
                     topic, lang = self.decide(job) if features.enabled(self.s,"decisions") else ("chat","en")
                     if features.enabled(self.s, "discovery"):
                         if answer := links.reply(self.s,job,self.cfg,records,topic,lang):

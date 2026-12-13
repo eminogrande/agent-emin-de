@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Typed wallet requests and public price checks
+
+- Resolve wallet pairing, status and immediate follow-ups before local model inference. Explain Model Context Protocol without asking for credentials.
+- Recognize the original encrypted AgentCosigner grant profile, keep request and wallet keys off chat and refuse unknown hosts.
+- Add optional unsigned Auto and Treg checks, offline probe coverage and captured WhatsApp tests. No spending or live configuration change.
+
 ## 2026-12-13 · Private replies and fresh chats
 
 - Drop unsent Inbox and reminder lists after reset, even on a delayed retry. Keep scheduled deliveries independent.
