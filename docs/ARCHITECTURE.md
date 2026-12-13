@@ -1,5 +1,11 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
+## Loopback chat
+
+[`scripts.probe`](../scripts/probe.py) binds to 127.0.0.1 on port 18790. `GET /ready` reports status and the Git revision at startup. `POST /chat` requires a bearer token and one JSON field, `text` (1–4096 characters, 32 KiB request limit). Each response contains the ordered text bubbles in `replies`. Requests run serially. A timeout may occur after a write, so check the result before retrying.
+
+The probe reads the local model settings, selected feature switches and response style from the profile. A separate locked home under `~/.local/state/emin-probe` holds one synthetic owner, its SQLite queue, notes and Inbox. It exercises the message bridge, a second E5 board and the same local chat model, with delivery captured in memory. It does not connect to WhatsApp, listen for voice, run a reminder scheduler, delegate or load wallet credentials. This tests the installed code and model independently of the personal conversation. The extra E5 instance consumes memory and model calls compete with real traffic. Keep the listener private and use one tester at a time.
+
 ## How the assistant answers a setup question
 
 [Follow a WhatsApp message through the agent](SETUP.md#one-message-on-the-pi). The local assistant shares one E5 vector across two small classifiers for capability and setup questions. [Current settings](../emin/profile.py) and [the service directory](../emin/links.py) supply evidence. If someone asks what a known service does, use its public description. If they ask to test it, check the connection state. The WhatsApp prompt and personal memory need no architecture manual. The [worker catalog](../emin/catalog.py) offers one known operation for an exact query and asks which service to use for ambiguous names.

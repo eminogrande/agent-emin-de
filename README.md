@@ -30,6 +30,26 @@ In the local assistant trial, type `Draft a blog post: <short transcript>` or `B
 
 [Phone checks and sanitized coaching examples](docs/PI-ASSISTANT.md#phone-rehearsal) cover ordinary questions, a long transcript, captions and tool boundaries. [GitHub review in an Orb](https://github.com/nuri-com/paymentrequired-tools/pull/6) is an optional hosted operation for one enabled source file. The Pi trial stays local.
 
+## Test a message over SSH
+
+A device running the local profile can answer a text message without a phone. Run the [loopback probe](docs/ARCHITECTURE.md#loopback-chat) in the Inbox Python environment with its existing E5 weights. It keeps one separate test conversation across restarts. Use synthetic notes and tasks. Your WhatsApp history and real Inbox stay separate.
+
+```sh
+umask 077
+mkdir -p ~/.config/emin-probe
+test -e ~/.config/emin-probe/token || python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > ~/.config/emin-probe/token
+~/.local/share/emin-e5/bin/python -m scripts.probe --token-file ~/.config/emin-probe/token
+```
+
+From another shell on the same device, check `curl -fsS http://127.0.0.1:18790/ready`. Send one message with the local token. An SSH client can run this same command on the device.
+
+```sh
+printf 'Authorization: Bearer %s\n' "$(cat ~/.config/emin-probe/token)" |
+  curl -fsS -H @- -H 'Content-Type: application/json' -d '{"text":"What is the capital of Italy?"}' http://127.0.0.1:18790/chat
+```
+
+Expect JSON with a `replies` array. A ready server identifies the revision loaded at startup. A chat also exercises inference when the message requires it.
+
 ## What a good assistant does
 
 Keep one conversation open while work continues. The owner should be able to change direction at any moment. These are the product goals and the checks for each iteration.

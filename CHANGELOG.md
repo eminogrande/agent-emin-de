@@ -19,6 +19,11 @@
 - Preserve conditional installation instructions while still suppressing direct completion claims.
 - Require a delivered voice preview for answer-only checks. A hidden topic must not hide the first answer bubble.
 
+## 2026-12-13 · Local chat probe
+
+- Exercise text turns over authenticated loopback HTTP with a persistent synthetic owner. Report the running revision and finish an active turn on shutdown.
+- Cover reset, restart, note recall, Inbox collection, authorization and profile separation in [offline tests](tests/test_probe.py).
+
 ## 2026-12-13 · Explain a service or check its connection
 
 - Separate requests to explain a named service from requests to try it. Prefer a confident specific intent to a generic list of tools. Keep both paths read-only.
