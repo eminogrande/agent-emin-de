@@ -5,15 +5,15 @@
     {"text":"Which seat do I prefer?", "expect":"window", "avoid":"aisle"},
     {"text":"Recall: seat", "expect":["window","18"], "via":"optmem"},
     {"text":"start a new chat", "expect":"fresh"},
-    {"voice":"What did I save about my seat preference?", "expect":["window","18"]},
+    {"voice":"What did I save about my seat preference?", "via":"optmem", "expect":["window","18"]},
     {"text":"Recall: suitcase", "expect":"couldn’t find"}
   ],
   "open-work": [
     {"text":"Review the lighthouse article.", "label":"task", "teach":"now", "any":["paste","send","share","link","which article","need the article"]},
     {"text":"start a new chat", "expect":"fresh"},
-    {"text":"What tasks do I have left?", "expect":"lighthouse"},
+    {"text":"What tasks do I have left?", "via":"bridge", "expect":"lighthouse"},
     {"text":"Show my inbox", "expect":"lighthouse", "via":"bridge"},
-    {"voice":"What’s still on my list?", "expect":"lighthouse"},
+    {"voice":"What’s still on my list?", "via":"bridge", "expect":"lighthouse"},
     {"text":"Show my inbox", "expect":"empty", "archive":"lighthouse", "avoid":"lighthouse"}
   ],
   "german": [
@@ -40,7 +40,7 @@
   ],
   "reminder": [
     {"text":"/remind 1m 1 water the basil", "expect":"basil", "via":"bridge"},
-    {"text":"What reminders do I have?", "expect":"basil"},
+    {"text":"What reminders do I have?", "via":"bridge", "expect":"basil"},
     {"tick":65, "expect":"basil", "via":"bridge"},
     {"tick":125, "silent":true}
   ],

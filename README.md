@@ -14,11 +14,11 @@ A device can keep voice and memory local while using paid Auto for chat. With bo
 
 [Ten operations](emin/offline.py) run on demand in seven groups. The setup snapshot requires an explicit `--only status`. [E5](scripts/intent.py) embeds text for the Inbox and [local decisions](scripts/decisions.py) trained with editable [tool](scripts/decision-seed.json) and [setup](scripts/status-seed.json) questions. Capability answers use [enabled features](emin/features.py) without reading personal records. [New rehearsal results](docs/WORKBOOK.md#local-capabilities) include the remaining recall failures.
 
-The Inbox and saved notes survive a fresh chat. Ordinary chat can miss both. The [lookup experiment](docs/ASSISTANT-TESTS.md) runs in temporary test accounts only.
+**Check one saved note.** Type `Remember this: My seat preference is window, row 18.` and then `Start a new chat`. Ask by text or local voice, “What did I save about my seat preference?” The bridge returns the saved line. For an audio query, try “What do my notes say about my seat preference?” Try “Show me my open tasks” or “What reminders do I have?” for the two lists. The [bridge tests](tests/test_owner_reads.py) run with `python3 -m unittest tests.test_owner_reads`. These are direct requests. A vague topic prompts for a keyword. Starting a fresh chat discards queued private lists, including retries, but keeps saved notes, tasks and scheduled reminders. Broader questions such as “Which seat do I prefer?” can still miss. The [similarity experiment](docs/ASSISTANT-TESTS.md) runs in temporary test accounts only.
 
 [Pi 014, wallet and remote services](docs/ASSISTANT-MAP.md#pi-014-and-the-next-connection) · The deployed local profile has no paired wallet or callable model tools.
 
-**Try a voice note.** Ask one question, then try a request with two jobs and a restriction. Check the brief paraphrase and the answer separately. Ordinary text gets up to three bubbles. Voice can add a short preview. The original stays in the local journal. Asking what the assistant heard now goes through ordinary chat. The Inbox still receives the whole request for review. No automatic dispatch.
+**Try a voice note.** Ask one question, then try a request with two jobs and a restriction. Check the brief paraphrase and the answer separately. Ordinary text gets up to three bubbles. Voice can add a short preview. Ordinary voice chat stays in the journal and reaches the Inbox for review. Direct lookups bypass generation and task proposals. No automatic dispatch.
 
 **Try a link.** Ask “Can you use iban.paymentrequired.com, please?” then ask if it can be connected. The assistant checks a small local directory and configured endpoints. A match does not establish account access. See [what you can edit and what code enforces](docs/PI-ASSISTANT.md#where-behavior-lives).
 
@@ -29,6 +29,26 @@ The Inbox and saved notes survive a fresh chat. Ordinary chat can miss both. The
 In the local assistant trial, type `Draft a blog post: <short transcript>` or `Blogentwurf: <Text>`. Ask `Show me the full draft` for the private draft. No publishing or GitHub credentials. For ordinary answers, say `more` for a page or `Show me the full text` for the stored reply. The Inbox sorts a copy in the background. Its labels cannot replace a chat reply. Type `Remember this: I prefer tea`, `Recall: tea`, `Start a new chat` or `Show my inbox`. Existing shortcuts still work. Photos get an honest limitation and captions stay local for follow-up. No image recognition is installed.
 
 [Phone checks and sanitized coaching examples](docs/PI-ASSISTANT.md#phone-rehearsal) cover ordinary questions, a long transcript, captions and tool boundaries. [GitHub review in an Orb](https://github.com/nuri-com/paymentrequired-tools/pull/6) is an optional hosted operation for one enabled source file. The Pi trial stays local.
+
+## Test a message over SSH
+
+A device running the local profile can answer a text message without a phone. Run the [loopback probe](docs/ARCHITECTURE.md#loopback-chat) in the Inbox Python environment with its existing E5 weights. It keeps one separate test conversation across restarts. Use synthetic notes and tasks. Your WhatsApp history and real Inbox stay separate.
+
+```sh
+umask 077
+mkdir -p ~/.config/emin-probe
+test -e ~/.config/emin-probe/token || python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > ~/.config/emin-probe/token
+~/.local/share/emin-e5/bin/python -m scripts.probe --token-file ~/.config/emin-probe/token
+```
+
+From another shell on the same device, check `curl -fsS http://127.0.0.1:18790/ready`. Send one message with the local token. An SSH client can run this same command on the device.
+
+```sh
+printf 'Authorization: Bearer %s\n' "$(cat ~/.config/emin-probe/token)" |
+  curl -fsS -H @- -H 'Content-Type: application/json' -d '{"text":"What is the capital of Italy?"}' http://127.0.0.1:18790/chat
+```
+
+Expect JSON with a `replies` array. A ready server identifies the revision loaded at startup. A chat also exercises inference when the message requires it.
 
 ## What a good assistant does
 
@@ -76,13 +96,13 @@ Run `python3 -m emin doctor` from the checkout if chat is stuck. It checks the s
 
 The Pi 013 assistant uses local chat. In the separate hosted profile Auto handles normal messages. Send `/local question` to run a single text request on a slow loopback model without blocking the CEA. The Mac can run a separate foreground test. See the [release checklist](docs/EMIN.md#release-checklist) and run `python3 scripts/check-services.py` to check the hosted routes without a wallet.
 
-Opt in to local conversation with `"cea_model": "local"` in the JSON config. Ordinary WhatsApp and terminal chat then use `local.url` and `local.model`, WHATSAPP.md on the phone, SOUL in the terminal and recent chat, with no Auto or starter fallback, no tools or payments, and work paused. Local terminal conversation allows 512 reply tokens. Local WhatsApp uses WHATSAPP.md and a 96-token ceiling. A partial answer ends with an ellipsis. Send `/more` to read additional stored bubbles when offered. Restart the runner after editing. Local voice transcripts bypass command parsing. Revert by restoring the previous config and restarting.
+Opt in to local conversation with `"cea_model": "local"` in the JSON config. Ordinary WhatsApp and terminal chat then use `local.url` and `local.model`, WHATSAPP.md on the phone, SOUL in the terminal and recent chat, with no Auto or starter fallback, no tools or payments, and work paused. Local terminal conversation allows 512 reply tokens. Local WhatsApp uses WHATSAPP.md and a 96-token ceiling. A partial answer ends with an ellipsis. Send `/more` to read additional stored bubbles when offered. Restart the runner after editing. Local voice transcripts support direct questions about saved notes, tasks and reminders. They bypass slash commands and cannot save notes. Revert by restoring the previous config and restarting.
 
 [Setup, commands, WhatsApp and payments](docs/EMIN.md) · [Runtime design](docs/ARCHITECTURE.md)
 
 Start with `python3 -m emin init`, then run `python3 -m emin serve` and `python3 -m emin chat` in separate terminals. The Python path has no Node, Hermes or pi-durable dependency. It uses selected Mote functions, hosted inference, SQLite and OptMem. One optional CEA signing wallet funds every role without per-call prompts. The WhatsApp personal agent bridge is opt-in. Free chat requires the sponsor endpoint to be enabled.
 
-Auto rechecks for unresolved payments before signing. Malformed quotes, receipts or completion envelopes fall back to free inference; an unconfirmed signed charge stays held. Check `python3 -m emin charges` before reconciling it. Tool calls are not retried.
+A job paused while signing releases its reservation if the payment request never reaches the transport. Auto rechecks for unresolved payments before signing. Malformed quotes, receipts or completion envelopes fall back to free inference; an unconfirmed signed charge stays held. Check `python3 -m emin charges` before reconciling it. Tool calls are not retried.
 
 WhatsApp pins the first sender with a valid message ID and nonblank text, so the owner must message first. For [local WhatsApp follow-ups](docs/EMIN.md#whatsapp-personal-agent), send `/remind 1h 3 Call Sam` to receive three hourly reminders. Stop with `/remind cancel ID`. The bridge needs no hub, model or payment for these reminders.
 

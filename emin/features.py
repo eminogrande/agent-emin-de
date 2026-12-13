@@ -111,7 +111,7 @@ def describe(store, job, topic, lang, cfg=None):
         if not notes:
             return menu["tasks_only" if inbox else "notes_off"]
         if inbox:
-            return menu["notes_tasks"]
+            return menu["notes_tasks" if available(store, "voice") else "notes_tasks_text"]
     if label == "install":
         names = active_names(store, lang, skip="discovery")
         limit = answer if enabled(store, "discovery") else menu["links_off"]

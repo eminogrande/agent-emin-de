@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-13 · Private replies and fresh chats
+
+- Drop unsent Inbox and reminder lists after reset, even on a delayed retry. Keep scheduled deliveries independent.
+- Clarify incomplete note subjects before reading. Preserve German spelling, handle “show me my reminders” and offer voice only when available. Add [bridge regressions](tests/test_owner_reads.py).
+
+## 2026-12-13 · Spoken requests for open tasks
+
+- Integrate the Pi 015 service choice and delivered voice preview checks with direct owner lookups.
+
+- A synthetic voice clip asking for open tasks received an offer to list them. Handle direct requests to show or list open and pending tasks. Extend the same regression test with two more phrasings.
+
+## 2026-12-13 · Direct questions about notes and open work
+
+- Route explicit WhatsApp text and local voice questions to the existing note store, Inbox and pending reminders. Keep answers out of later chat prompts. Handle a missing colon on typed saves and sentence punctuation on recall.
+- Show proposals separately from reviewed tasks, exclude archived items and distinguish an unavailable board from an empty one. Update the [replay](scripts/assistant_check.py) to use the same transcript path.
+- Add [seven offline regression tests](tests/test_owner_reads.py). Four earlier misses now return local records. Implicit preference and name questions remain open in [#24](https://github.com/eminogrande/agent-emin-de/issues/24). No Pi deployment.
+
 ## 2026-12-13 · Pi 015 preflight and review
 
 - Add one German service explanation example after a missed Pi calibration question. Leave evaluation questions, model files and confidence thresholds unchanged.
@@ -7,10 +24,19 @@
 - Preserve conditional installation instructions while still suppressing direct completion claims.
 - Require a delivered voice preview for answer-only checks. A hidden topic must not hide the first answer bubble.
 
+## 2026-12-13 · Local chat probe
+
+- Exercise text turns over authenticated loopback HTTP with a persistent synthetic owner. Report the running revision and finish an active turn on shutdown.
+- Cover reset, restart, note recall, Inbox collection, authorization and profile separation in [offline tests](tests/test_probe.py).
+
 ## 2026-12-13 · Explain a service or check its connection
 
 - Separate requests to explain a named service from requests to try it. Prefer a confident specific intent to a generic list of tools. Keep both paths read-only.
 - Add a [nine-turn follow-up](scripts/setup-cases.json) that switches between testing IBAN, asking about the service and asking what an IBAN is. Document the [routing decision](docs/SETUP.md) and the [results](docs/WORKBOOK.md#setup-and-follow-ups).
+
+## 2026-12-13 · Pause while signing
+
+- Release the wallet reservation when a local check stops a signed request before HTTP dispatch. Preserve uncertain payments once dispatch begins. A [loopback regression](tests/test_emin.py) checks that pausing during signing sends only the quote request and allows the job to resume.
 
 ## 2026-12-13 · Setup questions and service follow-ups
 
