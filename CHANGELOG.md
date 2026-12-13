@@ -1,9 +1,5 @@
 # Changelog
 
-## 2026-12-13 · Optional wallet origin
-
-- Accept `https://paski.paymentrequired.com` through `EMIN_WALLET_ORIGIN` for registration and Safe co-signing. Keep the existing wallet host as the default and preserve Safe v2 signatures. Test both hosts and reject other origins before sending a request.
-
 ## 2026-12-13 · Pi 015 preflight and review
 
 - Add one German service explanation example after a missed Pi calibration question. Leave evaluation questions, model files and confidence thresholds unchanged.
@@ -23,6 +19,10 @@
 - Check public services by name, link and follow-up. Restrict public MCP aliases to verified hosts. Describe the wallet mailbox separately from the local task Inbox.
 - Give local callers shorter corrections for invalid input. Narrow worker discovery to the requested operation and make ambiguous names require a service. Clarify the four owner-only mail operations.
 - Extend the [Pi preflight](scripts/pi-assistant.sh), [replays](scripts/setup-cases.json), [architecture](docs/ARCHITECTURE.md) and [workbook](docs/WORKBOOK.md#setup-and-follow-ups).
+
+## 2026-12-13 · Optional wallet origin
+
+- Accept `https://paski.paymentrequired.com` through `EMIN_WALLET_ORIGIN` for registration and Safe co-signing. Keep the existing wallet host as the default and preserve Safe v2 signatures. Test both hosts and reject other origins before sending a request.
 
 ## 2026-12-13 · Tool questions and service discovery
 
