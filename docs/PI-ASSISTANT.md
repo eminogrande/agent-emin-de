@@ -62,3 +62,22 @@ For model changes, keep a separate set of new conversations unseen during tuning
 Six synthetic prompts on the Pi-pinned AtomicChat LFM3-1.7B AD Q4_K_M file, run on a different machine. Fixed sampling seed 42, temperature 0.1, fresh conversation per case. The published Pi 004 style with a 512-token limit produced a median of 204 tokens. The shorter style with a 96-token limit produced 36. One deliberately broad request hit each limit. This is a comparison of two configurations, not a Pi latency result or proof that the prompt alone caused the change.
 
 A separate experiment passed six fictional work reports through LFM3 for a second rewrite. The model sometimes expanded the report. With a one-example prompt it copied a hotel price into an unrelated email update. Keep original results available. The free Auto endpoint returned HTTP 503 during this test. Paid chat was checked only for a quote. Repeat live integration when the service is ready.
+
+### Worker reports
+
+Keep autonomous local execution off. Run on a loopback replica with the same model and settings. The fixtures use disposable state. No WhatsApp delivery, real transfers or paid inference.
+
+```sh
+python3 -m scripts.whatsapp_check --port 9933
+python3 -m scripts.report_check --port 9933
+python3 scripts/daily.py --port 9933
+python3 scripts/scenarios.py --port 9933
+```
+
+The second command simulates assignment and worker evidence, then makes one real final PMA inference per case. Compare each answer with the expected facts by hand. A finished generation alone says nothing about correctness. Check the unconfirmed €100 payment, the €530 fare against a €500 limit and the correction at the end of a long hotel report. Reject invented approvals, claims of execution and lost restrictions. For action tests, inspect resulting jobs and tool calls as well as chat, following the outcome-based approach in [τ-bench](https://arxiv.org/abs/2406.12045).
+
+Development runs on the Pi-pinned LFM3 file on x86, one sample per case, separate from production. The local model stands in for Auto in the tool trials. No live Auto inference was measured.
+
+- Six local chat examples met the page limits. One broad answer hit the 96-token cap. Keep the existing WhatsApp prompt. Two alternative prompts used median 75.5 and 41.5 output tokens versus 38.5 in this run. Review naturalness manually.
+- Seven reports used 326 output tokens in total versus 440 with a longer status instruction. Only two finished within 20 words. An alternative 15-word prompt cost 487 output tokens and wrongly put €530 within budget. A different variant invented a link. Keep source reports available. Never use a compressed answer as a receipt.
+- Daily cases improved from 6/11 to 9/11, with first-call input increasing from 2,965 to 3,174 tokens across the set. Two unexpected actions remained. A visa watch was promised without creating the job and an ambiguous send was delegated. The separate scenario suite stayed at 12/15 and the direct model tool check passed 9/12. These small runs are regression examples, not a release threshold.

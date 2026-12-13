@@ -200,10 +200,14 @@ def chat_page(db, event_id, text, position=0):
     """Page the original journal entry, with no model call and no second copy."""
     parts = []
     for paragraph in bubbles("done",text):
-        for thought in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])", paragraph):
-            # An approval link must survive wrapping unchanged.
-            parts.extend(textwrap.wrap(thought,width=120,break_on_hyphens=False,
-                                       break_long_words="://" not in thought))
+        for piece in re.split(r"(https?://\S+)", paragraph):
+            if piece.startswith(("https://", "http://")):
+                parts.append(piece)
+                continue
+            plain = re.sub(r"(?m)^[ \t]*(?:#{1,6} |[-*•] (?=\D))", "", piece)
+            plain = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", plain)
+            for thought in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])", plain):
+                parts.extend(textwrap.wrap(thought,width=120,break_on_hyphens=False))
     rest = parts[position:]
     db.execute("DELETE FROM wa_more WHERE event=?",(event_id,))
     if len(rest)<=4:

@@ -9,12 +9,12 @@ from . import pay
 
 CIRCLE = "https://api.circle.com/v2/x402/discovery/resources"
 ROOT = "https://{}.paymentrequired.com"
-# Vault records and browser session capabilities never enter a model turn.
-OWNER_ONLY_HOSTS = {"vault.paymentrequired.com", "browser.paymentrequired.com"}
+# Vault, mailbox and browser session capabilities never enter a model turn.
+OWNER_ONLY_HOSTS = {"vault.paymentrequired.com", "browser.paymentrequired.com", "mail.paymentrequired.com"}
 # A first-party REST endpoint is preferable to downloading an entire MCP schema set.
 DIRECT = {
     "browser.open": ("browser", "/v1/browser/open", "profile: saved browser name"),
-    "calls.place": ("calls", "/call", "phone number and goal. Calls a person."),
+    "calls.place": ("calls", "/call", "to (international phone), goal. Calls now."),
     "vault.list": ("vault", "/vault/list", "{} list saved IDs"),
     "vault.get": ("vault", "/vault/get", "id: read private record"),
     "vault.put": ("vault", "/vault/put", "type: contact|login|agent-memory, data: object, id optional"),
@@ -22,14 +22,14 @@ DIRECT = {
         ("create_inbox","read_inbox","get_conversation","send_email")},
 }
 HUB = {
-    "memory.note":"text", "memory.recall":"term", "memory.wake":"",
+    "memory.note":"text up to 280 bytes, no secrets", "memory.recall":"term to find", "memory.wake":"{} recent notes",
     "agents.create":"role pma or ewa, task, optional at Unix time. isolated Orb",
     "agents.steer":"id task", "tasks.create":"operation reminder or github.issues or github.repos or gmail.search, args, at Unix seconds, interval seconds, runs, optional until",
-    "tasks.events":"after sequence", "tasks.list":"", "github.repos":"",
-    "github.issues":"repo", "github.create_issue":"repo title body",
-    "gmail.search":"query", "gmail.read":"id", "gmail.send":"to subject body",
+    "tasks.events":"after sequence", "tasks.list":"{} saved schedules", "github.repos":"{} list repositories",
+    "github.issues":"repo owner/name", "github.create_issue":"repo owner/name, title, optional body. Publishes.",
+    "gmail.search":"query", "gmail.read":"id from gmail.search", "gmail.send":"to, subject, body. Sends now.",
     **{s+".connect":"return authorization URL" for s in ("github","gmail")},
-    **{"tasks."+a:"id" for a in ("status","pause","resume","stop")},
+    **{"tasks."+a:"id from tasks.list" for a in ("status","pause","resume","stop")},
 }
 
 
@@ -50,8 +50,8 @@ def private_target(url):
 
 def owner_guard(url, operation=""):
     """Refuse before buying a result that would put owner secrets in a model turn."""
-    if not isinstance(operation, str) or private_target(url) or operation.lower().startswith(("vault.", "browser.")):
-        raise ValueError("Vault and browser sessions stay with the owner. No request was sent.")
+    if not isinstance(operation, str) or private_target(url) or operation.lower().startswith(("vault.", "browser.", "mail.")):
+        raise ValueError("Vault, mailbox keys and browser sessions stay with the owner. No request was sent.")
 
 
 def circle(query):
@@ -72,11 +72,14 @@ def circle(query):
 
 
 class Catalog:
-    def __init__(self, cfg):
+    def __init__(self, cfg, *, worker=False):
+        self.worker = worker
+        self.checked = False
         self.cfg, self.offers = cfg, {}
         self.local = {}
         if cfg.get("paymentrequired"):
-            self.local.update({k:(ROOT.format(host)+path,desc) for k,(host,path,desc) in DIRECT.items()})
+            self.local.update({k:(ROOT.format(host)+path,desc) for k,(host,path,desc) in DIRECT.items()
+                               if not worker or host not in ("vault","browser","mail")})
         if cfg.get("hub"):
             self.local.update({k:(cfg["hub"].rstrip("/")+"/v1/"+k,v) for k,v in HUB.items()
                                if not k.startswith("memory.") or cfg.get("memory")=="hosted"})
@@ -86,8 +89,33 @@ class Catalog:
             raise ValueError("Unknown or disabled operation")
         self.offers[op] = {"url":self.local[op][0],"x402":True}
 
+    def available(self):
+        # Intersect known contracts with names only. Never import remote URLs or prose.
+        url = self.cfg["hub"].rstrip("/")+"/tools.json"
+        try:
+            with urllib.request.build_opener(pay.Direct).open(url,timeout=5) as response:
+                menu = json.loads(response.read(256000))
+            enabled = {r["name"] for r in menu if isinstance(r,dict) and isinstance(r.get("name"),str)}
+        except (OSError,ValueError,TypeError):
+            enabled = set()
+        for name in HUB.keys() - enabled:
+            self.local.pop(name,None)
+        if "tasks.create" in self.local:
+            reads = ["reminder {text}"] + [op+" "+args for op,args in (
+                ("github.issues","{repo}"),("github.repos","{}"),("gmail.search","{query}")) if op in enabled]
+            self.local["tasks.create"] = (self.local["tasks.create"][0],
+                "operation + args: "+", ".join(reads)+". at Unix seconds. Repeats: runs 1-365, interval >=60s. Optional until substring. Prepaid.")
+        self.checked = True
+
     def discover(self,query):
         query = query.strip().lower()
+        if self.worker:
+            if query.split(".")[0] in ("browser","vault","mail"):
+                return "Owner only. No call was made."
+            if self.cfg.get("hub") and not self.checked and query not in DIRECT:
+                self.available()
+            if query in HUB and query not in self.local:
+                return "Unavailable here. No call was made."
         if query in self.local:
             self.discover_local(query)
             return json.dumps([{"id":query,"usage":self.local[query][1]}], separators=(",",":"))

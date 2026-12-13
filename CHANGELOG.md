@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 · Assistant handoffs and tool discovery
+
+- Check the enabled hub menu once per worker on demand, give compact input hints and hide owner-only mailbox, browser and vault operations. Clarify delegation and memory intent.
+- Use the existing WhatsApp project report call for the key outcome and blocker. Include the end of long evidence and reject new report links absent from worker evidence.
+- Clean simple Markdown in delivery, isolate links, filter reasoning markers and show synthetic outbox text in the local rehearsal. Keep the Pi 006 style and model limits unchanged.
+- Add seven bilingual report cases, discovery and delivery tests, and document failures. No autonomous features enabled.
+
 ## 2026-12-13 · Short WhatsApp turns
 
 - Apply the WhatsApp style to local voice and text independently of the optional classifier. Limit local WhatsApp generation to 96 tokens and keep terminal chat at 512. Record finish reasons and count cutoffs.
