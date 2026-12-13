@@ -134,6 +134,20 @@ def ingest(s, page, voice=False):
                         if os.getenv("EMIN_ASSISTANT")=="1":
                             if phrase in ("start a new chat","neuer chat"):
                                 body = "/new"
+                            elif phrase in ("show voice previews","hide voice previews","sprachnotizen anzeigen","sprachnotizen ausblenden"):
+                                enabled = phrase in ("show voice previews","sprachnotizen anzeigen")
+                                db.execute("INSERT OR REPLACE INTO ticks VALUES('wa-preview',?)",(int(enabled),))
+                                db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",
+                                           ("i’ll show what i heard" if enabled else "i’ll just send the answer",))
+                                continue
+                            elif phrase in ("show my last transcript","what did you hear","show transcript","show the transcript",
+                                            "zeig mir das transkript","was hast du verstanden"):
+                                row = db.execute("""SELECT goal FROM jobs WHERE origin LIKE 'wa:%' AND project='voice'
+                                    AND kind='chat' AND id>coalesce((SELECT CAST(text AS INTEGER) FROM events
+                                    WHERE kind='new-chat' ORDER BY id DESC LIMIT 1),0) ORDER BY id DESC LIMIT 1""").fetchone()
+                                db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",
+                                           (row[0] if row else "i don’t have a voice note in this chat",))
+                                continue
                             elif phrase in ("show my inbox","zeig meinen posteingang"):
                                 body = "/inbox"
                             elif note := re.fullmatch(r"(remember this|merk dir|recall|erinnere dich):\s+(.+)",body.strip(),re.I):
@@ -188,11 +202,12 @@ def ingest(s, page, voice=False):
                                 continue
                             reply = "I don’t have a finished draft here." if draft_only else "There’s no previous answer here."
                         elif phrase in ("/more","more","weiter"):
-                            last = db.execute("""SELECT e.id,e.text,m.position FROM wa_more m
-                                JOIN events e ON e.id=m.event JOIN outgoing o ON o.event=e.id
+                            last = db.execute("""SELECT e.id,e.text,m.position,j.kind FROM wa_more m
+                                JOIN events e ON e.id=m.event JOIN jobs j ON j.id=e.job JOIN outgoing o ON o.event=e.id
                                 WHERE o.state='sent' ORDER BY e.id DESC LIMIT 1""").fetchone()
                             if last:
-                                for part in chat_page(db,last["id"],last["text"],last["position"]):
+                                for part in chat_page(db,last["id"],last["text"],last["position"],
+                                        informal=last["kind"]=="chat" and os.getenv("EMIN_ASSISTANT")=="1"):
                                     db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",(part,))
                                 continue
                             reply = "That’s everything I have."
@@ -206,6 +221,8 @@ def ingest(s, page, voice=False):
                                 db.execute("DELETE FROM wa_more")
                                 db.execute("DELETE FROM wa_voice")
                             reply = command_reply(result)
+                            if body.strip()=="/new" and os.getenv("EMIN_ASSISTANT")=="1":
+                                reply = "fresh chat, your notes and tasks are still here"
                     except (OverflowError, KeyError, ValueError):
                         reply = "I couldn't follow that command. Could you check it?"
                     db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')", (reply[:4096],))
@@ -219,8 +236,8 @@ def inbox_summary(db):
             ORDER BY CASE priority WHEN 'now' THEN 1 WHEN 'plan' THEN 2 WHEN 'quick' THEN 3 ELSE 4 END,
             id DESC LIMIT 8""").fetchall()
         if items:
-            return "Here’s what I picked up. Nothing has started.\n" + "\n".join("- " + r[0][:300] for r in items)
-    return "I don’t have any proposed tasks yet."
+            return "here’s what’s still on your list\n" + "\n".join("- " + r[0][:300] for r in items)
+    return "your list is empty"
 
 
 def command_reply(result):
@@ -250,7 +267,7 @@ def plain_text(text):
     text = re.sub(r"(?m)^[ \t]*(?:#{1,6}[ \t]+|> +|\x60\x60\x60\w* *$)", "", text)
     text = re.sub(r"(?m)^[ \t]*(?:[*•+–—]|\d+[.)]) +", "- ", text)
     text = re.sub(r"(?<!\w)(\*\*|__|~~|\x60|\*|_|~)(?=\S)([^\n]+?)(?<!\s)\1(?!\w)",r"\2",text)
-    text = re.sub(r"(?i)^\s*(?:answer|antwort|kurzantwort|short answer|kurz)\s*:\s*(?=\S)", "", text)
+    text = re.sub(r"(?i)^\s*(?:answer|response|antwort|kurzantwort|short answer|kurz)\s*:\s*(?=\S)", "", text)
     text = re.sub(r"(?i) \(((?:like|such as|for example|zum beispiel) [^()\n]+)\)(?=[.!?]?$)", r", \1", text)
     # Unwrap complete asides before splitting sentences. Keep dates, amounts and code intact.
     text = re.sub(r"(?m)^\(([^()\n]+[.!?])\)[ \t]*$", r"\1", text)
@@ -258,9 +275,20 @@ def plain_text(text):
     return re.sub(r"[ \t]*[–—][ \t]*", ", ", text)
 
 
-def chat_page(db, event_id, text, position=0):
+def casual(line):
+    # Only presentation changes. Preserve questions, initialisms, links and ellipses.
+    if line.startswith(("https://","http://","- ")) or "@" in line.split(" ",1)[0]:
+        return line
+    if not (len(line)>1 and line[:2].isalpha() and line[:2].isupper()):
+        line = line[:1].lower()+line[1:]
+    return line if line.endswith("…") or line.endswith("...") else line.rstrip(".!") or line
+
+
+def chat_page(db, event_id, text, position=0, capacity=4, informal=False):
     """Page the original journal entry, with no model call and no second copy."""
     parts = []
+    if informal and text.startswith(("i meant “","ich meinte „")) and len(text)<=120:
+        return [text]
     for paragraph in bubbles("done",text):
         paragraph = re.sub(r"\[([^\]\n]+)\]\((https?://[^\s]+)\)",r"\1\n\2",paragraph)
         for piece in re.split(r"(https?://\S+)", paragraph):
@@ -276,16 +304,38 @@ def chat_page(db, event_id, text, position=0):
                         parts.append(line)
     rest = parts[position:]
     db.execute("DELETE FROM wa_more WHERE event=?",(event_id,))
-    if len(rest)<=4:
+    if informal:
+        rest = [casual(part) for part in rest]
+    if len(rest)<=capacity:
         return rest or ["That’s everything I have."]
-    db.execute("INSERT INTO wa_more VALUES(?,?)",(event_id,position+3))
-    return rest[:3] + ["Say “more” for the rest."]
+    db.execute("INSERT INTO wa_more VALUES(?,?)",(event_id,position+capacity-1))
+    return rest[:capacity-1] + ["say “more” for the rest" if informal else "Say “more” for the rest."]
+
+
+def check_in(db, e):
+    """Once on return, only for a task the owner prioritized on the board."""
+    prev = db.execute("""SELECT created FROM jobs WHERE id<? AND origin LIKE 'wa:%'
+        AND kind='chat' AND id>coalesce((SELECT CAST(text AS INTEGER) FROM events
+        WHERE kind='new-chat' ORDER BY id DESC LIMIT 1),0) ORDER BY id DESC LIMIT 1""",(e["job"],)).fetchone()
+    if not prev or e["created"]-prev[0]<10*3600:
+        return
+    if db.execute("SELECT 1 FROM ticks WHERE name='wa-return' AND last>?",(e["created"]-86400,)).fetchone():
+        return
+    if db.execute("SELECT count(*) FROM sqlite_master WHERE name IN ('feedback','suggestions')").fetchone()[0]!=2:
+        return
+    task = db.execute("""SELECT s.text FROM suggestions s JOIN feedback f USING(text,kind,priority)
+        WHERE s.archived=0 AND s.kind='task' AND s.priority IN ('now','plan')
+        AND s.revision>0 AND s.source<? ORDER BY s.priority='now' DESC,s.id DESC LIMIT 1""",(e["job"],)).fetchone()
+    if task:
+        db.execute("INSERT OR REPLACE INTO ticks VALUES('wa-return',?)",(e["created"],))
+        text = " ".join(task[0].split())
+        return "still on your list? "+(text if len(text)<=95 else text[:94]+"…")
 
 
 def queue_reports(s):
     with s.db(True) as db:
         # The first bubble owns the event. Insert the remainder in the same transaction.
-        events = db.execute("""SELECT e.id,e.kind,e.text,e.job,j.project,j.kind AS job_kind FROM events e JOIN jobs j ON j.id=e.job
+        events = db.execute("""SELECT e.id,e.kind,e.text,e.job,j.project,j.kind AS job_kind,j.goal,j.created FROM events e JOIN jobs j ON j.id=e.job
             WHERE e.kind IN ('done','paused','waiting','attention')
             AND NOT EXISTS (SELECT 1 FROM outgoing o WHERE o.event=e.id)
             AND (j.origin LIKE 'wa:%' OR EXISTS (SELECT 1 FROM jobs p
@@ -296,7 +346,13 @@ def queue_reports(s):
             if e["kind"]=="done" and e["project"]=="blog" and e["job_kind"]=="local":
                 replies = ["Your draft is ready. It’s still private."]
             elif e["kind"]=="done" and e["project"] not in ("remember","recall"):
-                replies = chat_page(db,e["id"],e["text"])
+                informal = os.getenv("EMIN_ASSISTANT")=="1" and e["job_kind"]=="chat"
+                prefix = []
+                if informal and e["project"]=="voice" and not db.execute(
+                        "SELECT 1 FROM ticks WHERE name='wa-preview' AND last=0").fetchone():
+                    heard = " ".join(e["goal"].split())
+                    prefix = ["“"+(heard if len(heard)<=96 else heard[:55].rstrip()+" … "+heard[-38:].lstrip())+"”"]
+                replies = prefix + chat_page(db,e["id"],e["text"],capacity=4-len(prefix),informal=informal)
             else:
                 replies = bubbles(e["kind"], e["text"])
             if stats:
@@ -304,6 +360,10 @@ def queue_reports(s):
             for i, reply in enumerate(replies):
                 db.execute("INSERT INTO outgoing(event,text,state) VALUES(?,?,'queued')",
                            (None if i else e["id"], reply[:4096]))
+            if (os.getenv("EMIN_ASSISTANT")=="1" and e["kind"]=="done" and e["job_kind"]=="chat"
+                    and e["project"] in ("inbox","voice") and len(replies)<4 and (note:=check_in(db,e))):
+                event(db,e["job"],"check-in",note)
+                db.execute("INSERT INTO outgoing(event,text,state) VALUES(last_insert_rowid(),?,'queued')",(note,))
         # Consume one repeat per outbox row, never per send attempt.
         for r in db.execute("""SELECT r.* FROM wa_reminders r JOIN wa ON wa.owner=r.owner
                 WHERE r.remaining>0 AND r.due<=? AND NOT EXISTS

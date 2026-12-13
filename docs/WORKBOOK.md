@@ -23,3 +23,18 @@ Short redacted field notes. Keep this file out of the model prompt. Write one da
 The handoff should start with tested code. The implementer verifies that code on the actual device. Keep host tests and phone results separate.
 
 Replayed #12 on the matching LFM3 text weights. Two of three informal image questions got a false claim of vision. A bilingual example still failed on new wording. Keep the shorter caption description and check common claims against what the bridge actually receives. No new model call. The [phone run](../scripts/phone_cases.json) now includes four more variations. Evaluate clarity separately from factual correctness. A reply starting with yes and immediately qualifying it can still confuse someone.
+
+## 2026-12-13 · Voice follow-ups and unfinished work
+
+A review notice left the owner asking what had been recorded. The next turn could not see the request because the old history filter hid both sides. A generated transcript also mixed a reply into a voice note.
+
+- Keep the request and drop the canned notice. Use the beginning and end of long inputs so a late correction survives. Exclude terminal messages from WhatsApp context.
+- Show a short quote from a successfully transcribed voice note. It counts toward four bubbles. Type `what did you hear?` for the stored transcript, `hide voice previews` for answers only and `show voice previews` to restore. A new chat resets transcript lookup. A preview shows the recognizer's output, which can be wrong.
+- Start ordinary replies in lowercase and drop final periods. Preserve links, questions, notes and the full journal. No extra rewriting call.
+- After ten quiet hours, the first returning chat can include one task the owner explicitly prioritized as now or plan in the Inbox. No unsolicited background message. At most once in 24 hours, within the same four bubbles. Archived tasks and automatic guesses do not qualify. A check-in is not permission to act.
+
+### Verification
+
+Replayed an older review event in English and German. Both follow-ups recovered the Berlin article request. Compared several short prompts on the same LFM3 text weights. The prior prompt stopped the extended phone run on case 17. The selected version delivered all 18 cases and recalled the bike name in both languages. One German answer kept talking. The food answer was wrong and a private repository question elicited process commentary. Do not treat delivery as an accuracy score.
+
+Tested the cooldown with a simulated clock. Voice tests used supplied transcript text, not a live microphone. On the Pi, verify speech recognition, a correction at the end of a long note and an actual return after inactivity.

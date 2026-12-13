@@ -361,19 +361,24 @@ class Agents:
             actions["lookup"] = (tool("lookup", "One short read-only call. HTTP uses name post. "
                                       + ", ".join(self.tools("cea")), server=S, name=S, args=O),
                                  lookup)
-        records = self.s.rows("""SELECT e.kind,substr(e.text,1,320) text FROM events e JOIN jobs j ON j.id=e.job
+        wa_chat = (job.get("origin") or "").startswith("wa:")
+        records = self.s.rows("""SELECT e.job,e.kind, n.text AS notice, CASE WHEN e.kind='received' AND length(e.text)>320
+                THEN substr(e.text,1,159)||' … '||substr(e.text,-158) ELSE substr(e.text,1,320) END text
+                FROM events e JOIN jobs j ON j.id=e.job
+                LEFT JOIN events n ON n.job=e.job AND n.kind='notice'
             WHERE j.kind='chat' AND j.project NOT IN ('remember','recall') AND (j.project NOT IN ('voice','caption') OR ?='local') AND j.id<? AND j.id>coalesce((
                 SELECT CAST(text AS INTEGER) FROM events WHERE job IS NULL AND kind='new-chat'
                 ORDER BY id DESC LIMIT 1),0) AND e.kind IN ('received','done')
-                AND NOT EXISTS (SELECT 1 FROM events n WHERE n.job=j.id AND n.kind='notice')
+                AND (?=0 OR j.origin LIKE 'wa:%')
+                AND (e.kind='received' OR n.id IS NULL)
                 ORDER BY e.id DESC LIMIT 4""",
-                              self.cfg["cea_model"], job["id"])
+                              self.cfg["cea_model"], job["id"], wa_chat)
         history = [{"role": "user" if x["kind"] == "received" else "assistant", "content": x["text"]}
                    for x in reversed(records)]
         if self.cfg["cea_model"] == "local":
             soul = self.soul
             message = job["goal"]
-            whatsapp = (job.get("origin") or "").startswith("wa:")
+            whatsapp = wa_chat
             if whatsapp:
                 style = self.s.home / "WHATSAPP.md"
                 soul = (style if style.exists() else ROOT / "WHATSAPP.md").read_text()
@@ -382,6 +387,22 @@ class Agents:
                 prompt += "\nFor photos you only get the caption. No vision or live data. Never claim you saved, scheduled or sent anything."
                 if job["project"] == "caption":
                     return "I got your caption, but I can’t see the photo. Can you describe it?"
+                if records and records[0]["kind"]=="done" and self.assistant:
+                    sent = self.s.rows("""SELECT e.text FROM events e JOIN outgoing o ON o.event=e.id
+                        WHERE e.job=? AND e.kind='check-in' AND o.state='sent'""",records[0]["job"])
+                    if sent:
+                        history[-1]["content"] = history[-1]["content"][:190]+" "+sent[0]["text"]
+                if records and records[0]["notice"]=="review":
+                    # Older versions replied with a generic review notice. Recover its subject.
+                    topic = " ".join(history[-1]["content"].split())
+                    if len(topic)>90:
+                        topic = topic[:51]+" … "+topic[-34:]
+                    follow = message.strip().casefold().rstrip("?.!")
+                    if follow in ("what did not start","what didn't start","what didn’t start","what hasn't started"):
+                        return "i meant “"+topic+"”"
+                    if follow in ("was wurde nicht gestartet","was hat nicht angefangen"):
+                        return "ich meinte „"+topic+"“"
+                    history.append({"role":"assistant","content":"That was only proposed for review."})
                 # Answer standalone capability checks from the bridge, including transcripts.
                 question = " ".join(message.casefold().split()).rstrip("?.!")
                 if re.fullmatch(r"(?:can you (?:see|read|view|understand|process(?: and understand)?|analy[sz]e)"
