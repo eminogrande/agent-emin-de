@@ -12,6 +12,8 @@ Keep one conversation open while work continues. The owner should be able to cha
 | Tool use | Offer only relevant tools with short, clear inputs. Verify outcomes against receipts. Count wrong actions, repeated calls, bad arguments, failures, dead ends, tokens and cost. Never treat an offer to act as completion. |
 | Continuity and learning | Keep a small recent context. Save durable facts separately. Keep tasks and notes across a new conversation. Teach intent from explicit corrections. Evaluate on fresh bilingual examples before changing a model. |
 
+**Check a handoff** · Run `python3 -m scripts.report_check --port 9933` against a local model. Compare each answer with the expected outcome, especially uncertain payments, unsent mail and late corrections. [Assistant tests and tradeoffs](docs/PI-ASSISTANT.md#worker-reports). Workers discover enabled hub operations on demand. Keep mailbox keys, vault data and browser capabilities in owner tools.
+
 **Current Pi trial** · Local conversation, explicit notes, reminders and a review-only Inbox. Automatic routing of proposed tasks, paid tools and autonomous work stay off. [Roadmap and training](https://github.com/eminogrande/agent-emin-de/issues/4) · [Inbox](https://github.com/eminogrande/agent-emin-de/issues/8) · [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md) · [Change history](https://github.com/eminogrande/pi5-server/blob/main/CHANGELOG.md)
 
 ## Test the conversation

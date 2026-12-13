@@ -43,7 +43,7 @@ def run(port):
                     or store.rows("SELECT 1 FROM charges")):
                 raise SystemExit(f"Case {i} failed. Check local model and outbox.")
             row = json.loads(calls[0]["text"])
-            print(json.dumps(dict(case=i,bubbles=len(out),chars=sum(map(len,out)),**row)),flush=True)
+            print(json.dumps(dict(reply=out,case=i,bubbles=len(out),chars=sum(map(len,out)),**row)),flush=True)
             if row["output"]:
                 counts.append(row["output"])
     if len(counts)==len(MESSAGES):
