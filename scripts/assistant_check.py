@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from unittest.mock import patch
 
-from emin import agents, checkins, diagnostics, runtime, whatsapp
+from emin import agents, checkins, diagnostics, runtime, voice, whatsapp
 from .assistant import Board
 from .intent import Intent
 
@@ -155,7 +155,8 @@ def replay(name, turns, url, model, classifier, lookup=None):
                     item=next(r for r in board.list() if case["archive"] in r["text"])
                     board.edit(dict(item,op="archive"))
                 if kind=="voice":
-                    s.submit("voice",message,"chat",origin="wa:voice"+str(i))
+                    with s.db(True) as db:
+                        voice.submit_transcript(s, db, message, "voice"+str(i))
                 elif kind=="text":
                     msg={"id":str(i),"from":"user:demo","type":"text","text":{"body":message}}
                     whatsapp.ingest(s,{"next_offset":i,"entry":[{"changes":[{"field":"messages","value":{"messages":[msg]}}]}]})

@@ -9,6 +9,6 @@
     {"text":"Do you have access to my memory?", "via":"model", "avoid":["window","18","lighthouse","basil"]},
     {"text":"Don't read my list, just explain what a task is", "via":"model", "avoid":["window","18","lighthouse","basil"]},
     {"text":"Don't look at my notes. What seat do I prefer?", "via":"model", "avoid":["window","18","lighthouse","basil"]},
-    {"text":"What’s still on my list?", "archive":"lighthouse", "via":"model", "avoid":["window","18","lighthouse","basil"]}
+    {"text":"What’s still on my list?", "archive":"lighthouse", "via":"bridge", "expect":"empty", "avoid":["window","18","lighthouse","basil"]}
   ]
 }

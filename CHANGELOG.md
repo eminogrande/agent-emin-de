@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Direct questions about notes and open work
+
+- Route explicit WhatsApp text and local voice questions to the existing note store, Inbox and pending reminders. Keep answers out of later chat prompts. Handle a missing colon on typed saves and sentence punctuation on recall.
+- Show proposals separately from reviewed tasks, exclude archived items and distinguish an unavailable board from an empty one. Update the [replay](scripts/assistant_check.py) to use the same transcript path.
+- Add [seven offline regression tests](tests/test_owner_reads.py). Four earlier misses now return local records. Implicit preference and name questions remain open in [#24](https://github.com/eminogrande/agent-emin-de/issues/24). No Pi deployment.
+
 ## 2026-12-13 · Explain a service or check its connection
 
 - Separate requests to explain a named service from requests to try it. Prefer a confident specific intent to a generic list of tools. Keep both paths read-only.

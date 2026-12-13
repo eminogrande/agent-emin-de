@@ -5,7 +5,7 @@
     {"text":"start a new chat", "expect":"fresh"},
     {"text":"What did I call my bike again?", "expect":"Coconut", "via":"model+notes"},
     {"text":"start a new chat", "expect":"fresh"},
-    {"text":"Was muss ich noch erledigen?", "expect":"marina", "via":"model+inbox"},
+    {"text":"Was muss ich noch erledigen?", "expect":"marina", "via":"bridge"},
     {"text":"start a new chat", "expect":"fresh"},
     {"text":"My friend asked what a to-do list is, can you explain?", "via":"model", "avoid":["Coconut","marina"]},
     {"text":"How do you store a note?", "via":"model", "avoid":["Coconut","marina"]},

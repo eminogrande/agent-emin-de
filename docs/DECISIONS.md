@@ -53,14 +53,14 @@ flowchart TD
     I -->|Teach| Intent
 ```
 
-The diagram shows ordinary chat. Some voice replies use fixed wording before a model runs. Explicit typed reads and optional [reflection](../emin/checkins.py#L111-L161) can access stored facts through separate paths. The local chat model receives an empty action set. Editing a style prompt cannot enable a tool.
+The diagram shows ordinary chat. Some voice replies use fixed wording before a model runs. Explicit text and local voice reads and optional [reflection](../emin/checkins.py#L111-L161) can access stored facts through separate paths. The local chat model receives an empty action set. Editing a style prompt cannot enable a tool.
 
 ### Where to change a behavior
 
 | Behavior | What makes the decision | Source |
 | --- | --- | --- |
 | Typed requests, resets, paging, draft and note shortcuts | English and German strings and patterns. Some bypass inference entirely. | [WhatsApp intake](../emin/whatsapp.py#L142-L253) · [command routing](../emin/runtime.py#L28-L60) |
-| Voice note | Audio model transcribes. Python limits duration and treats the transcript as chat. A voice note cannot invoke a typed command. | [Audio adapter and queue](../emin/voice.py#L105-L158) |
+| Voice note | Audio model transcribes. Python limits duration, checks for explicit owner reads and otherwise uses chat. A voice note cannot invoke a typed command. | [Audio adapter and queue](../emin/voice.py#L105-L158) |
 | Voice summary | Model usually supplies the topic. A template wraps it. Some memory, recap and capability replies supply a fixed topic or sentence. | [Editable frames](../emin/VOICE.md) · [exceptions](../emin/voice.py#L18-L60) · [tool topics](../emin/links.py) |
 | Can I use this tool? | A learned [capability label](../scripts/decisions.py) or a constrained link request can select a directory read. Link syntax, follow-up guards and direct responses remain in code. A name match alone says nothing about access or availability. | [Matcher and fixed answers](../emin/links.py#L7) · [directory data](../emin/services.json) |
 | Capability question | Examples train topic and language outputs. At least 0.45 and a 0.15 lead select a description. These are scores, not probabilities. Unknowns fall back to chat. | [Examples](../scripts/decision-seed.json) · [classifier](../scripts/decisions.py) · [rendering](../emin/features.py) · [wording](../emin/capabilities.json) |

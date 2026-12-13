@@ -334,7 +334,12 @@ class Agents:
                     if re.match(r"plan \d{4}-\d{2}-\d{2} ",job["goal"]):
                         return "saved for tomorrow"
                     return "I’ll remember that."
-                notes = personal_notes(self.s, job["goal"])
+                term = job["goal"]
+                notes = personal_notes(self.s, term)
+                # Preserve a literal match first, including a filename or abbreviation.
+                plain = term.rstrip(".?!").strip()
+                if not notes and plain and plain != term:
+                    notes = personal_notes(self.s, plain)
                 return "\n".join(notes[:6]) or "I couldn’t find a note about that."
             except Exception:
                 self.s.log(job,"failed-tool",action)
