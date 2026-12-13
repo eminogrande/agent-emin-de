@@ -1,5 +1,7 @@
 # agent-emin-de
 
+[Daily check-ins](docs/DAILY.md) connect the owner Inbox, dated plans, reminders and recent work. The Pi assistant checks in at 8 am and 8 pm local time. Type `pause check-ins` to stop them.
+
 [How the assistant works](docs/ASSISTANT-MAP.md) · See what runs on the Pi, what needs a wallet and how the Inbox relates to chat.
 
 In the local assistant trial, type `Draft a blog post: <short transcript>` or `Blogentwurf: <Text>`. Ask `Show me the full draft` for the private draft. No publishing or GitHub credentials. For ordinary answers, say `more` for a page or `Show me the full text` for the stored reply. The Inbox sorts a copy in the background. Its labels cannot replace a chat reply. Type `Remember this: I prefer tea`, `Recall: tea`, `Start a new chat` or `Show my inbox`. Existing shortcuts still work. Photos get an honest limitation and captions stay local for follow-up. No image recognition is installed.

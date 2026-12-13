@@ -1,5 +1,7 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
+The [daily preset](DAILY.md) runs on successful WhatsApp polls. It commits each occurrence and its outgoing messages in one transaction. Only delivered briefings enter local follow-up context. No new model turn or scheduler process is required.
+
 [Assistant map and draft workflow](ASSISTANT-MAP.md)
 
 Typed owner draft requests reuse the local queue. The loopback model gets only the source and editing instruction with a 384-token limit. No action tools or remote fallback. Stop is required for completion. A private notice replaces automatic delivery of the body. The latest completed, delivered draft in this conversation is readable on request. A later failed or pending draft blocks replay of its predecessor through the draft shortcut. The existing local model slot is shared, so long drafts may still delay chat.

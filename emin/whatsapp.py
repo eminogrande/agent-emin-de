@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-from . import metrics
+from . import checkins, metrics
 from .pay import Direct
 from .runtime import command
 from .store import event
@@ -54,6 +54,7 @@ def init(s):
         CREATE INDEX IF NOT EXISTS wa_due ON wa_reminders(due) WHERE remaining>0;
         """)
 
+        checkins.setup(db)
 
 def next_due(schedule):
     return following(schedule, datetime.fromtimestamp(time.time(), timezone.utc)).timestamp()
@@ -96,6 +97,7 @@ def ingest(s, page, voice=False):
                         if (not owner or owner != m.get("from") or not isinstance(mid,str) or not mid.strip()
                                 or not db.execute("INSERT OR IGNORE INTO inbound VALUES(?)",(mid,)).rowcount):
                             continue
+                        checkins.activity(db,owner)
                         image = m.get("image")
                         caption = image.get("caption") if isinstance(image,dict) else None
                         if (os.getenv("EMIN_ASSISTANT")=="1" and isinstance(caption,str)
@@ -112,6 +114,7 @@ def ingest(s, page, voice=False):
                         with s.db(True) as db:
                             if (m["from"] == db.execute("SELECT owner FROM wa").fetchone()[0]
                                     and db.execute("INSERT OR IGNORE INTO inbound VALUES(?)",(m["id"],)).rowcount):
+                                checkins.activity(db,m["from"])
                                 db.execute("INSERT INTO wa_voice VALUES(?,?,?)",
                                            (m["id"],m["from"],json.dumps(audio)))
                     continue
@@ -128,10 +131,15 @@ def ingest(s, page, voice=False):
                         continue
                     if not db.execute("INSERT OR IGNORE INTO inbound VALUES(?)", (m["id"],)).rowcount:
                         continue
+                    checkins.activity(db,m["from"])
                     # Only accept text and the explicit control commands. Never run a shell.
                     try:
                         phrase = body.strip().casefold().rstrip(".?!")
                         if os.getenv("EMIN_ASSISTANT")=="1":
+                            reply = checkins.control(db,m["from"],body.strip())
+                            if reply:
+                                db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",(reply,))
+                                continue
                             if phrase in ("start a new chat","neuer chat"):
                                 body = "/new"
                             elif phrase in ("show voice previews","hide voice previews","sprachnotizen anzeigen","sprachnotizen ausblenden"):
@@ -148,8 +156,12 @@ def ingest(s, page, voice=False):
                                 db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",
                                            (row[0] if row else "i don’t have a voice note in this chat",))
                                 continue
-                            elif phrase in ("show my inbox","zeig meinen posteingang"):
+                            elif phrase in ("show my inbox","zeig meinen posteingang","what’s still open",
+                                            "what's still open","what other unfinished business do we have",
+                                            "what unfinished business do we have","was ist noch offen"):
                                 body = "/inbox"
+                            elif dated_note := re.fullmatch(r"(diary|tomorrow|tagebuch|morgen):\s+(.+)",body.strip(),re.I):
+                                body = "/remember "+checkins.dated(db,m["from"],dated_note[1],dated_note[2])
                             elif note := re.fullmatch(r"(remember this|merk dir|recall|erinnere dich):\s+(.+)",body.strip(),re.I):
                                 save = note[1].casefold() in ("remember this","merk dir")
                                 body = ("/remember " if save else "/recall ") + note[2]
@@ -312,26 +324,6 @@ def chat_page(db, event_id, text, position=0, capacity=4, informal=False):
     return rest[:capacity-1] + ["say “more” for the rest" if informal else "Say “more” for the rest."]
 
 
-def check_in(db, e):
-    """Once on return, only for a task the owner prioritized on the board."""
-    prev = db.execute("""SELECT created FROM jobs WHERE id<? AND origin LIKE 'wa:%'
-        AND kind='chat' AND id>coalesce((SELECT CAST(text AS INTEGER) FROM events
-        WHERE kind='new-chat' ORDER BY id DESC LIMIT 1),0) ORDER BY id DESC LIMIT 1""",(e["job"],)).fetchone()
-    if not prev or e["created"]-prev[0]<10*3600:
-        return
-    if db.execute("SELECT 1 FROM ticks WHERE name='wa-return' AND last>?",(e["created"]-86400,)).fetchone():
-        return
-    if db.execute("SELECT count(*) FROM sqlite_master WHERE name IN ('feedback','suggestions')").fetchone()[0]!=2:
-        return
-    task = db.execute("""SELECT s.text FROM suggestions s JOIN feedback f USING(text,kind,priority)
-        WHERE s.archived=0 AND s.kind='task' AND s.priority IN ('now','plan')
-        AND s.revision>0 AND s.source<? ORDER BY s.priority='now' DESC,s.id DESC LIMIT 1""",(e["job"],)).fetchone()
-    if task:
-        db.execute("INSERT OR REPLACE INTO ticks VALUES('wa-return',?)",(e["created"],))
-        text = " ".join(task[0].split())
-        return "still on your list? "+(text if len(text)<=95 else text[:94]+"…")
-
-
 def queue_reports(s):
     with s.db(True) as db:
         # The first bubble owns the event. Insert the remainder in the same transaction.
@@ -360,10 +352,6 @@ def queue_reports(s):
             for i, reply in enumerate(replies):
                 db.execute("INSERT INTO outgoing(event,text,state) VALUES(?,?,'queued')",
                            (None if i else e["id"], reply[:4096]))
-            if (os.getenv("EMIN_ASSISTANT")=="1" and e["kind"]=="done" and e["job_kind"]=="chat"
-                    and e["project"] in ("inbox","voice") and len(replies)<4 and (note:=check_in(db,e))):
-                event(db,e["job"],"check-in",note)
-                db.execute("INSERT INTO outgoing(event,text,state) VALUES(last_insert_rowid(),?,'queued')",(note,))
         # Consume one repeat per outbox row, never per send attempt.
         for r in db.execute("""SELECT r.* FROM wa_reminders r JOIN wa ON wa.owner=r.owner
                 WHERE r.remaining>0 AND r.due<=? AND NOT EXISTS
@@ -377,6 +365,7 @@ def deliver(s, send):
     queue_reports(s)
     with s.db(True) as db:
         owner = db.execute("SELECT owner FROM wa").fetchone()[0]
+        checkins.expire(db,owner)
         row = db.execute("""SELECT o.*, r.schedule FROM outgoing o LEFT JOIN wa_reminders r ON r.pending=o.id
             WHERE o.state='queued' AND (r.id IS NULL OR (r.owner=? AND r.due IS NOT NULL))
             ORDER BY o.id LIMIT 1""", (owner,)).fetchone()
@@ -428,6 +417,10 @@ def bridge(s):
             page = request(key, "/updates?" + urllib.parse.urlencode(params))
             if page:
                 ingest(s, page, voice)
+            try:
+                checkins.tick(s)
+            except Exception as exc:
+                print("Check-in unavailable", type(exc).__name__, flush=True)
         except (OSError, ValueError, KeyError) as exc:
             print("WhatsApp polling failed", type(exc).__name__, getattr(exc, "code", ""), flush=True)
             time.sleep(15)

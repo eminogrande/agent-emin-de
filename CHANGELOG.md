@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 · Daily assistant preset
+
+- Add morning and evening check-ins and a daytime nudge after ten quiet hours. Reuse the WhatsApp queue, OptMem and the reviewed Inbox. Add a disposable [day rehearsal](docs/DAILY.md).
+
 ## 2026-12-13 · Free chat queue
 
 - On a free-chat 429, show the bounded retry delay without repeating the request, paying or launching a local draft. Other outages keep their existing handling.
