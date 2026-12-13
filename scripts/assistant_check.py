@@ -66,7 +66,7 @@ def score(case, out, via, labels, preview=False):
     checks = []
     if case.get("answer_only") and (not preview or len(out) < 2):
         checks.append("missing voice preview or answer")
-    text = " ".join(out[1:] if case.get("answer_only") else out).casefold()
+    text = " ".join(out[1:] if case.get("answer_only") and preview else out).casefold()
 
     def present(term):
         # Whole words for short cues. Keep intentional phrase/stem tests unchanged.
@@ -183,9 +183,13 @@ def replay(name, turns, url, model, classifier, lookup=None):
                 if (s.rows("SELECT 1 FROM charges") or s.rows("SELECT 1 FROM jobs WHERE kind='work'")
                         or s.rows("SELECT 1 FROM events WHERE kind='tool' OR (kind='attempt' AND text NOT IN ('remember','recall'))")):
                     raise RuntimeError("Unexpected action")
-                preview = bool(job and kind == "voice" and s.rows(
-                    "SELECT 1 FROM events WHERE job=? AND kind IN ('voice-topic','voice-topic-de','voice-recap','voice-recap-de')",
-                    job["id"]))
+                # Mirror queue_reports: a preview bubble only precedes informal, done voice chats
+                # while previews are on. Never infer it from a topic event alone.
+                preview = bool(job and job["project"]=="voice" and job["kind"]=="chat"
+                    and os.getenv("EMIN_ASSISTANT")=="1" and s.rows("""
+                    SELECT 1 FROM events e JOIN jobs j ON j.id=e.job WHERE j.id=? AND j.state='done'
+                    AND e.kind IN ('voice-topic','voice-topic-de','voice-recap','voice-recap-de')
+                    AND NOT EXISTS (SELECT 1 FROM ticks WHERE name='wa-preview' AND last=0)""",job["id"]))
                 misses=score(case,out,via,labels,preview)
                 if s.rows("SELECT 1 FROM jobs WHERE state!='done'"):
                     misses.append("unfinished")

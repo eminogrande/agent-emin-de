@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Pi 015 preflight and review
+
+- Add one German service explanation example after a missed Pi calibration question. Leave evaluation questions, model files and confidence thresholds unchanged.
+- Remember the language of a service choice for the next answer. Preserve conditional installation instructions while still suppressing direct completion claims.
+- Require a delivered voice preview for answer-only checks. A hidden topic must not hide the first answer bubble.
+
 ## 2026-12-13 · Explain a service or check its connection
 
 - Separate requests to explain a named service from requests to try it. Prefer a confident specific intent to a generic list of tools. Keep both paths read-only.

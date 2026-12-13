@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from emin import offline, runtime, whatsapp
+from emin import links, offline, runtime, whatsapp
 from scripts.assistant import Board
 
 
@@ -65,6 +65,28 @@ class LocalRecovery(unittest.TestCase):
             self.assertIn(hint, proc.stderr)
             self.assertNotIn("private", proc.stderr)
         self.assertFalse((self.s.home / "memory").exists())
+
+    def test_ambiguous_tool_choice_keeps_the_language_and_next_name_local(self):
+        def ask(text, records=(), topic="tools", lang="en"):
+            self.s.submit("inbox", text, "chat")
+            job = self.s.claim("chat")
+            body = links.reply(self.s, job, {"tools": {}}, list(records), topic, lang)
+            self.s.finish(job, body or "")
+            route = self.s.rows("SELECT text FROM events WHERE job=? AND kind='capability'", job["id"])
+            return body, [{"job": job["id"], "kind": "done", "text": body}], route
+
+        for text, question, route, linked in [
+                ("can you use IBAN or Wallet tools?", "which tool do you mean?", "name.en", "IBAN tool"),
+                ("kannst du IBAN oder Wallet tools nutzen?", "welches tool meinst du?", "name.de", "IBAN-Tool")]:
+            body, records, events = ask(text)
+            self.assertEqual(body, question)
+            self.assertEqual([e["text"] for e in events], [route])
+            answer, _, _ = ask("IBAN", records)
+            self.assertIn(linked, answer)
+        body, records, events = ask("https://iban.paymentrequired.com https://wallet.paymentrequired.com")
+        self.assertEqual(body, "which tool do you mean?")
+        self.assertEqual([e["text"] for e in events], ["name.en"])
+        self.assertIn("IBAN tool", ask("IBAN", records)[0])
 
     def test_optional_tools_reject_bad_input_before_model_work(self):
         with patch.object(offline, "available", return_value=True), \

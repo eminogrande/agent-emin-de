@@ -60,6 +60,11 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
     retry = topic == "retry"
     purpose = topic == "purpose"
     about_service = topic in ("tools", "install", "retry", "purpose")
+
+    def clarify():
+        # Only the pending conversation can answer this with a short service name.
+        store.log(job, "capability", "name.de" if german else "name.en")
+        return "welches tool meinst du?" if german else "which tool do you mean?"
     if not links:
         phrase = " " + " ".join(w.casefold().strip(",.?!") for w in words) + " "
         for key, card in DIRECTORY.items():
@@ -91,13 +96,13 @@ def reply(store, job, cfg, records, topic="chat", lang="en"):
         german = german or lang == "de"
     if known:
         if len(known)>1:
-            return "welches tool meinst du?" if german else "which tool do you mean?"
+            return clarify()
         key = known[0]
     elif links:
         if terms and not (about_service or setup or terms & {"use","tool","tools","mcp","nutzen","available","what","was"}):
             return
         if len(links)>1:
-            return "welches tool meinst du?" if german else "which tool do you mean?"
+            return clarify()
         key = endpoint(links[0])
     else:
         if not (retry or purpose) and (not terms & {"it","tool","das","es"} or not (
