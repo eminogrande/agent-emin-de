@@ -90,8 +90,9 @@ def reminder(db, owner, body):
 
 def owner_read(s, db, body, mid):
     """Handle one direct owner question. Never interpret a transcript as a command."""
-    phrase = " ".join(body.casefold().split()).replace("’", "'").rstrip(".?!")
-    phrase = re.sub(r"^(?:(?:can|could) you )?(?:please )?", "", phrase).removesuffix(" please")
+    question = " ".join(body.split()).rstrip(".?!")
+    question = re.sub(r"^(?:(?:can|could) you )?(?:please )?| please$", "", question, flags=re.I)
+    phrase = question.casefold().replace("’", "'")
     show_tasks = re.fullmatch(r"(?:show|list)(?: me)? my (?:(?:open |pending )?tasks|inbox)", phrase)
     if show_tasks or phrase in ("what's in my inbox", "what is in my inbox",
                   "what tasks do i have left", "what's still on my list",
@@ -100,7 +101,8 @@ def owner_read(s, db, body, mid):
                   "zeig meinen posteingang", "zeig mir meinen posteingang", "zeig mir meine aufgaben",
                   "was ist noch offen", "was muss ich noch erledigen"):
         reply = inbox_summary(db) if active(s, "inbox") else "your inbox is off here"
-    elif phrase in ("show my reminders", "list my reminders", "what reminders do i have",
+    elif phrase in ("show my reminders", "show me my reminders", "list my reminders", "list me my reminders",
+                    "what reminders do i have",
                     "what are my reminders", "welche erinnerungen habe ich", "zeig mir meine erinnerungen"):
         if not active(s, "reminders"):
             reply = "reminders are off here"
@@ -112,23 +114,30 @@ def owner_read(s, db, body, mid):
                 reply = "next 8 reminders" if len(rows)>8 else "upcoming reminders"
                 reply += "".join("\n- " + row[0][:300] for row in rows[:8])
     else:
-        subject = r"([\w-]+(?: [\w-]+){0,5})"
-        match = (re.fullmatch(r"(?:what did i save|what have i saved|what do my notes say) about (?:my )?" + subject, phrase)
-                 or re.fullmatch(r"(?:recall|erinnere dich): " + subject, phrase)
-                 or re.fullmatch(r"was habe ich (?:zu|über) (?:mein(?:e|en|em)? )?" + subject + r" gespeichert", phrase))
+        # Match the request without casefolding the literal search term (Straße != strasse).
+        subject = r"([\w-]+(?:['’]\w+)?(?: [\w-]+){0,5})"
+        match = (re.fullmatch(r"(?:what did i save|what have i saved|what do my notes say) about (?:my )?" + subject, question, re.I)
+                 or re.fullmatch(r"(?:recall|erinnere dich): " + subject, question, re.I)
+                 or re.fullmatch(r"was habe ich (?:zu|über) (?:mein(?:e|en|em)? )?" + subject + r" gespeichert", question, re.I))
         if not match:
             return False
         term = match[1]
-        if term in ("it", "that", "this", "them", "das", "es"):
-            reply = "which word should i look for in your notes?"
-        elif not active(s, "memory"):
+        words = set(term.casefold().split())
+        if not active(s, "memory"):
             reply = "saved notes are off here"
+        elif (not any(c.isalnum() for c in term) or words & {"and", "or", "und", "oder"}
+              or words <= {"it", "that", "this", "them", "these", "those", "a", "an", "the", "my", "me",
+                           "das", "es", "dies", "der", "die", "den", "dem", "ein", "eine",
+                           "mein", "meine", "meinen", "meinem", "meiner"}):
+            reply = "which word should i look for in your notes?"
         elif len(term.encode()) > 240:
             reply = "Please give me one short line."
         else:
             s.submit("recall", term, "chat", "wa:" + mid, tx=db)
             return True
-    db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')", (reply,))
+    # A direct list has no chat job. Order it against resets without logging its contents.
+    event(db, None, "owner-read", "")
+    db.execute("INSERT INTO outgoing(event,text,state) VALUES(last_insert_rowid(),?,'queued')", (reply,))
     return True
 
 
@@ -284,7 +293,8 @@ def ingest(s, page, voice=False):
                                 continue
                             reply = "That’s everything I have."
                         elif body.strip() == "/inbox":
-                            reply = inbox_summary(db) if active(s,"inbox") else "your inbox is off here"
+                            owner_read(s, db, "show my inbox", m["id"])
+                            continue
                         else:
                             result = command(s, body, "wa:" + m["id"], tx=db)
                             if isinstance(result, dict) and result.get("state") == "received":
@@ -447,8 +457,10 @@ def deliver(s, send):
         owner = db.execute("SELECT owner FROM wa").fetchone()[0]
         checkins.expire(db,owner)
         # A reset can happen between bubbles or while a retryable send is in flight.
-        db.execute("""UPDATE outgoing SET state='cancelled' WHERE state='queued' AND chat_job<=(
-            SELECT CAST(text AS INTEGER) FROM events WHERE kind='new-chat' ORDER BY id DESC LIMIT 1)""")
+        db.execute("""UPDATE outgoing SET state='cancelled' WHERE state='queued' AND (
+            chat_job<=(SELECT CAST(text AS INTEGER) FROM events WHERE kind='new-chat' ORDER BY id DESC LIMIT 1)
+            OR EXISTS(SELECT 1 FROM events e WHERE e.id=outgoing.event AND e.kind='owner-read'
+                AND e.id<(SELECT max(id) FROM events WHERE kind='new-chat')))""")
         row = db.execute("""SELECT o.*, r.schedule FROM outgoing o LEFT JOIN wa_reminders r ON r.pending=o.id
             WHERE o.state='queued' AND (r.id IS NULL OR (r.owner=? AND r.due IS NOT NULL AND ?))
             ORDER BY o.id LIMIT 1""", (owner,active(s,"reminders"))).fetchone()

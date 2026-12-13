@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 · Private replies and fresh chats
+
+- Drop unsent Inbox and reminder lists after reset, even on a delayed retry. Keep scheduled deliveries independent.
+- Clarify incomplete note subjects before reading. Preserve German spelling, handle “show me my reminders” and offer voice only when available. Add [bridge regressions](tests/test_owner_reads.py).
+
 ## 2026-12-13 · Spoken requests for open tasks
 
 - Integrate the Pi 015 service choice and delivered voice preview checks with direct owner lookups.

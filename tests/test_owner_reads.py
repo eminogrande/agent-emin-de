@@ -3,8 +3,9 @@ import json
 import unittest
 from itertools import count
 from unittest.mock import patch
+from urllib.error import HTTPError
 
-from emin import voice
+from emin import features, voice, whatsapp
 from scripts.assistant import Board
 
 if __package__:
@@ -112,6 +113,48 @@ class OwnerReads(unittest.TestCase):
         self.assertIn("lighthouse", reply)
         self.assertNotIn("proposed", reply)
         self.assertFalse(self.s.rows("SELECT * FROM charges"))
+
+    def test_private_lists_do_not_cross_a_reset_or_retry(self):
+        self.ask("/remind 2h 1 water the basil")
+        for query in ("Show my reminders", "Show me my open tasks", "/inbox"):
+            with self.subTest(query=query):
+                self.message(query, str(next(self.ids)))
+                def busy(message):
+                    self.message("/new", str(next(self.ids)))
+                    raise HTTPError("http://localhost", 503, "retry", {}, None)
+
+                self.assertEqual(whatsapp.deliver(self.s, busy), "queued")
+                self.message(query, str(next(self.ids)))
+                replies = self.drain()
+                self.assertEqual(len(replies), 2)
+                self.assertIn("fresh chat", replies[0])
+                self.assertIn("basil" if "reminders" in query else "set up", replies[1])
+
+    def test_vague_subjects_never_search_notes(self):
+        self.ask("/new")  # Link the synthetic owner before sending audio.
+        with patch("emin.agents.memory") as memory:
+            for query in ("What did I save about the?", "What did I save about my?",
+                          "Was habe ich über meine gespeichert?", "What do my notes say about a?",
+                          "What did I save about it?", "What did I save about my seat and my bike?"):
+                with self.subTest(query=query):
+                    self.assertIn("which word", self.ask(query, spoken=True))
+            memory.assert_not_called()
+
+    def test_preserve_note_subject_and_show_reminders(self):
+        self.ask("Merk dir: Meine Straße ist die Lindenstraße.")
+        self.assertIn("Lindenstraße".casefold(), self.ask("WAS habe ich über meine Straße gespeichert?", spoken=True))
+        self.assertEqual(self.s.rows("SELECT goal FROM jobs WHERE project='recall'"), [{"goal":"Straße"}])
+        self.ask("/remind 2h 1 water the basil")
+        self.assertIn("basil", self.ask("Can you show me my reminders?", spoken=True))
+
+    def test_describe_voice_only_when_available(self):
+        Board(self.s, test_assistant.FakeModel())
+        self.s.submit("inbox", "Can you read my notes?", "chat")
+        job = self.s.claim("chat")
+        for available in (False, True):
+            with patch("emin.offline.available", side_effect=lambda s, name: name != "voice" or available):
+                for lang, word in (("en", "voice"), ("de", "sag mir")):
+                    self.assertEqual(word in features.describe(self.s, job, "memory", lang), available)
 
     def test_missing_board_and_disabled_reads(self):
         self.assertIn("set up", self.ask("Can you show me my inbox?"))
