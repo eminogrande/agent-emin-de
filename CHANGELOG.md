@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 · Deploy the owner trial alongside the existing wallet
+
+- Require an operator-provisioned numeric IP for the trial coordinator. Keep wallet.paymentrequired.com as the verified TLS hostname. No public DNS fallback, proxy, alternate wallet or redirect.
+- Verify the private IP file and exercise valid and rejected TLS certificates with a disposable local server. The existing CLI and default switches are unchanged.
+
 ## 2026-12-13 · Separate the wallet endpoint from passkey approvals
 
 - Route typed wallet calls to wallet.paymentrequired.com/mcp. Accept approval links only on passkey.paymentrequired.com.

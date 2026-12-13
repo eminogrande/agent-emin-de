@@ -2,8 +2,12 @@
 import io
 import json
 import os
+import socket
+import ssl
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from emin import agents, owner_tools as tools, runtime, whatsapp
@@ -14,6 +18,7 @@ class OwnerTools(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.s = runtime.setup(tmp.name)
+        tools.save(self.s.home/"paymentrequired-wallet-ip","100.64.0.10\n")
         (self.s.home/"config.json").write_text(json.dumps(dict(cea_model="local",work_model="local",
             tools={},memory="off",delegate=False,paymentrequired=False,circle=False)))
         whatsapp.init(self.s)
@@ -42,7 +47,8 @@ class OwnerTools(unittest.TestCase):
         return "\n".join(replies).lower()
 
     def test_offline_profile(self):
-        with patch("urllib.request.build_opener", side_effect=AssertionError):
+        with patch("urllib.request.build_opener", side_effect=AssertionError), \
+             patch.object(tools,"WalletConnection",side_effect=AssertionError):
             for message, expected in [
                 ("then pair wallet.paymentrequired.com please","passkey.paymentrequired.com"),
                 ("what details","no details"),
@@ -130,7 +136,8 @@ class OwnerTools(unittest.TestCase):
         menu = {"tools":[{"name":"wallet","inputSchema":schema}, *extra]}
         if cursor is not None:
             menu["nextCursor"] = cursor
-        def respond(body, headers):
+        def respond(ip, body, headers):
+            self.assertEqual(str(ip),"100.64.0.10")
             method = body["method"]
             if method=="initialize":
                 hello = {"protocolVersion":"2025-06-18","serverInfo":{"name":"paymentrequired-wallet"},
@@ -158,25 +165,153 @@ class OwnerTools(unittest.TestCase):
         profile = {"rpId":"paymentrequired.com","origin":"https://passkey.paymentrequired.com",
                    "cosigner":"AgentCosigner"}
         seen = []
-        def transport(req,timeout):
-            self.assertEqual(req.full_url,"https://wallet.paymentrequired.com/mcp")
-            self.assertEqual(req.get_method(),"POST")
-            self.assertNotIn(token,str(req.headers))
-            body = json.loads(req.data)
+        def transport():
+            ip, = client.call_args.args
+            method, path, payload, headers = client.return_value.request.call_args.args
+            self.assertEqual(method,"POST")
+            self.assertEqual(path,"/mcp")
+            self.assertNotIn(token,str(headers))
+            body = json.loads(payload)
             seen.append(body["method"])
             if body["method"]=="tools/call":
                 self.assertEqual(body["params"],{"name":"wallet","arguments":{"action":"history","wallet_key":token}})
             else:
                 self.assertNotIn(token,str(body))
-            data,_ = self.rpc(profile=profile)(body,req.headers)
+            data,_ = self.rpc(profile=profile)(ip,body,headers)
             response = io.BytesIO(json.dumps(data).encode() if data else b"")
+            response.status = 200 if data else 202
             response.headers = {"Content-Type":"application/json"}
             return response
-        with patch.object(tools.urllib.request,"build_opener") as client:
-            client.return_value.open.side_effect = transport
+        with patch.object(tools,"WalletConnection") as client:
+            client.return_value.getresponse.side_effect = transport
             self.assertIn("1 completed",self.ask("/wallet history"))
-            self.assertTrue(all(call.args==(tools.pay.Direct,) for call in client.call_args_list))
+            self.assertEqual(client.return_value.close.call_count,4)
         self.assertEqual(seen,["initialize","notifications/initialized","tools/list","tools/call"])
+
+    def test_bad_ip_or_unsafe_pin_stops_before_network_and_preserves_state(self):
+        path = self.s.home/"paymentrequired-wallet-ip"
+        state = self.s.home/"paymentrequired-mcp"
+        token = "npw1_" + "z"*43
+        tools.save(state,token)
+        with patch.object(tools,"WalletConnection",side_effect=AssertionError), \
+             patch.object(socket,"getaddrinfo",side_effect=AssertionError):
+            path.unlink()
+            self.assertEqual(tools.wallet(self.s.home,"pair"),tools.DOWN)
+            for invalid in ("", "a"*41, "https://100.64.0.10", "100.64.0.10:443", "127.0.0.1", "::1",
+                            "0.0.0.0","::","169.254.10.2","fe80::1","240.0.0.1","255.255.255.255",
+                            "224.0.0.1","ff02::1","192.0.2.1","198.51.100.1","203.0.113.1","198.18.0.1",
+                            "2001:db8::1","3fff::1","2002::1","::ffff:127.0.0.1","fd00::1%eth0","FD00::1",
+                            "100.064.0.10"," 10.0.0.1","10.0.0.1\r\n","10.0.0.1\n\n","10.0.0.1\n10.0.0.2",
+                            "wallet.paymentrequired.com","𝟙.0.0.1","fd00:0:0:0:0:0:0:1"):
+                with self.subTest(invalid=invalid):
+                    tools.save(path,invalid)
+                    self.assertEqual(tools.wallet(self.s.home,"balance"),tools.DOWN)
+            tools.save(path,"10.0.0.1")
+            for mode in (0o400,0o644,0o660,0o700):
+                path.chmod(mode)
+                self.assertEqual(tools.wallet(self.s.home,"balance"),tools.DOWN)
+            path.chmod(0o600)
+            with patch.object(tools.os,"geteuid",return_value=-1):
+                self.assertEqual(tools.wallet(self.s.home,"balance"),tools.DOWN)
+            other = self.s.home/"other"
+            os.link(path,other)
+            self.assertEqual(tools.wallet(self.s.home,"balance"),tools.DOWN)
+            path.unlink()
+            path.symlink_to(other)
+            self.assertEqual(tools.wallet(self.s.home,"balance"),tools.DOWN)
+            path.unlink()
+            os.mkfifo(path,0o600)
+            self.assertEqual(tools.wallet(self.s.home,"balance"),tools.DOWN)
+            self.assertEqual(state.read_text(),token)
+
+    def test_canonical_pins_and_single_direct_tcp_peer(self):
+        for text in ("10.2.3.4","172.31.0.1","192.168.2.1","100.64.0.1","100.127.255.254",
+                     "fd00::1","fc00::2","1.1.1.1","2606:4700:4700::1111"):
+            with self.subTest(ip=text):
+                tools.save(self.s.home/"paymentrequired-wallet-ip",text)
+                ip = tools.wallet_ip(self.s.home)
+                self.assertEqual(str(ip),text)
+                with patch.object(socket,"getaddrinfo",side_effect=AssertionError), \
+                     patch.object(socket,"socket") as sock:
+                    raw = sock.return_value.__enter__.return_value
+                    raw.connect.side_effect = TimeoutError()
+                    self.assertEqual(tools.wallet(self.s.home,"pair"),tools.DOWN)
+                    sock.assert_called_once_with(socket.AF_INET if ip.version==4 else socket.AF_INET6,socket.SOCK_STREAM)
+                    raw.connect.assert_called_once_with((text,443))
+        self.assertFalse((self.s.home/"paymentrequired-mcp").exists())
+
+    def test_local_tls_requires_the_wallet_certificate_and_sends_wallet_host(self):
+        try:
+            from cryptography import x509
+            from cryptography.hazmat.primitives import hashes, serialization
+            from cryptography.hazmat.primitives.asymmetric import ec
+        except ImportError:
+            self.skipTest("TLS rehearsal uses the optional signer test dependencies")
+        host = "wallet.paymentrequired.com"
+        key = ec.generate_private_key(ec.SECP256R1())
+        keyfile = self.s.home/"local.key"
+        certfile = self.s.home/"local.crt"
+        keyfile.write_bytes(key.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,
+                                              serialization.NoEncryption()))
+        now = datetime.now(timezone.utc)
+        for name, trusted in ((host,True), ("other.invalid",True), (host,False)):
+            subject = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME,name)])
+            cert = (x509.CertificateBuilder().subject_name(subject).issuer_name(subject)
+                    .public_key(key.public_key()).serial_number(x509.random_serial_number())
+                    .not_valid_before(now-timedelta(minutes=1)).not_valid_after(now+timedelta(hours=1))
+                    .add_extension(x509.SubjectAlternativeName([x509.DNSName(name)]),critical=False)
+                    .sign(key,hashes.SHA256()))
+            certfile.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(certfile,keyfile)
+            names = []
+            ctx.set_servername_callback(lambda _,sni,context: names.append(sni))
+            with self.subTest(name=name,trusted=trusted), socket.socket() as listener, ThreadPoolExecutor(1) as pool:
+                listener.bind(("127.0.0.1",0))
+                listener.listen()
+                listener.settimeout(5)
+                def serve():
+                    with listener.accept()[0] as raw:
+                        raw.settimeout(5)
+                        try:
+                            with ctx.wrap_socket(raw,server_side=True) as peer:
+                                stream = peer.makefile("rb")
+                                with stream:
+                                    request = stream.readline()
+                                    headers = tools.http.client.parse_headers(stream)
+                                    stream.read(int(headers["Content-Length"]))
+                                    peer.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+                                    return request, headers["Host"]
+                        except ssl.SSLError:
+                            return None
+                future = pool.submit(serve)
+                # Redirect only this test's numeric TCP peer to an ephemeral local listener.
+                connect = socket.socket.connect
+                def local(sock, address):
+                    self.assertEqual(address,("100.64.0.10",443))
+                    return connect(sock,listener.getsockname())
+                env = {"HTTPS_PROXY":"http://proxy.invalid:1234","SSL_CERT_FILE":str(certfile if trusted else self.s.home/"none")}
+                with patch.dict(os.environ,env), patch.object(socket.socket,"connect",local), \
+                     patch.object(socket,"getaddrinfo",side_effect=AssertionError):
+                    args = tools.wallet_ip(self.s.home), {"method":"initialize"}, {}
+                    if trusted and name==host:
+                        self.assertEqual(tools.post(*args)[0],{})
+                        self.assertEqual(future.result(),(b"POST /mcp HTTP/1.1\r\n",host))
+                    else:
+                        with self.assertRaises(ssl.SSLCertVerificationError):
+                            tools.post(*args)
+                        self.assertIsNone(future.result())
+                self.assertEqual(names,[host])
+
+    def test_no_http_redirect_or_payment_retry(self):
+        for status in (301,302,307,308,402,503):
+            with patch.object(tools,"WalletConnection") as client:
+                response = client.return_value.getresponse.return_value.__enter__.return_value
+                response.status = status
+                response.headers = {"Location":"https://other.invalid/"}
+                self.assertEqual(tools.wallet(self.s.home,"pair"),tools.DOWN)
+                client.return_value.request.assert_called_once()
+                client.return_value.close.assert_called_once()
 
     def test_legacy_or_mixed_services_never_receive_pending_or_linked_secrets(self):
         state = self.s.home / "paymentrequired-mcp"

@@ -1,19 +1,27 @@
 """Typed owner requests only. No model dispatch or generic URL execution."""
 import fcntl
 import http.client
+import ipaddress
 import json
 import os
 import re
 import secrets
+import socket
+import ssl
 import stat
 import tempfile
-import urllib.request
 from decimal import Decimal
 
 from . import features, mote, pay
 
 ORIGIN = "https://passkey.paymentrequired.com"
-MCP = "https://wallet.paymentrequired.com/mcp"
+WALLET_HOST = "wallet.paymentrequired.com"
+MCP = "https://" + WALLET_HOST + "/mcp"
+PRIVATE = tuple(map(ipaddress.ip_network, ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16",
+                                           "100.64.0.0/10","fc00::/7")))
+# Older Pi Python versions classify some special-purpose ranges as globally routable.
+SPECIAL = tuple(map(ipaddress.ip_network, ("192.0.0.0/24","192.88.99.0/24","2001::/23",
+                                           "2002::/16","3fff::/20")))
 EXPECTED = {"rpId":"paymentrequired.com", "origin":ORIGIN, "cosigner":"AgentCosigner"}
 KEY = re.compile(r"npw1_[A-Za-z0-9_-]{43}")
 PENDING = re.compile(r"[0-9a-f]{64}")
@@ -28,17 +36,62 @@ DOWN = ("I couldn't verify the wallet service at wallet.paymentrequired.com. "
         "No pairing or payment confirmed. Approve only on passkey.paymentrequired.com.")
 
 
-def post(body, headers):
-    # No chat text, existing wallet keys from other profiles, redirects or x402 retries.
-    request = urllib.request.Request(MCP, json.dumps(body).encode(),
-                                     {**headers,"Content-Type":"application/json"})
-    with urllib.request.build_opener(pay.Direct).open(request, timeout=5) as response:
-        return pay.read_response(response, body), response.headers
+def wallet_ip(home):
+    """Read one deployment-owned IP. Missing or unsafe state cannot select public DNS."""
+    fd = os.open(home/"paymentrequired-wallet-ip", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        meta = os.fstat(fd)
+        if (not stat.S_ISREG(meta.st_mode) or stat.S_IMODE(meta.st_mode)!=0o600
+                or meta.st_uid!=os.geteuid() or meta.st_nlink!=1 or not 0 < meta.st_size <= 40):
+            raise ValueError("Invalid wallet IP file")
+        data = os.read(fd,41)
+        if len(data)!=meta.st_size:
+            raise ValueError("Wallet IP changed")
+    finally:
+        os.close(fd)
+    text = data.decode("ascii").removesuffix("\n")
+    ip = ipaddress.ip_address(text)
+    if "%" in text or str(ip)!=text:
+        raise ValueError("Expected a canonical wallet IP")
+    public = (ip.is_global and not ip.is_multicast and not ip.is_reserved
+              and (ip.version==4 or ip in ipaddress.ip_network("2000::/3"))
+              and not any(ip in net for net in SPECIAL))
+    if not public and not any(ip in net for net in PRIVATE):
+        raise ValueError("Invalid wallet IP")
+    return ip
 
 
-def server():
+class WalletConnection(http.client.HTTPSConnection):
+    """Change only the TCP peer. TLS and HTTP both identify the wallet host."""
+    def __init__(self, ip):
+        super().__init__(WALLET_HOST, timeout=5, context=ssl.create_default_context())
+        self.ip = ip
+
+    def connect(self):
+        family = socket.AF_INET if self.ip.version==4 else socket.AF_INET6
+        with socket.socket(family,socket.SOCK_STREAM) as raw:
+            raw.settimeout(self.timeout)
+            raw.connect((str(self.ip),443))
+            self.sock = self._context.wrap_socket(raw,server_hostname=WALLET_HOST)
+
+
+def post(ip, body, headers):
+    # Direct sockets never consult HTTP proxy variables. No redirects or x402 retries.
+    conn = WalletConnection(ip)
+    try:
+        conn.request("POST","/mcp",json.dumps(body).encode(),{**headers,"Content-Type":"application/json"})
+        with conn.getresponse() as response:
+            allowed = (202,204) if body["method"]=="notifications/initialized" else (200,)
+            if response.status not in allowed:
+                raise ValueError("Unexpected wallet response")
+            return pay.read_response(response, body), response.headers
+    finally:
+        conn.close()
+
+
+def server(ip):
     def checked(body, headers):
-        data, reply = post(body, headers)
+        data, reply = post(ip, body, headers)
         if body["method"]=="initialize":
             hello = data["result"]
             if ("instructions" in hello or hello["serverInfo"]["name"] != "paymentrequired-wallet"
@@ -96,7 +149,7 @@ def wallet(home, action):
                         if KEY.fullmatch(token or "") else "Wallet not paired yet. Send /wallet check after approval.")
             if action=="restart" and token and KEY.fullmatch(token):
                 return "A wallet is already linked. I kept the existing wallet."
-            client = server()
+            client = server(wallet_ip(home))
             if token is None or action=="restart":
                 if action not in ("pair","restart"):
                     return UNPAIRED
