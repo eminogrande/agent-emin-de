@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Connect tools in conversation
+
+- Start or resume the same wallet approval from a balance request, a wallet link or a follow-up. A negative message makes no request. Acknowledging approval reads the balance.
+- Discover and remember public HTTPS MCP tools. Run compatible anonymous reads, ask for public keywords when needed and keep returned data out of model history.
+- Preserve micro-unit precision for Treg minimums and handle empty history after private approval links are removed.
+
 ## 2026-12-13 · Deploy the owner trial alongside the existing wallet
 
 - Require an operator-provisioned numeric IP for the trial coordinator. Keep wallet.paymentrequired.com as the verified TLS hostname. No public DNS fallback, proxy, alternate wallet or redirect.

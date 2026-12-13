@@ -8,9 +8,17 @@ The Pi sends these wallet calls only to `https://wallet.paymentrequired.com/mcp`
 
 The anonymous handshake must identify the dedicated AgentCosigner profile, origin `https://passkey.paymentrequired.com` and RP ID `paymentrequired.com`. A second check requires the single wallet tool with only balance and history. The old service on the wallet host fails these checks. The coordinator requests and polls a grant at `https://passkey.paymentrequired.com/mcp`. The owner opens only an exact `/signature/<id>` link on the passkey host. The Pi sends its private wallet key only to the verified wallet endpoint.
 
-A grant request ID and then its bearer occupy one private file in the owner home. The request ID stays off the approval link. A failed poll never retries a payment. Use `/wallet restart` only for a stale pending request. It cannot replace a linked wallet.
+A grant request ID and then its bearer occupy one private file in the owner home. The request ID stays off the approval link. A failed poll never retries a payment. A repeated request reuses the pending approval. Once the service reports expiry, ask to connect again for a fresh link.
 
 This preview supports pairing, address display and reads. Auto and Treg price checks never sign or charge. The separate command-line wallet and older experimental pairing protocols do not supply credentials for this route.
+
+## Public MCP links in owner chat
+
+The assistant checks for a dedicated wallet, Auto Router or Treg intent first. A negated wallet instruction makes no request. The last completed wallet turn can supply the subject of “connect it” or “done”. Unrelated turns and a chat reset end this context.
+
+For other public endpoints, [the link handler](../emin/tool_links.py) discovers tools, stores the endpoint and compatible names in local events, and checks them again before reuse. A single eligible zero-input read can run on receipt of the link. One-input reads use an explicit query or the immediate short answer to a public topic question. No chat history is attached. Public topics are limited to four short words. Incoming messages and replies still have normal owner chat retention. The local model history excludes marked wallet and MCP exchanges.
+
+[The client](../emin/remote_mcp.py) supports anonymous HTTPS on port 443 with JSON or simple SSE. It checks the resolved addresses and pins the connection, rejects private networks and redirects, and keeps the dedicated payment and legacy domains out of this generic path. Only a live schema with a read-only declaration, no destructive hint and no advertised fee can be called. Tool descriptions do not instruct the model. The server controls its own behavior. Use only services you trust.
 
 ## Loopback chat
 

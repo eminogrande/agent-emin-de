@@ -2,15 +2,18 @@
 
 ## Owner requests on the Pi
 
-A local model can mistake a wallet request for ordinary conversation. Typed wallet requests and their immediate clarifications now take a deterministic path before classification. No account information is required in chat.
+Ask in ordinary language or send a tool link. The owner chat checks for tools before asking the local model to answer. Pairing never requires account details in a message.
 
 | Owner message | What happens with the test profile enabled |
 | --- | --- |
-| `pair my wallet` or `/wallet pair` | Request a read-only grant and show a single-use PaymentRequired passkey page. |
-| `/wallet check` | Poll the pending grant and keep its key in a private file on the Pi. |
-| `/wallet balance`, `/wallet addresses`, `/wallet history` | Read Base USDC, show test identities or count local operations. Do not fund these addresses. |
-| `test auto router` | Send a fixed anonymous example for a price. Chat remains local. |
-| `/treg weather` or `/treg quote web search` | Look up public listings or request an unsigned sample price. No paid tool call. |
+| “Can you use the wallet tool and we check my balance?” or `wallet.paymentrequired.com` | Read the balance if linked. Otherwise offer one passkey approval link. |
+| “Connect it” after a wallet question | Reuse a pending request. |
+| “Done” after approving on `passkey.paymentrequired.com` | Fetch the grant, keep the key private and return the Base USDC balance. |
+| “Show my wallet addresses” or “Show my wallet history” | Show test identities or count local operations. Leave these addresses unfunded. |
+| “Test Auto Router” or “Search treg.to for weather” | Check the current quote or public directory without paying. |
+| `https://learn.microsoft.com/api/mcp` followed by “Azure Functions” | Discover a public search tool, ask for a topic and return a short extract. The public topic goes to Microsoft. |
+
+Send a public HTTPS endpoint ending in `/mcp` or identify the link as an MCP in the message. The assistant remembers compatible tool names and addresses. Try “use Microsoft docs search for storage” later. It can run simple, explicitly read-only tools that take no inputs or one short public text input. It can list other tools but cannot operate arbitrary authenticated, paid, multi-input or write tools. Use trusted links only. A server’s read-only declaration is self-reported.
 
 For the owner trial, `owner_tools: true` enables these typed network requests. Treg also requires `treg: true`. The isolated HTTP probe stays offline. Voice and captions cannot start a grant. The Pi sends wallet requests to `https://wallet.paymentrequired.com/mcp`. It checks the service identity and read-only actions before sharing a private request ID or key. For this trial the installer also supplies a private, numeric wallet IP. The agent connects directly to that address while verifying the TLS certificate for the wallet host. A missing or unavailable address stops pairing. No DNS or proxy fallback can select the existing service. The wallet starts a grant with `https://passkey.paymentrequired.com/mcp` and returns a browser approval link on that origin. The release can be installed with the owner switches off. Enable the trial only after both services pass the readiness check. The CLI wallet stays separate. See [architecture](docs/ARCHITECTURE.md) and [offline regression tests](tests/test_owner_tools.py).
 

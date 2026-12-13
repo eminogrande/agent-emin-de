@@ -30,6 +30,10 @@ flowchart TD
     Switch -->|Optional process| D
 ```
 
+## Owner chat with online tools enabled
+
+The owner trial requires `owner_tools` and hosted discovery. After activation, asking for a wallet balance opens a passkey approval when needed. Sending a public MCP URL discovers compatible reads. The owner’s short answer to a public lookup question goes to the displayed host. The [trial guide](../README.md#owner-requests-on-the-pi) covers supported inputs and examples.
+
 ## Pick what runs
 
 Merge the relevant keys into an existing owner configuration in `~/.emin/config.json`. Leave unrelated settings intact. Missing feature switches preserve the existing controls. Existing booleans still work. False blocks the feature, true keeps its configured paths. You can also use `off`, `local`, `hosted` or `both` for memory, reminders and discovery. The settings filter available paths. They never add a server or pair a wallet. Restart affected processes after a change.

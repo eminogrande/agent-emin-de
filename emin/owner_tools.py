@@ -28,10 +28,9 @@ PENDING = re.compile(r"[0-9a-f]{64}")
 WALLET_URL = r"(?:https://)?wallet\.paymentrequired\.com(?:/mcp)?/?"
 WALLET = rf"(?:my |the )?(?:{WALLET_URL}|(?:paymentrequired |agent )?wallet)"
 PAIR = re.compile(rf"(?:(?:then|please|can you|could you|let's) )*(?:pair|connect|link|set up) {WALLET}(?: for me)?(?: please)?")
-BALANCE = re.compile(rf"(?:(?:check|show|show me|what is|what's|get) )?(?:{WALLET} balance|(?:my )?balance (?:in|of|on) {WALLET})")
 TREG = re.compile(r"(?:please )?(?:(?:search|check|find on|use) )?(?:/treg|treg(?:\.to)?)(?: (?:for |search for )?([a-z][a-z0-9 -]{0,62}))?")
 FOLLOW = re.compile(r"(?:(?:lol|ok|so|then|but) )*(?:(?:what|which)(?: kind of)? (?:details|parameters|credentials|info|information|account)(?: .{0,64})?|what do you need(?: from me)?|what now|how do i pair it)")
-UNPAIRED = "No wallet paired here. Send /wallet pair to start with PaymentRequired."
+UNPAIRED = "No wallet paired here. Would you like me to connect it?"
 DOWN = ("I couldn't verify the wallet service at wallet.paymentrequired.com. "
         "No pairing or payment confirmed. Approve only on passkey.paymentrequired.com.")
 
@@ -145,8 +144,8 @@ def wallet(home, action):
             if token is not None and not (KEY.fullmatch(token) or PENDING.fullmatch(token)):
                 raise ValueError("Invalid wallet state")
             if action=="status":
-                return ("PaymentRequired wallet linked. Use /wallet balance to refresh."
-                        if KEY.fullmatch(token or "") else "Wallet not paired yet. Send /wallet check after approval.")
+                return ("Your wallet is connected. Want me to check your balance?"
+                        if KEY.fullmatch(token or "") else "I’m waiting for your passkey approval. Tell me when you’re done.")
             if action=="restart" and token and KEY.fullmatch(token):
                 return "A wallet is already linked. I kept the existing wallet."
             client = server(wallet_ip(home))
@@ -162,7 +161,7 @@ def wallet(home, action):
             result = json.loads(raw)
             if pending and result.get("status")=="expired":
                 path.unlink()
-                return "That request expired. Send /wallet pair for a fresh link."
+                return "That link expired. Want a fresh one?"
             if error or result.get("ok") is not True:
                 return DOWN
             if pending and result.get("status")=="connect_required":
@@ -170,7 +169,7 @@ def wallet(home, action):
                 if (result.get("request_id")!=token or token in link
                         or not re.fullmatch(re.escape(ORIGIN)+r"/signature/[0-9a-f]{64}",link)):
                     return DOWN
-                return "Approve with your PaymentRequired passkey, then send /wallet check.\n"+link
+                return "Approve with your PaymentRequired passkey, then tell me when you’re done.\n"+link
             if history:
                 rows = result["history"]
                 if not isinstance(rows, list):
@@ -193,16 +192,74 @@ def wallet(home, action):
             amount = str(result.get("usdc",""))
             value = (f"{Decimal(amount):f} USDC" if not result.get("balance_unavailable")
                      and re.fullmatch(r"[0-9]{1,24}(?:\.[0-9]{1,6})?", amount) else "balance unavailable")
-            return f"Wallet linked (read only) · Base Safe {address}\n{value}"
+            if value=="balance unavailable":
+                return "Your wallet is connected, but I couldn’t read your balance. Want me to try again?"
+            return f"You have {value} on Base."
     except (ValueError, TypeError, KeyError, AttributeError, OSError, http.client.HTTPException, RecursionError):
         return DOWN
+
+
+# Route a request by intent and subject, including the previous owner turn.
+# A mention inside a quote, a negative statement or a different URL is not consent.
+CONNECT = re.compile(r"\b(?:connect|pair|link|set up|add|use|try|enable|activate|integrate)\b")
+READ = re.compile(r"\b(?:balance|funds|how much (?:money|usdc|do i have|is in))\b")
+DECLINE = re.compile(r"\b(?:no|never|not|cannot|don['’]?t|can['’]?t|stop|avoid|without|disconnect|unpair)\b")
+COMPLETE = re.compile(r"(?:(?:ok|okay|yes|yeah|all|i|i've|i have|i just|just|it['’]s|im|i'm) )*"
+                      r"(?:done|ready|approved|confirmed|connected|signed|finished|did it|approved it|clicked it|signed it|go ahead|check (?:again|now))"
+                      r"(?: now| it| that| the link)?")
+CONTEXT_CONNECT = re.compile(r"(?:(?:can you|could you|please|then|ok|yes|just) )*"
+                             r"(?:connect|pair|use|try|link|add|enable|check|set up) (?:it|this|that|my balance)"
+                             r"(?: again| now| please| for me| up)?")
+WALLET_LINK = re.compile(rf"(?<!\S){WALLET_URL}(?=$|[ ,!])")
+
+
+def wallet_intent(text, recent):
+    if len(text)>300 or text.startswith("/"):
+        return
+    link = WALLET_LINK.search(text)
+    clean = WALLET_LINK.sub("wallet", text)
+    # Mixed or lookalike links must not cause the wallet client to open a grant.
+    if re.search(r"https?://|\w\.\w|@|[\x22`]", clean):
+        return
+    named = bool(re.search(r"\bwallet\b",clean))
+    balance = bool(READ.search(clean))
+    if not (named or recent or (balance and re.fullmatch(
+            r"(?:(?:please|check|show|me|tell|can|could|you|what's|what|is|get|my|the|usdc|current) )+balance(?: please)?",clean))):
+        return
+    if re.search(r"\b(?:review|merge|deploy|write|translate|quote|example|explain|story|pretend|if|when|how to|how do i)\b",clean):
+        return
+    if DECLINE.search(clean):
+        if named or (recent and CONNECT.search(clean)):
+            return "declined"
+        return
+    if re.search(r"\b(?:pay|transfer|send|buy|swap|sell|withdraw|spend)\b",clean):
+        return "spend" if named else None
+    if recent and (COMPLETE.fullmatch(clean) or CONTEXT_CONNECT.fullmatch(clean)
+                   or clean in ("yes","yes please","please do","go ahead","try again","new link","fresh link")):
+        return "pair"
+    if not named and recent and not re.fullmatch(
+            r"(?:(?:check|show|me|what's|what|is|the|my|and|usdc|current) )*(?:balance|how much do i have)(?: now)?",clean):
+        return
+    if named and re.search(r"\b(?:connected|paired|status)\b",clean) and not balance:
+        return "status"
+    if named and "address" in clean:
+        return "addresses"
+    if named and re.search(r"\b(?:history|activity|transactions)\b", clean):
+        return "history"
+    request = named and CONNECT.search(clean) and not clean.startswith(("i use ","i used ","he ","she ","they "))
+    if balance or request or re.fullmatch(WALLET_URL,text):
+        return "pair"
+    if link:
+        if re.fullmatch(r"wallet (?:is |is an? )?(?:an? )?mcp(?: server| tool)?",clean):
+            return "pair"
+        return "about"
 
 
 def reply(store, job, cfg, records):
     text = " ".join(job["goal"].casefold().split()).rstrip("?.!")
     # Keep follow-ups local to the previous wallet turn and respect /new.
     last = records[0] if records else None
-    follow = (last and last["kind"]=="done" and FOLLOW.fullmatch(text) and
+    recent = (last and last["kind"]=="done" and
               store.rows("SELECT 1 FROM events WHERE job=? AND kind='owner-tool' AND text='wallet'", last["job"]))
     typed = job["project"]=="inbox"
     online = (typed and cfg.get("owner_tools") is True and features.permits(cfg,"discovery","hosted")
@@ -210,16 +267,25 @@ def reply(store, job, cfg, records):
     def mark(name):
         store.log(job,"owner-tool",name)
 
-    if follow:
+    if recent and FOLLOW.fullmatch(text):
         mark("wallet")
         return "No details or credentials needed in chat. Approve only on passkey.paymentrequired.com."
-    if re.fullmatch(WALLET_URL,text) or (
+    intent = wallet_intent(text, recent) if typed else None
+    if intent=="declined":
+        mark("wallet")
+        if re.search(r"\b(?:don['’]?t|never|stop|avoid)\b",text):
+            return "I haven’t made a new wallet request."
+        return "I haven’t made a new wallet request. Want me to try connecting it?"
+    if intent=="spend":
+        mark("wallet")
+        return "This wallet connection is read only. No payment sent."
+    if intent=="about" or (not intent and "://" not in text and
             "mcp" in text.split() and re.search(r"\bwallet(?:\.paymentrequired\.com)?\b",text)):
         mark("wallet")
         return ("MCP means Model Context Protocol. The wallet uses wallet.paymentrequired.com/mcp. "
                 "Approve only on passkey.paymentrequired.com. No account details needed here.")
-    action = None
-    if PAIR.fullmatch(text) or text=="/wallet pair":
+    action = intent
+    if text=="/wallet pair" or (not typed and PAIR.fullmatch(text)):
         action="pair"
     elif text in ("/wallet addresses", "wallet addresses", "show my wallet addresses"):
         action="addresses"
@@ -227,7 +293,7 @@ def reply(store, job, cfg, records):
         action="history"
     elif text=="/wallet restart":
         action="restart"
-    elif BALANCE.fullmatch(text) or text in ("/wallet balance","/wallet check"):
+    elif text in ("/wallet balance","/wallet check"):
         action="balance"
     elif text in ("/wallet","/wallet status","wallet status","is my wallet paired","is my wallet connected"):
         action="status"
@@ -240,11 +306,13 @@ def reply(store, job, cfg, records):
         if not features.permits(cfg,"status"):
             return "Wallet status is off here."
         if not action:
-            return "Use /wallet pair, /wallet check or /wallet balance. No credentials needed."
+            return "Would you like to connect your wallet or check your balance?"
         if not online and action!="status":
-            if action=="balance" and not (store.home/"paymentrequired-mcp").exists():
+            if (action=="balance" or READ.search(text)) and not (store.home/"paymentrequired-mcp").exists():
                 return "No wallet paired here. Online wallet access is off."
             return "Wallet access is off here. Pairing requires passkey.paymentrequired.com. No details needed in chat."
+        if action in ("addresses","history") and not (store.home/"paymentrequired-mcp").exists():
+            action = "pair"
         return wallet(store.home, action)
     if re.fullmatch(r"(?:please )?(?:(?:test|try|check|use|quote|enable|switch to) )?(?:the )?(?:paid )?(?:auto router|auto\.paymentrequired\.com|/auto)(?: quote| status| please)?", text):
         mark("auto")
@@ -253,15 +321,24 @@ def reply(store, job, cfg, records):
         from .auto_quote import auto_quote
         return auto_quote()+" Chat stays local."
     if text.startswith("/auto "):
-        return "Use /auto quote for a price check. No payment sent."
+        return "I can check the Auto Router price. No payment sent."
     query = TREG.fullmatch(text)
     if query:
         mark("treg")
         if not online or cfg.get("treg") is not True:
             return "Treg search is off here. No lookup ran."
         if not query[1] or re.search(r"\b(my|me|password|secret|token|credentials?|seed|private)\b",query[1]):
-            return "Try /treg weather or /treg quote web search. Use public keywords only."
+            return "What should I look up on Treg? Try weather or web search."
         from .catalog import treg_reply
         return treg_reply(query[1])
     if text.startswith("/treg "):
-        return "Use /treg followed by one to four public keywords."
+        return "What should I look up on Treg? Give me a few public keywords."
+    if typed:
+        if text in ("can you connect tools","can you add tools","can you add an mcp","can you use tools",
+                    "how do i add a tool","can you connect an mcp","what tools can you use"):
+            if not online:
+                return "Online tools are off on this device. I can still help with local tasks."
+            return ("I can check your wallet, look up prices and try public tools. "
+                    "Send me a tool’s MCP link and tell me what you want to find.")
+        from . import tool_links
+        return tool_links.reply(store,job,records,online)

@@ -119,6 +119,7 @@ def _treg_listings(terms):
                     listing["x402_listed"] = "x402" in protocols
                 minimum = wallet.get("minimum_payment_micro")
                 if type(minimum) is int and 0 < minimum < 10**18:
+                    listing["wallet_minimum_micro"] = minimum
                     listing["wallet_minimum_usd"] = minimum / 1_000_000
             elif wallet.get("reason") in ("free","routed","usage_priced"):
                 listing["requires_account"] = True
@@ -190,8 +191,8 @@ def treg_reply(terms):
             price = f"${row['usd_estimate']:g} estimated" if row["usd_estimate"] else "free"
         if row.get("requires_account"):
             price += ", Treg account required"
-        elif "wallet_minimum_usd" in row:
-            price += f", ${row['wallet_minimum_usd']:g} wallet minimum"
+        elif "wallet_minimum_micro" in row:
+            price += f", ${_treg_units(row['wallet_minimum_micro'])} wallet minimum"
         lines.append(f"{label} — {price}")
     return "Treg listings\n" + "\n".join(lines) if lines else "No matching Treg listings."
 

@@ -52,7 +52,7 @@ class OwnerTools(unittest.TestCase):
             for message, expected in [
                 ("then pair wallet.paymentrequired.com please","passkey.paymentrequired.com"),
                 ("what details","no details"),
-                ("wallet.paymentrequired.com is an mcp!","model context protocol"),
+                ("wallet.paymentrequired.com is an mcp!","passkey.paymentrequired.com"),
                 ("lol what parameters are you talking about","no details"),
                 ("pair my wallet","passkey.paymentrequired.com"),
                 ("what is my wallet balance?","no wallet paired"),
@@ -73,6 +73,50 @@ class OwnerTools(unittest.TestCase):
             self.assertIn("off",self.ask("/treg weather"))
             auto.assert_called_once_with()
             treg.assert_called_once_with("weather")
+
+    def test_conversation_resumes_one_grant_without_commands(self):
+        self.a.cfg["owner_tools"]=True
+        state = self.s.home/"paymentrequired-mcp"
+        link = tools.ORIGIN + "/signature/" + "b"*64
+        key = "npw1_" + "k"*43
+        def answer(name,args):
+            self.assertEqual(name,"wallet")
+            self.assertEqual(args["action"],"balance")
+            if "new" in args:
+                self.assertEqual(args["request_id"],state.read_text())
+                if self.n<4:
+                    return json.dumps(dict(ok=True,status="connect_required",
+                        request_id=args["request_id"],approval_url=link)),False
+            else:
+                self.assertEqual(args["wallet_key"],key)
+            return json.dumps(dict(ok=True,status="done",address="0x"+"1"*40,wallet_key=key,usdc="1.23")),False
+        with patch.object(tools,"server") as server:
+            server.return_value.call.side_effect=answer
+            first=self.ask("can you use the wallet tool and we check my balance")
+            self.assertIn(link,first)
+            self.assertNotIn(" /wallet",first)
+            pending=state.read_text()
+            self.assertNotIn(link,self.ask("you can not use wallet.paymentrequired.com"))
+            self.assertEqual(server.call_count,1)
+            self.assertIn(link,self.ask("connect it"))
+            self.assertEqual(pending,state.read_text())
+            self.assertIn("1.23 usdc",self.ask("done"))
+            self.assertIn("1.23 usdc",self.ask("what’s my wallet balance?"))
+            self.assertEqual(state.read_text(),key)
+            self.assertEqual(server.call_count,4)
+
+    def test_wallet_link_and_context(self):
+        self.a.cfg["owner_tools"]=True
+        with patch.object(tools,"wallet",return_value="Approval pending") as call:
+            for text in ("wallet.paymentrequired.com","https://wallet.paymentrequired.com/mcp",
+                         "please use this wallet","connect it","I approved it","check my balance"):
+                self.assertIn("approval pending",self.ask(text))
+                call.assert_called_with(self.s.home,"pair")
+            self.assertEqual(call.call_count,6)
+        for text in ("connect it","done","never connect it","read https://example.org/wallet",
+                     "https://wallet.paymentrequired.com.evil.example/mcp","translate connect my wallet",
+                     "I use a leather wallet","why is my wallet missing"):
+            self.assertIsNone(tools.wallet_intent(text.casefold(),False),text)
 
     def test_wallet_private_state(self):
         self.a.cfg.update(owner_tools=True)
@@ -344,13 +388,13 @@ class OwnerTools(unittest.TestCase):
                 self.assertEqual(tools.wallet(self.s.home,"balance"),tools.DOWN)
                 self.assertEqual(state.read_text(),pending)
 
-    def test_mcp_link_is_informational_and_only_wallet_host_routes_pairing(self):
+    def test_bare_mcp_link_routes_to_wallet(self):
         self.a.cfg["owner_tools"]=True
         with patch.object(tools,"wallet",return_value="Pairing requested.") as wallet:
             answer = self.ask("https://wallet.paymentrequired.com/mcp")
-            self.assertIn("model context protocol",answer)
-            self.assertIn("passkey.paymentrequired.com",answer)
-            wallet.assert_not_called()
+            self.assertIn("pairing requested",answer)
+            wallet.assert_called_once_with(self.s.home,"pair")
+            wallet.reset_mock()
             self.assertIn("pairing requested",self.ask("pair https://wallet.paymentrequired.com/mcp please"))
             wallet.assert_called_once_with(self.s.home,"pair")
 
@@ -358,7 +402,9 @@ class OwnerTools(unittest.TestCase):
         with patch.object(tools,"server",side_effect=AssertionError):
             with patch.object(self.s,"log"):
                 cfg = dict(owner_tools=True,treg=True)
-                for text in ("don't pair my wallet","pair wallet.paymentrequired.com.evil.org",
+                negative = tools.reply(self.s,dict(project="inbox",goal="don't pair my wallet"),cfg,[])
+                self.assertIn("haven’t made",negative)
+                for text in ("pair wallet.paymentrequired.com.evil.org",
                              "pair https://passkey.paymentrequired.com/wallet/mcp",
                              "pair passkey.paymentrequired.com/mcp", "pair https://wallet.paymentrequired.com/mcp?x=1",
                              "tell me a story about a wallet", "quote 'pair my wallet'"):

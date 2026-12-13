@@ -47,6 +47,13 @@ class Discovery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 c.use(None,None,"worker","provider.0",{})
 
+    def test_exact_wallet_minimum(self):
+        row = dict(id="example", cost={"usd":0.001}, platform_eligible=True,
+                   wallet={"payable":True,"minimum_payment_micro":1000001})
+        with patch("emin.catalog.urllib.request.build_opener") as client:
+            client.return_value.open.return_value = io.BytesIO(json.dumps({"results":[row]}).encode())
+            self.assertIn("$1.000001 wallet minimum",catalog.treg_reply("example"))
+
     def test_usage_estimate_and_wallet_minimum_are_separate(self):
         rows = [
             dict(id="treg.web.search",cost={"usd":0.00015},platform_eligible=True,
@@ -63,7 +70,7 @@ class Discovery(unittest.TestCase):
         self.assertEqual(answer,{"source":"treg","callable":False,"matches":[
             {"name":"treg.web.search","usd_estimate":0.00015,"wallet_payable":False,"requires_account":True},
             {"name":"perplexity.web.search.fast","usd_estimate":0.001,"wallet_payable":True,
-             "x402_listed":True,"wallet_minimum_usd":0.01},
+             "x402_listed":True,"wallet_minimum_usd":0.01,"wallet_minimum_micro":10000},
             {"name":"provider.other","usd_estimate":0.01,"wallet_payable":True,"x402_listed":False}]})
         self.assertFalse(c.offers)
 
