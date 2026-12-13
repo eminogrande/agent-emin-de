@@ -241,8 +241,7 @@ class HTTP(LocalServer):
         self.respond = respond
         fail = False
         self.assertEqual(ask(),"free")
-        (self.s.home / "wallets").mkdir()
-        (self.s.home / "wallets/cea").touch()
+        self.enterContext(patch.object(pay, "wallet_status", return_value="configured"))
         account = wallet.return_value
         account.address = "0x" + "cd"*20
         with patch.object(pay,"balance",side_effect=[0,122,123,1000,1000]) as balance:
@@ -263,8 +262,7 @@ class HTTP(LocalServer):
         self.assertEqual(self.s.rows("select state from charges order by rowid"),[{"state":"paid"},{"state":"void"},{"state":"held"}])
 
     def test_unusable_auto_responses_fall_back_unsigned(self):
-        (self.s.home / "wallets").mkdir()
-        (self.s.home / "wallets/cea").touch()
+        self.enterContext(patch.object(pay, "wallet_status", return_value="configured"))
         self.a.cfg["auto"]["url"] = self.url
         job = self.job()
         for broken in ((402, {}, {}), (402, {}, {"Payment-Required":"e30="}),
@@ -276,8 +274,7 @@ class HTTP(LocalServer):
         self.assertFalse(self.s.rows("SELECT id FROM charges"))
 
     def test_auto_rechecks_holds_after_balance_lookup(self):
-        (self.s.home / "wallets").mkdir()
-        (self.s.home / "wallets/cea").touch()
+        self.enterContext(patch.object(pay, "wallet_status", return_value="configured"))
         self.a.cfg["auto"]["url"] = self.url
         job, other = self.job(), self.job()
         def balance(_):
@@ -351,7 +348,12 @@ class HTTP(LocalServer):
     def test_signed_payment_and_ambiguous_response(self):
         from eth_account import Account
         from eth_account.messages import encode_typed_data
-        account = pay.wallet(self.s.home, "cea", True)
+        # The simulated merchant below verifies an ephemeral test EOA.
+        key = Account.create()
+        account = self.enterContext(patch.object(pay, "wallet")).return_value
+        account.address = key.address
+        account.authorize.side_effect = lambda auth: "0x"+key.sign_typed_data(**pay.typed(auth)).signature.hex()
+        self.enterContext(patch.object(pay, "wallet_status", return_value="configured"))
         def enc(data):
             return base64.b64encode(json.dumps(data).encode()).decode()
         quote = dict(scheme="exact", network=pay.NETWORK, asset=pay.USDC, amount="123",

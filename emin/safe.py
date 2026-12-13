@@ -13,16 +13,18 @@ COSIGN = WALLET_ORIGIN + "/passkey/cosign"
 def request_signature(body):
     wallet_origin()  # Check for obsolete deployment settings before sending an agent signature.
     req = urllib.request.Request(COSIGN,json.dumps(body).encode(),{"Content-Type":"application/json"})
-    with urllib.request.build_opener(Direct).open(req,timeout=8) as resp:
+    with urllib.request.build_opener(urllib.request.ProxyHandler({}), Direct).open(req,timeout=8) as resp:
         return json.loads(resp.read(2048))["signature"]
 
 
 class Safe:
     def __init__(self, record):
+        if not isinstance(record, dict) or record.get("version") != 3:
+            raise ValueError("Expected an AgentCosigner Safe v3 pairing")
         self.device = Account.from_key(record["key"])
         self.address = to_checksum_address(record["address"])
         self.cosigner = to_checksum_address(record["cosigner"])
-        if (record.get("version")!=2 or self.device.address.lower()!=record["device"]
+        if (self.device.address.lower()!=record["device"]
                 or len({self.cosigner,self.address,self.device.address})!=3):
             raise ValueError("Invalid device binding")
 

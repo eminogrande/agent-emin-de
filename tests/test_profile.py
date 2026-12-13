@@ -41,10 +41,11 @@ class Profile(unittest.TestCase):
             self.assertIn("no wallet", self.ask("is there a wallet?", "wallet")[0])
             file = self.s.home / "wallets" / "cea"
             file.parent.mkdir(exist_ok=True)
-            file.write_text("private dummy")
+            file.write_text("private dummy"*20)
+            file.chmod(0o600)
             reply = self.ask("can i pay now?", "wallet", voice=True)
             self.assertEqual(len(reply),3)
-            self.assertIn("wallet set up", reply[1])
+            self.assertIn("wallet file", reply[1])
             self.assertIn("can’t make payments", reply[2])
             self.assertNotIn("private",str(reply))
             self.assertIn("off", self.ask("voice support?", "audio")[0])

@@ -172,7 +172,13 @@ class Purchases(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.s = runtime.setup(folder.name)
-        self.account = pay.wallet(self.s.home, "cea", True)
+        from eth_account import Account
+        # The simulated merchant below verifies an ephemeral test EOA.
+        key = Account.create()
+        self.account = self.enterContext(patch.object(pay, "wallet")).return_value
+        self.account.address = key.address
+        self.account.authorize.side_effect = lambda auth: "0x"+key.sign_typed_data(**pay.typed(auth)).signature.hex()
+        self.enterContext(patch.object(pay, "wallet_status", return_value="configured"))
         self.s.set_cap("cea", 12000)
         self.nonces = set()
         self.history = []

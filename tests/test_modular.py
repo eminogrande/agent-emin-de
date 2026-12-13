@@ -22,10 +22,58 @@ class Modular(unittest.TestCase):
         self.a = Agents(self.s)
         self.addCleanup(self.a.pool.shutdown)
 
+    def test_single_key_wallet_is_preserved_and_cannot_pay(self):
+        from emin import pay
+        path = self.s.home / "wallets" / "cea"
+        self.assertEqual(pay.wallet_status(self.s.home), "unpaired")
+        with self.assertRaisesRegex(ValueError, "pair NAME"):
+            pay.wallet(self.s.home, "cea")
+        self.assertFalse(path.exists())
+        path.parent.mkdir()
+        raw = secrets.token_bytes(32)
+        path.write_bytes(raw)
+        path.chmod(0o600)
+        with patch("pathlib.Path.read_bytes", side_effect=AssertionError):
+            with self.assertRaisesRegex(ValueError, "single-key wallet unsupported"):
+                pay.wallet(self.s.home, "cea")
+            self.assertIn("fresh EMIN_HOME", runtime.command(self.s, "/wallet")["wallet"])
+            self.assertIn("unsupported", pay.wallet_status(self.s.home))
+        self.assertEqual(path.read_bytes(), raw)
+        with patch.object(self.a, "infer", return_value={"content":"free"}) as infer:
+            self.a.model({}, "cea", [], [])
+            self.assertEqual(infer.call_args.args[-1], "free")
+
+    @unittest.skipUnless(importlib.util.find_spec("eth_account"), "optional signer")
+    def test_previous_safe_binding_and_reply_are_rejected(self):
+        from emin import pair, pay, safe
+        device = safe.Account.create()
+        record = dict(version=2, key=device.key.hex(), device=device.address.lower(),
+                      address="0x"+"11"*20, cosigner="0x"+"22"*20)
+        path = self.s.home / "wallets" / "cea"
+        path.parent.mkdir()
+        original = json.dumps(record)
+        path.write_text(original)
+        path.chmod(0o600)
+        with self.assertRaisesRegex(ValueError, "Safe v3"):
+            pay.wallet(self.s.home, "cea")
+        with self.assertRaisesRegex(ValueError, "Safe v3"):
+            pair.unlock(None, "pr2.old")
+        with self.assertRaisesRegex(ValueError, "Existing wallet"):
+            pair.pair(self.s.home)
+        self.assertEqual(path.read_text(), original)
+        path.write_text(json.dumps(dict(record, version=3)))
+        self.assertIsInstance(pay.wallet(self.s.home, "cea"), safe.Safe)
+
+    def test_balance_ignores_environment_proxies(self):
+        from emin import pay
+        with patch("urllib.request.build_opener") as opener:
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.read.return_value = json.dumps({"result":"0x"+"00"*32}).encode()
+            self.assertEqual(pay.balance("0x"+"11"*20), 0)
+            self.assertEqual(opener.call_args.args[0].proxies, {})
+
     def test_router_first_fallback_no_tools_replayed(self):
-        f = self.s.home / "wallets"
-        f.mkdir()
-        (f/"cea").touch()
+        self.enterContext(patch("emin.pay.wallet_status",return_value="configured"))
         self.s.submit("test","hi","chat")
         job = self.s.claim("chat")
         with patch.object(self.a,"infer",side_effect=[TimeoutError(),{"content":"free"}]) as fake:
@@ -57,7 +105,7 @@ class Modular(unittest.TestCase):
     def test_wallet_cosigns_the_same_safe_message_once(self):
         from emin import safe
         device, remote = safe.Account.create(), safe.Account.create()
-        signer = safe.Safe(dict(version=2, key=device.key, device=device.address.lower(),
+        signer = safe.Safe(dict(version=3, key=device.key, device=device.address.lower(),
                                 address="0x"+"11"*20, cosigner=remote.address))
         auth = {"from":signer.address, "to":"0x"+"33"*20, "value":"1", "validAfter":"1",
                 "validBefore":"2", "nonce":"0x"+"44"*32}
@@ -80,6 +128,7 @@ class Modular(unittest.TestCase):
                     sign.assert_called_once_with(message)
                 request = opener.return_value.open.call_args.args[0]
                 self.assertEqual(request.full_url, origin + "/passkey/cosign")
+                self.assertEqual(opener.call_args.args[0].proxies, {})
                 body = json.loads(request.data)
                 self.assertEqual(set(body), {"authorization", "agent_signature"})
                 self.assertEqual(body["authorization"], auth)

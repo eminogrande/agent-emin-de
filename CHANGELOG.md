@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 · Safe-only payments
+
+- Require v3 AgentCosigner Safe bindings and encrypted `pr3.` replies. Reject v2 files and replies before using their keys. Leave legacy raw keys untouched, exclude them from paid Auto and explain how to pair a separate Safe.
+- Send balance and co-signature requests without environment proxies. Test raw key refusal, private wallet status and transport settings.
+
 ## 2026-12-13 · Private replies and fresh chats
 
 - Drop unsent Inbox and reminder lists after reset, even on a delayed retry. Keep scheduled deliveries independent.

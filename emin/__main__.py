@@ -88,8 +88,9 @@ def main():
             raise
     elif cmd == "wallet":
         from .pair import registration
-        if (s.home / "wallets" / "cea").exists():
-            print("Shared CEA · Base USDC ·", wallet(s.home, "cea").address)
+        from .pay import wallet_status
+        if wallet_status(s.home) != "unpaired":
+            print("Paired Safe · AgentCosigner · Base USDC ·", wallet(s.home, "cea").address)
         else:
             print(registration(" ".join(args)))
             print("Pair from your own terminal with python3 -m emin pair", *args)
