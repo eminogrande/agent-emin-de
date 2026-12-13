@@ -6,6 +6,10 @@ The Pi keeps the owner inbox, revisions and spending key. A hosted scheduler can
 
 When `cea_model` is `local`, the same chat loop uses SOUL and recent messages but offers no actions. Only the validated loopback URL and model ID are used. Work pauses and local errors never route to Auto.
 
+The owner command `/new` records a chat boundary in the existing event journal, in the inbound transaction for WhatsApp. Subsequent chat prompts exclude older job IDs, including replies that finish late. The chat log remains available and previous jobs can still finish. Active work, notes and reminders have independent lifetimes.
+
+The optional scenario script uses packaged settings, a fresh directory and the real chat loop. A loopback model replaces the payment path. Only the fixed handoff case runs the project and worker loops, with paid discovery and external tools disabled. The test server runs separately from the agent and is never started by the service.
+
 In hosted mode the first greeting has no tools. Subsequent CEA turns include up to four short recent messages, up to four active job summaries and on-demand memory. A free inference timeout can enqueue a tool-free local draft outside the CEA queue. WhatsApp voice notes have a separate durable SQLite queue. Their local transcripts never enter inference automatically.
 
 ## Python preview · separate entry point

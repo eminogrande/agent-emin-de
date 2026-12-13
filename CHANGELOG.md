@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Private Pi trials and fresh chat
+
+- Omit empty local OptMem setup instructions from project and worker prompts.
+- Added a local scenario runner and optional practice page with disposable OptMem, job control and a worker file check. Local production tool permissions are unchanged.
+- Added `/new` to start fresh in WhatsApp or the terminal while keeping the journal, notes and active work.
+
 ## 2026-12-13 · Opt-in local conversation
 
 - Added local-only chat for WhatsApp and the terminal. It keeps SOUL and recent conversation, pauses work, and never sends tools, credentials or payment requests. A failed local request stays local. Default routing is unchanged.

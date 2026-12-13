@@ -28,6 +28,9 @@ def setup(path):
 def command(s, text, origin=None, tx=None):
     """Commands bypass inference. Natural language always enters the CEA inbox."""
     name, _, rest = text.strip().partition(" ")
+    if name == "/new" and not rest:
+        s.new_chat(tx)
+        return {"reply": "Fresh chat. Your saved notes and tasks are still there."}
     if name == "/wallet":
         from .pair import registration
         if (s.home / "wallets" / "cea").exists():
@@ -49,7 +52,7 @@ def command(s, text, origin=None, tx=None):
         project, _, goal = rest.partition(" ")
         job = s.submit(project, goal, origin=origin, tx=tx)
     elif name.startswith("/"):
-        raise ValueError("Commands: /local question, /wallet [name], /status [id], /work project goal, /steer id change, /pause id, /resume id, /stop id")
+        raise ValueError("Commands: /new, /local question, /wallet [name], /status [id], /work project goal, /steer id change, /pause id, /resume id, /stop id")
     else:
         job = s.submit("inbox", text, "chat", origin, tx=tx)
     return {"job": job, "state": "received"}
