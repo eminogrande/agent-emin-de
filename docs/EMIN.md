@@ -168,6 +168,30 @@ The default is the loopback server on port 9931. Use `--url http://127.0.0.1:POR
 
 On an x86-64 CPU running llama.cpp b12977 with four threads, LiquidAI LFM2.5-350M Q4_K_M passed 3/8 exact text and 3/12 strict CEA checks. LFM2.5-1.2B-Instruct Q4_K_M passed 4/8 and 5/12. The smaller model attempted a stop on a negative instruction. Keep local fallback text-only. These small fixtures measure this prompt and tool contract. They do not establish Pi speed or general model quality.
 
+### Daily workflow trials
+
+Use a separate checkout and the actual loopback port. Leave the WhatsApp service running unchanged. Each command is independent. A failed case exits nonzero so run both variants even if the first fails.
+
+```sh
+python3 scripts/daily.py --port 9931
+python3 scripts/daily.py --port 9931 --no-memory
+python3 scripts/check-services.py
+```
+
+The first two commands use the packaged SOUL, temporary state and real coordinator loop with a local model. They never call Auto or merchants. They cover a visa watch, privacy questions, ambiguous money instructions, quoted text, a read-only GitHub review and a German flight search. The last three turns change, pause and stop only the flight search. Review the actual replies too. A pass checks key constraints and actions, not every claim in a reply. An unexpected call counts even if validation blocked it.
+
+Compare the same model and settings. The summary counts input tokens for the first model request of each turn when reported, excluding follow-up calls. `--no-memory` removes memory from these trials only. See [private trials](#private-pi-trials) for the separate reset, recall and worker file checks. Keep local chat text-only while there are unwanted actions.
+
+The last command contacts live public services. It checks registration markup, the HTTP and MCP catalogs, an actual sponsored reply and unsigned Base USDC quotes for paid chat, memory, Vault and Browser. A quote proves neither settlement nor access to stored data.
+
+For the optional browser test, use Python 3.12 in a test environment with eth-account 0.13.7, Playwright and a compatible Chromium. Set `EMIN_TEST_CHROMIUM` to its executable.
+
+```sh
+EMIN_TEST_CHROMIUM=/absolute/path/to/chromium python3 -m unittest discover -s tests -p 'test_daily.py' -v
+```
+
+The tests use a disposable signer, a simulated merchant and a fake inbox. The test driver connects a private login to an intercepted portal, saves a draft, simulates owner confirmation, restores the session twice and checks for one approval alert. No real portal, WhatsApp delivery or settlement is involved. Before testing with real accounts, keep passwords and session links out of model input and verify the private handoff independently.
+
 ### Private Pi trials
 
 Use a separate checkout. Leave the live WhatsApp service, wallet, fallback and model selection alone. Run one model at a time and set the port to the actual model server. The commands below assume LFM3 on 9931 or an already running Tarkh server on 8080. Use `--model ID` if discovery is unavailable.

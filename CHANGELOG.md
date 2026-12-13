@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Daily workflow trials
+
+- Compare 11 English and German requests with and without memory in a separate loopback trial. Report first-call input tokens, latency and unexpected actions.
+- Return one compact result for an exact local tool name. Clarify Vault inputs and let the harness supply the browser request ID.
+- Verify public wallet, catalog, MCP, free chat and paid challenges. Rehearse duplicate reminders, corrections, Auto outages, shared spending, lost receipts and an optional browser visa check in isolated tests.
+
 ## 2026-12-13 · Private Pi trials and fresh chat
 
 - Omit empty local OptMem setup instructions from project and worker prompts.

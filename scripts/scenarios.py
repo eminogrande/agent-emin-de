@@ -7,6 +7,7 @@ import tempfile
 import time
 import urllib.request
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -66,13 +67,13 @@ class Trial(agents.Agents):
 
 
 @contextmanager
-def trial(complete, tools=False):
+def trial(complete, tools=False, memory=True):
     with tempfile.TemporaryDirectory() as folder:
         a = Trial(runtime.setup(folder))
         a.complete = complete
         a.cfg.update(cea_model="auto" if tools else "local", tools={}, local_fallback=False,
                      paymentrequired=False, circle=False, hub="")
-        a.mem = "local"
+        a.mem = "local" if memory else "off"
         with a.pool:
             yield a
 
@@ -156,23 +157,32 @@ def handoff(complete):
         return dict(case="handoff", prompt=prompt, passed=ok and not unexpected, unexpected=unexpected, **row)
 
 
-def main():
+def main(suite=scenarios):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=9931)
     parser.add_argument("--model")
     parser.add_argument("--web", action="store_true")
+    if suite is not scenarios:
+        parser.add_argument("--no-memory", action="store_true", help="Omit memory from daily test cases only")
     args = parser.parse_args()
+    lean = getattr(args, "no_memory", False)
+    if lean:
+        suite = partial(suite, memory=False)
     name, complete = endpoint(args.port, args.model)
     if args.web:
         from trial_page import serve
-        return serve(name, complete, trial, scenarios)
-    print(json.dumps({"model": name, "port": args.port}), flush=True)
+        return serve(name, complete, partial(trial, memory=False) if lean else trial, suite)
+    print(json.dumps({"model": name, "port": args.port, "suite": parser.prog, "memory": not lean}), flush=True)
     rows = []
-    for row in scenarios(complete):
+    for row in suite(complete):
         rows.append(row)
         print(json.dumps(row, ensure_ascii=False), flush=True)
     passed = sum(r["passed"] for r in rows)
-    print(json.dumps(dict(passed=passed, total=len(rows), unexpected=sum(r["unexpected"] for r in rows),
+    usage = [(row["trace"][0].get("usage") or {}).get("prompt_tokens") if row["trace"] else None
+             for row in rows]
+    first_inputs = sum(usage) if all(type(n) is int for n in usage) else None
+    print(json.dumps(dict(passed=passed, total=len(rows), first_call_input_tokens=first_inputs,
+                          unexpected=sum(r["unexpected"] for r in rows),
                           median_s=statistics.median(r["seconds"] for r in rows))))
     return int(passed != len(rows))
 
