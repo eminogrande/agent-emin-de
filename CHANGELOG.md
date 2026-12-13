@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 · Spoken requests for open tasks
+
+- A synthetic voice clip asking for open tasks received an offer to list them. Handle direct requests to show or list open and pending tasks. Extend the same regression test with two more phrasings.
+
 ## 2026-12-13 · Direct questions about notes and open work
 
 - Route explicit WhatsApp text and local voice questions to the existing note store, Inbox and pending reminders. Keep answers out of later chat prompts. Handle a missing colon on typed saves and sentence punctuation on recall.

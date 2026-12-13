@@ -71,6 +71,8 @@ class OwnerReads(unittest.TestCase):
         self.ask("Start a new chat")
         self.assertIn("lighthouse", self.ask("Show me my inbox"))
         self.assertIn("lighthouse", self.ask("What’s still on my list?", spoken=True))
+        self.assertIn("lighthouse", self.ask("Could you show me my open tasks?", spoken=True))
+        self.assertIn("lighthouse", self.ask("List my pending tasks."))
         task, = board.list()
         board.edit(dict(op="archive", id=task["id"], revision=task["revision"]))
         self.assertNotIn("lighthouse", self.ask("Show me my inbox"))

@@ -92,8 +92,9 @@ def owner_read(s, db, body, mid):
     """Handle one direct owner question. Never interpret a transcript as a command."""
     phrase = " ".join(body.casefold().split()).replace("’", "'").rstrip(".?!")
     phrase = re.sub(r"^(?:(?:can|could) you )?(?:please )?", "", phrase).removesuffix(" please")
-    if phrase in ("show my inbox", "show me my inbox", "what's in my inbox", "what is in my inbox",
-                  "show my tasks", "show me my tasks", "what tasks do i have left", "what's still on my list",
+    show_tasks = re.fullmatch(r"(?:show|list)(?: me)? my (?:(?:open |pending )?tasks|inbox)", phrase)
+    if show_tasks or phrase in ("what's in my inbox", "what is in my inbox",
+                  "what tasks do i have left", "what's still on my list",
                   "what's on my list", "what's on my to-do list", "what's still open",
                   "what other unfinished business do we have", "what unfinished business do we have",
                   "zeig meinen posteingang", "zeig mir meinen posteingang", "zeig mir meine aufgaben",
