@@ -1,5 +1,22 @@
 # agent-emin-de
 
+## Owner requests on the Pi
+
+Ask in ordinary language or send a tool link. The owner chat checks for tools before asking the local model to answer. Pairing never requires account details in a message.
+
+| Owner message | What happens with the test profile enabled |
+| --- | --- |
+| “Can you use the wallet tool and we check my balance?” or `wallet.paymentrequired.com` | Read the balance if linked. Otherwise offer one passkey approval link. |
+| “Connect it” after a wallet question | Reuse a pending request. |
+| “Done” after approving on `passkey.paymentrequired.com` | Fetch the grant, keep the key private and return the Base USDC balance. |
+| “Show my wallet addresses” or “Show my wallet history” | Show test identities or count local operations. Leave these addresses unfunded. |
+| “Test Auto Router” or “Search treg.to for weather” | Check the current quote or public directory without paying. |
+| `https://learn.microsoft.com/api/mcp` followed by “Azure Functions” | Discover a public search tool, ask for a topic and return a short extract. The public topic goes to Microsoft. |
+
+Send a public HTTPS endpoint ending in `/mcp` or identify the link as an MCP in the message. The assistant remembers compatible tool names and addresses. Try “use Microsoft docs search for storage” later. It can run simple, explicitly read-only tools that take no inputs or one short public text input. It can list other tools but cannot operate arbitrary authenticated, paid, multi-input or write tools. Use trusted links only. A server’s read-only declaration is self-reported.
+
+For the owner trial, `owner_tools: true` enables these typed network requests. Treg also requires `treg: true`. The isolated HTTP probe stays offline. Voice and captions cannot start a grant. The Pi sends wallet requests to `https://wallet.paymentrequired.com/mcp`. It checks the service identity and read-only actions before sharing a private request ID or key. For this trial the installer also supplies a private, numeric wallet IP. The agent connects directly to that address while verifying the TLS certificate for the wallet host. A missing or unavailable address stops pairing. No DNS or proxy fallback can select the existing service. The wallet starts a grant with `https://passkey.paymentrequired.com/mcp` and returns a browser approval link on that origin. The release can be installed with the owner switches off. Enable the trial only after both services pass the readiness check. The CLI wallet stays separate. See [architecture](docs/ARCHITECTURE.md) and [offline regression tests](tests/test_owner_tools.py).
+
 ## Assistant at a glance
 
 [How the agent knows its setup](docs/SETUP.md) · [Offline modules and switches](docs/LOCAL-TOOLS.md) · [What decides the answer?](docs/DECISIONS.md) · [All components and source files](docs/ASSISTANT-MAP.md#which-part-does-what) · [Edit scenarios](scripts/assistant-cases.json) · [Read the replies](docs/ASSISTANT-RESULTS.md) · [Run a test](docs/ASSISTANT-TESTS.md) · [One MCP server per capability](https://github.com/eminogrande/agent-emin-de/issues/22)
@@ -21,6 +38,8 @@ A device can keep voice and memory local while using paid Auto for chat. With bo
 **Try a voice note.** Ask one question, then try a request with two jobs and a restriction. Check the brief paraphrase and the answer separately. Ordinary text gets up to three bubbles. Voice can add a short preview. Ordinary voice chat stays in the journal and reaches the Inbox for review. Direct lookups bypass generation and task proposals. No automatic dispatch.
 
 **Try a link.** Ask “Can you use iban.paymentrequired.com, please?” then ask if it can be connected. The assistant checks a small local directory and configured endpoints. A match does not establish account access. See [what you can edit and what code enforces](docs/PI-ASSISTANT.md#where-behavior-lives).
+
+**Check a search price.** Enable [Treg discovery](docs/LOCAL-TOOLS.md) and ask a worker to use `find` with `treg web search`. For a live price check use `treg quote web search`. The worker sends a fixed public sample to Perplexity Fast through Treg and stops at the payment request. An estimated $0.001 search can require 0.01 USDC upfront. No funds move. Use `treg free` for listings that require a Treg account but have no usage fee.
 
 [Daily check-ins](docs/DAILY.md) use an editable [reflection preset](emin/skills/reflection/SKILL.md). After a long break the assistant waits for you to write. Scheduled messages start only after you choose a time zone. Type `pause check-ins` to stop them.
 

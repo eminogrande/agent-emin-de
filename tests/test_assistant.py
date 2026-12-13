@@ -657,6 +657,17 @@ class PiAssistant(unittest.TestCase):
         self.assertLessEqual(len(prompt[-3]["content"]),320)
         self.assertEqual(self.drain()[-1],"friday")
 
+    def test_private_review_request_is_never_restored(self):
+        self.message("Write about /signature/example","private")
+        job=self.s.claim("chat")
+        self.s.log(job,"notice","review")
+        self.s.finish(job,"Nothing has started.")
+        self.drain()
+        self.message("what did not start?","follow")
+        with patch.object(self.a,"model",side_effect=AssertionError):
+            self.a.run(self.s.claim("chat"))
+        self.assertIn("which request",self.drain()[0].lower())
+
     def test_old_notice_keeps_the_owners_request(self):
         self.message("Write the Berlin article","article")
         job=self.s.claim("chat")

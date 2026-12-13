@@ -31,6 +31,10 @@ def command(s, text, origin=None, tx=None):
     if name == "/new" and not rest:
         s.new_chat(tx)
         return {"reply": "Fresh chat. Your saved notes and tasks are still there."}
+    if (name in ("/wallet","/treg","/auto") and (origin or "").startswith("wa:")
+            and os.getenv("EMIN_ASSISTANT")=="1"):
+        job = s.submit("inbox",text,"chat",origin,tx=tx)
+        return {"job":job,"state":"received"}
     if name == "/wallet":
         from .pair import registration
         if (s.home / "wallets" / "cea").exists():
