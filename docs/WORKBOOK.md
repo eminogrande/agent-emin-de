@@ -95,3 +95,9 @@ Ran [14 turns](../scripts/voice_check.py) through one disposable WhatsApp conver
 | Language change | A German question got an English answer after several English turns. |
 
 Unsigned external probes were separate from this chat. The wallet registration page returned 200. Two starter requests returned 503. Two paid Auto requests returned valid 0.001 USDC quotes. HTTP and MCP each advertised 11 hub operations with an extended timeout after initial timeouts. The separate IBAN server listed five methods. Browser, vault and memory gave quotes only. No wallet pairing, funds, account access or paid completion were tested. See [router follow-up](https://github.com/eminogrande/router/issues/54#issuecomment-7674172737).
+
+### 2026-12-13 · Does the assistant know what it can read?
+
+A user could save something and hear that the assistant had no memory. Replayed English and German questions before and after a reset. Explicit note and task reads worked. Ordinary chat missed the facts. The E5 sorter labels a copy of the conversation. It never supplied those records to ordinary chat.
+
+Tried one matching record in the test runner. All six development lookups worked. Tightening the margin fixed two unwanted reads on the same prompts. Fresh wording still caused two incorrect reads and two missed lookups. Keep it isolated. Next, separate capability questions from requests for personal content and check the source before scoring the prose. Never infer authorization from similarity. [Results and actual replies](ASSISTANT-RESULTS.md) · [Editable cases](ASSISTANT-TESTS.md) · [MCP roadmap](https://github.com/eminogrande/agent-emin-de/issues/22)

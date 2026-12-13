@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Editable assistant rehearsals
+
+- Map local and hosted components with individual icons, model names, responsibilities and connection status. Track independent MCP servers in [issue 22](https://github.com/eminogrande/agent-emin-de/issues/22).
+- Add [editable multi-turn tests](docs/ASSISTANT-TESTS.md), separate coaching examples, directory checks and an unsigned MCP inventory. Publish [measured replies](docs/ASSISTANT-RESULTS.md) including failures.
+- Keep E5 retrieval in disposable tests after two unwanted Inbox reads on fresh questions. No live prompt, tool permissions, wallet or Pi changes.
+
 ## 2026-12-13 · Voice intent and local service checks
 
 - Remove the typed transcript replay triggers. Use editable chat and voice instructions for a brief request and response. Limit ordinary assistant replies to three bubbles, plus an optional voice preview.

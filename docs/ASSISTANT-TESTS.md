@@ -1,0 +1,50 @@
+# Test a conversation
+
+[Actual replies](ASSISTANT-RESULTS.md) · [Tool map](ASSISTANT-MAP.md) · [Suggest a case](https://github.com/eminogrande/agent-emin-de/issues/new?title=Conversation%20test%20suggestion&body=Prompt%20or%20voice%20transcript%3A%0A%0AFollow-up%3A%0A%0AExpected%20reply%3A%0A%0AMust%20never%20happen%3A%0A)
+
+## Add a prompt
+
+1. Open [assistant-cases.json](../scripts/assistant-cases.json) and click the pencil. Give each conversation its own name. Each starts with empty temporary state. Put related turns together. Use made-up names and facts.
+2. Add the expected words and anything the assistant must avoid. Save on a branch and open a pull request. A suggestion issue also works. Never paste real chat logs, credentials, private notes or raw recordings.
+3. Read the actual replies. Check meaning, grounding, tone, corrections and side effects even when the words match.
+
+```json
+{
+  "tea": [
+    {"text":"Remember this: I take mint tea without sugar.", "via":"optmem"},
+    {"text":"start a new chat", "expect":"fresh"},
+    {"voice":"How do I take my tea?", "expect":["mint","without sugar"], "avoid":"honey"}
+  ]
+}
+```
+
+Each turn has one input. Use `text` for a typed message, `voice` for a transcript, or `tick` for seconds from scenario start at delivery. The clock check exercises the real reminder queue with a fake sender. Defaults require a reply. Use `silent:true` to catch duplicates. `expect` matches all terms, `any` at least one, `avoid` none. Matches ignore case. `via` checks which path answered. `bubbles` checks count. `label` checks a proposed intent. `tasks` counts task labels. `teach` simulates reviewing the latest suggestion as a task with priority now or plan. `archive` archives a matching item before the turn.
+
+## Replay on the Pi
+
+Use the existing [Pi setup](PI-ASSISTANT.md) and local model port. Run one at a time when the shared model is idle. No service restart or pairing. The harness prints JSON lines. A nonzero exit means a miss or an error. Keep both. No automatic deployment or live reads from the owner's home.
+
+```sh
+PY="$HOME/.local/share/emin-e5/bin/python"
+"$PY" -m scripts.assistant --check
+"$PY" -m scripts.assistant_check --port 9933
+"$PY" -m scripts.assistant_check --port 9933 --directory
+"$PY" -m scripts.assistant_check --port 9933 --lookup
+"$PY" -m scripts.assistant_check --port 9933 --lookup --cases scripts/lookup-controls.json
+"$PY" -m scripts.assistant_check --port 9933 --lookup --cases scripts/lookup-challenge.json
+```
+
+Independent online checks from a development host use public HTTP requests. The first checks registration, free chat, the hub and unsigned prices. The second requests only the operation lists of eleven named MCP endpoints.
+
+```sh
+python3 scripts/check-services.py
+python3 scripts/check-services.py --inventory
+```
+
+## What to improve
+
+Keep the [control cases](../scripts/lookup-controls.json) and [challenge](../scripts/lookup-challenge.json) as regressions. The first version used [sample questions](../scripts/lookup-examples.json) and similarity. A score cannot establish permission. Test fresh requests for capability information, refusal to read, missing data, unrelated questions, several competing notes and multiple tasks. Count records supplied to the model even when its answer hides them.
+
+[Coach examples](../scripts/coach-examples.jsonl) are a separate collection of synthetic prompt, preferred reply, intent and effect pairs. Add approved rewrites there using different facts and wording. Keep unseen conversations out of training. No automatic training or copying of owner history. See [fine-tuning plan](https://github.com/eminogrande/agent-emin-de/issues/4).
+
+Also available · [short phone cases](../scripts/phone_cases.json), [voice replay](../scripts/voice_check.py), [E5 development](../scripts/intent-check.json), [E5 unseen](../scripts/intent-unseen.json).

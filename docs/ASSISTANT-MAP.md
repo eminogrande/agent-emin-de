@@ -4,6 +4,58 @@
 
 [What is editable, automatic or enforced](PI-ASSISTANT.md#where-behavior-lives)
 
+## Which part does what?
+
+[Edit a conversation](../scripts/assistant-cases.json) · [See actual answers](ASSISTANT-RESULTS.md) · [Test guide](ASSISTANT-TESTS.md) · [Independent MCP servers, issue 22](https://github.com/eminogrande/agent-emin-de/issues/22)
+
+### Local pieces
+
+| Piece | Job | Boundary on Pi 012 |
+| --- | --- | --- |
+| 📨 WhatsApp | Owner messages and replies | Needs a connection for delivery. Photos supply captions only. |
+| 🍓 Pi bridge | Routes text and transcribed speech into local queues | Typed owner controls can bypass generation. |
+| 🎙️ Voice | LiquidAI LFM3 Audio 2B Q4_K_M with its matching projector | Local speech to text. The new lab starts with the transcript. |
+| 🧑‍💼 CEA | Coordinates conversations and follow-ups | Local mode, no autonomous tool calls. |
+| 💬 Chat | AtomicChat LFM3-1.7B Uncensored AD Q4_K_M, thinking off | Generates short answers. It cannot inspect a database by itself. |
+| 📓 Journal | Stores jobs, answers and recent context | A new chat hides past conversation from normal replies. |
+| ✍️ Style | WHATSAPP.md and VOICE.md | Editable wording. The bridge limits bubbles. |
+| 🧭 E5 | Xenova/multilingual-e5-small, quantized ONNX, turns similar text into nearby vectors | A small classifier labels each part. Teach updates the classifier using up to 256 corrections. Splitting and initial priority still use rules. |
+| 📥 Inbox | Stores suggestions and reviewed tasks in SQLite | “Show my inbox” reads the list. A suggestion never starts work. |
+| 🧠 OptMem | Stores explicit personal notes using [memo](../src/memo) | “Remember this: …” and “Recall: …” by text survive a reset. Ordinary chat has no general lookup. |
+| ⏰ Reminders | Schedules owner messages locally | Typed requests, independent of the chat model. |
+| 📅 Scheduled tasks | Runs recurring work | Local check-ins use the owner’s clock when enabled. Hosted task operations are separate. |
+| 🪞 Reflection | Reads a reviewed task or saved plan in a limited context | The return prompt requires a new message after the gap. Silence alone sends nothing. |
+| 📝 Drafts | Writes from supplied text locally | A typed request produces a private draft. Publishing is separate. |
+
+### Connections and services
+
+The [last Pi report](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md) shows no owner time zone configured. Morning and evening check-ins are off. The Pi has no paired wallet and no callable tools in the reported model profile. The [directory in PR 20](../emin/services.json) recognizes 16 addresses locally. The network results below are independent developer probes on 13 December. “Listed” means the server returned operation names. A price means an unsigned request reached a payment challenge. Neither proves a completed operation.
+
+| Piece | Job | Probe or missing step |
+| --- | --- | --- |
+| 🧰 Discovery | Identify a service and describe it | Link and follow-up tested for every directory entry. No install. |
+| 👛 Wallet | Pair an owner account and fund calls | Listed. Registration page loaded. No Pi pairing. |
+| 🔏 Signer | Review and sign outside the model | Recognized link. No signing test. |
+| 🔀 Auto | Select remote inference | Free returned 503. Paid quoted 0.001 USDC. No completion. |
+| 🎛️ Router | Model and job operations on router.paymentrequired.com | Listed separately from Auto. |
+| 🧩 Tools hub | Expose shared HTTP and MCP operations | 11 operations including hosted tasks, memory and GitHub review. |
+| 🗃️ Hosted memory | Notes keyed by paying wallet | Recall quoted 0.001 USDC. Separate from local OptMem. |
+| 🗂️ Managers | Split a project and track results | Delegation off. |
+| 🛠️ Workers | Execute scoped jobs, optionally in Orbs | No Pi dispatch in this run. |
+| 🐙 GitHub | Review a public file | Hub lists github.review. [First real blog test](https://github.com/eminogrande/agent-emin-de/issues/21) pending. |
+| 🌐 Browser | Reuse a browser session | Open quoted 0.01 USDC. |
+| 🔐 Vault | Store private records | Listed. List quoted 0.001 USDC. |
+| ✉️ Mail | Create mailboxes and handle mail | Listed. |
+| 📬 Wallet mail | Read email sent to a wallet at inbox.paymentrequired.com | Listed. Separate from the Pi task Inbox. |
+| 📞 Calls | Quote and place calls | Listed. |
+| ☎️ Phone | Conduct phone interviews | Link only. |
+| 🏦 IBAN | Connect a euro account and request transfers | Listed. [Account connection](https://github.com/eminogrande/agent-emin-de/issues/19) pending. |
+| 💳 Banking | Manage a bank account or cards | Listed. |
+| 💸 Remit | Send money to Tanzania | Listed. |
+| ₿ Buy Bitcoin | Create checkout links | Listed. |
+| 🔎 treg | Find third-party tools | Link only. |
+| 🟠 Circle | Find paid services | Link recognized. Worker discovery off. |
+
 ## Connection review on 13 December 2026
 
 | Path | Last evidence | Next proof |
@@ -20,16 +72,16 @@ Solid lines show the reported local setup. Dotted lines show missing connections
 
 ```mermaid
 flowchart TD
-    WA["WhatsApp"] --> Intake["Text or local transcription"]
-    Intake --> Chat["LFM3 chat"]
-    Intake --> Board["E5 Inbox proposals"]
-    WA -->|Typed controls| Notes["Local notes and reminders"]
-    Chat -.->|Proposed| Match["Local tool directory"]
-    Match -.->|No execution| Hub["Hub and external catalogs"]
-    Chat -.->|Disabled| PM["Manager and workers"]
+    WA["📨 WhatsApp"] --> Intake["🍓 Text or local transcription"]
+    Intake --> Chat["💬 LFM3 chat"]
+    Intake --> Board["📥 E5 Inbox proposals"]
+    WA -->|Typed controls| Notes["🧠 Local notes and reminders"]
+    Chat -.->|Proposed| Match["🧰 Local tool directory"]
+    Match -.->|No execution| Hub["🧩 Hub and external catalogs"]
+    Chat -.->|Disabled| PM["🗂️ Manager and workers"]
     PM -.-> Hub
-    PM -.-> Auto["Auto"]
-    Signer["Wallet pairing code"] -.->|Unpaired| Wallet["Owner wallet"]
+    PM -.-> Auto["🔀 Auto"]
+    Signer["🔏 Wallet pairing code"] -.->|Unpaired| Wallet["👛 Owner wallet"]
     Wallet -.->|Paid inference| Auto
     Wallet -.->|Paid tools| Hub
 ```
@@ -40,32 +92,32 @@ The live profile has an empty tool map and a hub URL. [Pairing](../emin/pair.py)
 
 ```mermaid
 flowchart TD
-    Me["You on WhatsApp"] --> WA["Owner's WhatsApp bridge"]
-    WA -->|Voice note| Speech["LFM3 Audio"]
-    Speech -->|Transcript as chat| Jobs["Local journal and queues"]
+    Me["👤 You on WhatsApp"] --> WA["📨 Owner's WhatsApp bridge"]
+    WA -->|Voice note| Speech["🎙️ LFM3 Audio"]
+    Speech -->|Transcript as chat| Jobs["📓 Local journal and queues"]
     WA -->|Chat or caption| Jobs
-    WA -->|Typed note or recall| Notes["Personal OptMem notes"]
-    WA -->|Typed reminder| Clock["Reminder timer"]
-    WA -->|Explicit blog draft after update| Draft["Local writing queue"]
-    Jobs --> CEA["Chief executive agent"]
-    Jobs --> E5["E5 and intent classifier"]
-    E5 -->|Proposals| Board["Inbox on the Mac via local tunnel"]
+    WA -->|Typed note or recall| Notes["🧠 Personal OptMem notes"]
+    WA -->|Typed reminder| Clock["⏰ Reminder timer"]
+    WA -->|Explicit blog draft after update| Draft["📝 Local writing queue"]
+    Jobs --> CEA["🧑‍💼 Chief executive agent"]
+    Jobs --> E5["🧭 E5 and intent classifier"]
+    E5 -->|Proposals| Board["📥 Inbox on the Mac via local tunnel"]
     Board -->|Teach| E5
-    Board -->|Reviewed task| Preset["Reflection preset"]
+    Board -->|Reviewed task| Preset["🪞 Reflection preset"]
     Notes -->|Explicit plan| Preset
     WA -->|First chat after a break| Preset
     Preset -->|Relevant context| CEA
     Clock -->|Owner zone selected| Preset
     Preset -->|Scheduled brief| Out
-    Style["WHATSAPP.md, VOICE.md and recent excerpts"] --> CEA
-    CEA -->|Conversation| Model["Local LFM3 1.7B"]
+    Style["✍️ WHATSAPP.md, VOICE.md and recent excerpts"] --> CEA
+    CEA -->|Conversation| Model["💬 Local LFM3 1.7B"]
     Draft -->|Transcript only| Model
-    Model --> Results["Stored results"]
+    Model --> Results["📦 Stored results"]
     CEA -->|Pending work notice| Results
-    Results -->|Answer| Out["WhatsApp replies"]
-    Model -->|Voice only| Topic["Optional voice gist"]
+    Results -->|Answer| Out["📤 WhatsApp replies"]
+    Model -->|Voice only| Topic["🗣️ Optional voice gist"]
     Topic -->|Before answer| Out
-    CEA -->|Tool link| Lookup["Local directory and settings"]
+    CEA -->|Tool link| Lookup["🧰 Local directory and settings"]
     Lookup -->|Recognition only| Out
     Notes --> Out
     Clock --> Out
@@ -82,27 +134,27 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Owner["You"] --> Chief["CEA keeps the conversation"]
-    Chief -->|Short lookup| Read["Configured read-only tool"]
-    Chief -->|Brief and limits| Queue["Durable project jobs"]
+    Owner["👤 You"] --> Chief["🧑‍💼 CEA keeps the conversation"]
+    Chief -->|Short lookup| Read["📖 Configured read-only tool"]
+    Chief -->|Brief and limits| Queue["📅 Durable project jobs"]
     Chief -->|Pause, steer or stop| Queue
-    Queue --> PM["Project manager"]
-    PM --> Workers["Workers"]
+    Queue --> PM["🗂️ Project manager"]
+    PM --> Workers["🛠️ Workers"]
     Workers -->|Evidence| PM
-    PM -->|Outcome and blocker| Journal["Stored report"]
+    PM -->|Outcome and blocker| Journal["📓 Stored report"]
     Journal -->|Short page| Owner
-    Chief -.->|Hosted chat| Auto["Auto chooses remote inference"]
+    Chief -.->|Hosted chat| Auto["🔀 Auto chooses remote inference"]
     PM --> Auto
     Workers --> Auto
-    Workers --> Tools["Find and use enabled tools"]
-    Tools --> Hub["Memory, tasks and configured connectors"]
-    Tools --> Extra["Optional external directory or MCP"]
-    Wallet["One paired owner wallet"] -->|Paid inference| Auto
+    Workers --> Tools["🧰 Find and use enabled tools"]
+    Tools --> Hub["🧩 Memory, tasks and configured connectors"]
+    Tools --> Extra["🧷 Optional external directory or MCP"]
+    Wallet["👛 One paired owner wallet"] -->|Paid inference| Auto
     Wallet -->|Paid operations| Tools
-    Owner --> Private["Owner tools for vault, browser and mailbox keys"]
-    Hub -->|One allowlisted public file| Orb["Isolated review worker"]
+    Owner --> Private["🗝️ Owner tools for vault, browser and mailbox keys"]
+    Hub -->|One allowlisted public file| Orb["🛰️ Isolated review worker"]
     Orb -->|Poll the result| Workers
-    Hub -.->|Future| GitHub["Repository writes and PRs"]
+    Hub -.->|Future| GitHub["🐙 Repository writes and PRs"]
 ```
 
 The Pi assistant profile keeps local chat tool-free. A hosted model can request a tool, but the harness executes the call. A selected skill explains how to use it. The wallet signs outside the model. The [tools hub](https://github.com/nuri-com/paymentrequired-tools/blob/main/README.md) verifies the paying address. Local OptMem and hosted memory are separate stores. Payer-scoped notes do not migrate by matching names.
