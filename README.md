@@ -1,5 +1,11 @@
 # agent-emin-de
 
+[How the assistant works](docs/ASSISTANT-MAP.md) · See what runs on the Pi, what needs a wallet and how the Inbox relates to chat.
+
+In the local assistant trial, type `Draft a blog post: <short transcript>` or `Blogentwurf: <Text>`. Ask `Show me the full draft` for the private draft. No publishing or GitHub credentials. For ordinary answers, say `more` for a page or `Show me the full text` for the stored reply. The Inbox sorts a copy in the background. Its labels cannot replace a chat reply. Type `Remember this: I prefer tea`, `Recall: tea`, `Start a new chat` or `Show my inbox`. Existing shortcuts still work. Photos get an honest limitation and captions stay local for follow-up. No image recognition is installed.
+
+[Phone checks and sanitized coaching examples](docs/PI-ASSISTANT.md#phone-rehearsal) cover ordinary questions, a long transcript, captions and tool boundaries. [GitHub review in an Orb](https://github.com/nuri-com/paymentrequired-tools/pull/6) is an optional hosted operation for one enabled source file. The Pi trial stays local.
+
 ## What a good assistant does
 
 Keep one conversation open while work continues. The owner should be able to change direction at any moment. These are the product goals and the checks for each iteration.

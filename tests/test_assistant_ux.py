@@ -44,7 +44,7 @@ class AssistantUX(unittest.TestCase):
         db.execute("CREATE TABLE wa_more(event INTEGER,position INTEGER)")
         url = "https://example.org/approve?q=**a**&v="+("x"*130)
         text = "## **Friday**\n- €92.50 pending. No booking. "+url
-        self.assertEqual(chat_page(db,1,text),["Friday","€92.50 pending.","No booking.",url])
+        self.assertEqual(chat_page(db,1,text),["Friday","- €92.50 pending.","No booking.",url])
 
     def test_one_existing_report_turn_and_late_correction(self):
         calls = []

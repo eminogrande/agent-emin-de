@@ -88,6 +88,23 @@ def ingest(s, page, voice=False):
             if change["field"] != "messages":
                 continue
             for m in change["value"].get("messages", []):
+                if isinstance(m,dict) and m.get("type")=="image":
+                    # Never fetch media, claim the owner, or parse a caption as a command.
+                    with s.db(True) as db:
+                        owner = db.execute("SELECT owner FROM wa").fetchone()[0]
+                        mid = m.get("id")
+                        if (not owner or owner != m.get("from") or not isinstance(mid,str) or not mid.strip()
+                                or not db.execute("INSERT OR IGNORE INTO inbound VALUES(?)",(mid,)).rowcount):
+                            continue
+                        image = m.get("image")
+                        caption = image.get("caption") if isinstance(image,dict) else None
+                        if (os.getenv("EMIN_ASSISTANT")=="1" and isinstance(caption,str)
+                                and caption.strip() and len(caption)<=1024):
+                            s.submit("caption",caption,"chat","wa:"+mid,tx=db)
+                        else:
+                            db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",
+                                       ("I can’t see the photo yet. Can you describe it?",))
+                    continue
                 if voice and isinstance(m,dict) and m.get("type")=="audio":
                     audio = m.get("audio")
                     if (isinstance(audio,dict) and audio.get("voice") is True
@@ -113,6 +130,15 @@ def ingest(s, page, voice=False):
                         continue
                     # Only accept text and the explicit control commands. Never run a shell.
                     try:
+                        phrase = body.strip().casefold().rstrip(".?!")
+                        if os.getenv("EMIN_ASSISTANT")=="1":
+                            if phrase in ("start a new chat","neuer chat"):
+                                body = "/new"
+                            elif phrase in ("show my inbox","zeig meinen posteingang"):
+                                body = "/inbox"
+                            elif note := re.fullmatch(r"(remember this|merk dir|recall|erinnere dich):\s+(.+)",body.strip(),re.I):
+                                save = note[1].casefold() in ("remember this","merk dir")
+                                body = ("/remember " if save else "/recall ") + note[2]
                         if body.split(maxsplit=1)[0] == "/remind":
                             reply = reminder(db, m["from"], body.strip())
                         elif body.strip() in ("/stats on", "/stats off"):
@@ -139,7 +165,29 @@ def ingest(s, page, voice=False):
                             else:
                                 s.submit(action[1:],content,"chat","wa:"+m["id"],tx=db)
                                 continue
-                        elif body.strip() == "/more":
+                        elif (os.getenv("EMIN_ASSISTANT")=="1" and
+                              (draft := re.fullmatch(r"(?:draft a blog post:|blogentwurf:|/draft)\s+(.+)",body.strip(),re.I|re.S))):
+                            s.submit("blog",draft[1],"local","wa:"+m["id"],tx=db)
+                            continue
+                        elif phrase in (
+                                "/full","show me the full text","give me the whole text","show me the full draft",
+                                "zeig mir den ganzen text","zeig mir den ganzen entwurf"):
+                            draft_only = phrase.endswith(("draft","entwurf"))
+                            last = db.execute("""SELECT e.id,e.text FROM events e JOIN jobs j ON j.id=e.job
+                                JOIN outgoing o ON o.event=e.id WHERE o.state='sent' AND e.kind='done'
+                                AND (?=0 OR j.id=(SELECT max(id) FROM jobs WHERE kind='local'
+                                    AND project='blog' AND origin LIKE 'wa:%'))
+                                AND j.id>coalesce((SELECT CAST(text AS INTEGER) FROM events
+                                    WHERE kind='new-chat' ORDER BY id DESC LIMIT 1),0)
+                                ORDER BY o.id DESC LIMIT 1""",(int(draft_only),)).fetchone()
+                            if last:
+                                db.execute("DELETE FROM wa_more WHERE event=?",(last["id"],))
+                                for start in range(0,len(last["text"]),4000):
+                                    chunk = last["text"][start:start+4000]
+                                    db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",(chunk,))
+                                continue
+                            reply = "I don’t have a finished draft here." if draft_only else "There’s no previous answer here."
+                        elif phrase in ("/more","more","weiter"):
                             last = db.execute("""SELECT e.id,e.text,m.position FROM wa_more m
                                 JOIN events e ON e.id=m.event JOIN outgoing o ON o.event=e.id
                                 WHERE o.state='sent' ORDER BY e.id DESC LIMIT 1""").fetchone()
@@ -171,13 +219,13 @@ def inbox_summary(db):
             ORDER BY CASE priority WHEN 'now' THEN 1 WHEN 'plan' THEN 2 WHEN 'quick' THEN 3 ELSE 4 END,
             id DESC LIMIT 8""").fetchall()
         if items:
-            return "Here’s what I picked up. Nothing has started.\n" + "\n".join("• " + r[0][:300] for r in items)
+            return "Here’s what I picked up. Nothing has started.\n" + "\n".join("- " + r[0][:300] for r in items)
     return "I don’t have any proposed tasks yet."
 
 
 def command_reply(result):
     if isinstance(result, list):
-        return "\n".join(f"{r['goal']} — {r['state']}" for r in result) or "Nothing is running right now."
+        return "\n".join(f"{r['goal']} ({r['state']})" for r in result) or "Nothing is running right now."
     if "job" in result:
         return {"paused":"Paused.", "queued":"I’ll pick that up.", "stopped":"Stopped."}.get(
             result["state"], "Updated.")
@@ -196,30 +244,48 @@ def bubbles(kind, text):
     return re.split(r"\n\s*\n", text.strip(), maxsplit=3) if text.strip() else ["Could you say that again?"]
 
 
+def plain_text(text):
+    """Clean prose only. Keep amounts, identifiers and the journal intact."""
+    text = re.sub(r"(?m)^[ \t]*(?:[-*_]{3,}|[—–]{2,})[ \t]*$", "", text)
+    text = re.sub(r"(?m)^[ \t]*(?:#{1,6}[ \t]+|> +|\x60\x60\x60\w* *$)", "", text)
+    text = re.sub(r"(?m)^[ \t]*(?:[*•+–—]|\d+[.)]) +", "- ", text)
+    text = re.sub(r"(?<!\w)(\*\*|__|~~|\x60|\*|_|~)(?=\S)([^\n]+?)(?<!\s)\1(?!\w)",r"\2",text)
+    text = re.sub(r"(?i)^\s*(?:answer|antwort|kurzantwort|short answer|kurz)\s*:\s*(?=\S)", "", text)
+    text = re.sub(r"(?i) \(((?:like|such as|for example|zum beispiel) [^()\n]+)\)(?=[.!?]?$)", r", \1", text)
+    # Unwrap complete asides before splitting sentences. Keep dates, amounts and code intact.
+    text = re.sub(r"(?m)^\(([^()\n]+[.!?])\)[ \t]*$", r"\1", text)
+    text = re.sub(r"(?<=\d)[–—](?=\d)", "-", text)
+    return re.sub(r"[ \t]*[–—][ \t]*", ", ", text)
+
+
 def chat_page(db, event_id, text, position=0):
     """Page the original journal entry, with no model call and no second copy."""
     parts = []
     for paragraph in bubbles("done",text):
+        paragraph = re.sub(r"\[([^\]\n]+)\]\((https?://[^\s]+)\)",r"\1\n\2",paragraph)
         for piece in re.split(r"(https?://\S+)", paragraph):
             if piece.startswith(("https://", "http://")):
                 parts.append(piece)
                 continue
-            plain = re.sub(r"(?m)^[ \t]*(?:#{1,6} |[-*•] (?=\D))", "", piece)
-            plain = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", plain)
-            for thought in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])", plain):
-                parts.extend(textwrap.wrap(thought,width=120,break_on_hyphens=False))
+            for thought in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])", plain_text(piece)):
+                for line in textwrap.wrap(thought,width=120,break_on_hyphens=False):
+                    if (line.startswith("- ") and parts and parts[-1].startswith("- ")
+                            and len(parts[-1])+len(line)<120):
+                        parts[-1] += "\n"+line
+                    else:
+                        parts.append(line)
     rest = parts[position:]
     db.execute("DELETE FROM wa_more WHERE event=?",(event_id,))
     if len(rest)<=4:
         return rest or ["That’s everything I have."]
     db.execute("INSERT INTO wa_more VALUES(?,?)",(event_id,position+3))
-    return rest[:3] + ["Send /more for the rest."]
+    return rest[:3] + ["Say “more” for the rest."]
 
 
 def queue_reports(s):
     with s.db(True) as db:
         # The first bubble owns the event. Insert the remainder in the same transaction.
-        events = db.execute("""SELECT e.id,e.kind,e.text,e.job,j.project FROM events e JOIN jobs j ON j.id=e.job
+        events = db.execute("""SELECT e.id,e.kind,e.text,e.job,j.project,j.kind AS job_kind FROM events e JOIN jobs j ON j.id=e.job
             WHERE e.kind IN ('done','paused','waiting','attention')
             AND NOT EXISTS (SELECT 1 FROM outgoing o WHERE o.event=e.id)
             AND (j.origin LIKE 'wa:%' OR EXISTS (SELECT 1 FROM jobs p
@@ -227,7 +293,9 @@ def queue_reports(s):
             ORDER BY e.id""").fetchall()
         stats = db.execute("SELECT stats FROM wa_options WHERE id=1").fetchone()[0]
         for e in events:
-            if e["kind"]=="done" and e["project"] not in ("remember","recall"):
+            if e["kind"]=="done" and e["project"]=="blog" and e["job_kind"]=="local":
+                replies = ["Your draft is ready. It’s still private."]
+            elif e["kind"]=="done" and e["project"] not in ("remember","recall"):
                 replies = chat_page(db,e["id"],e["text"])
             else:
                 replies = bubbles(e["kind"], e["text"])

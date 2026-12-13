@@ -19,6 +19,31 @@ On the Mac, keep `ssh -N -L 127.0.0.1:18788:127.0.0.1:18788 pi-server` open. Vis
 
 To stop the trial, run `bash scripts/pi-assistant.sh disable`. This preserves stored notes, labels and journal. To restore the previous bridge behavior too, switch the clean checkout back with `git switch --detach PREVIOUS_SHA` and restart with `systemctl --user restart emin emin-whatsapp`. Use the saved revision in place of PREVIOUS_SHA.
 
+## Phone rehearsal
+
+Run after the Pi installer check, from the checkout. Use the same port as the live local model. The rehearsal uses temporary state, a fresh classifier and an unsent outbox. It cannot verify the owner's existing taught labels or actual WhatsApp transport.
+
+```sh
+~/.local/share/emin-e5/bin/python -m scripts.phone_check --port 9933
+```
+
+Compare every answer to its review field. An exit code of zero checks delivery and the absence of action attempts. It says nothing about factual accuracy. The ten [cases](../scripts/phone_cases.json) include a one-minute-style transcript starting after transcription. Test the microphone separately. A 60-second generated audio fixture with simulated transcription tests the duration boundary. Follow up a caption with “Please answer my caption.” Photo contents are unavailable.
+
+The Pi-pinned LFM3 file on x86 answered all ten cases in a disposable run. An ordinary dinner list still got a task label and an answer. The chicken question got three examples instead of five. Some trial prompts confused animal feed with chicken recipes. Keep counting wrong answers separately from blocked replies. With the extra intent examples E5 scored 28/28 on the calibration set and 14/16 on the separate set. Neither score is a conversation quality measure.
+
+[Coaching examples](../scripts/coach-examples.jsonl) are synthetic English and German examples of desired replies and effects, separate from evaluation. These are starting points for owner review. They are never injected into the prompt or used to update weights automatically. Keep raw conversations private. Record the preferred rewrite for poor answers and the verified action state for future training.
+
+## Private draft and conversation checks
+
+See the [assistant map](ASSISTANT-MAP.md). Send these as typed messages after deployment.
+
+1. `I prefer short answers. What should I try first?` Check for a natural reply with no note tutorial.
+2. `How would you test that? Review the wallet later. No edits.` Check the board and the answer separately.
+3. `Draft a blog post: I tried building an assistant. The first answer was too long. I am still testing it.` Wait for the short notice. Ask `Show me the full draft`. Confirm the text against the source, with no public post.
+4. Send `/new` then `Show me the full draft`. The previous text should stay out of the new conversation.
+
+The input limit is 12,000 characters and a completed draft must fit 4,000 characters. Start with a short transcript. A spoken message goes through ordinary voice chat. Draft generation is typed only. The local queue uses the same model slot, so measure the effect on chat while writing.
+
 ## First conversation
 
 Send one message at a time. Wait for the reply before judging it. Use fictional inputs.

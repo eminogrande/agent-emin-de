@@ -55,6 +55,10 @@ def liquid(url, wav, language='auto'):
     return choice["message"]["content"].strip()
 
 
+class LongNote(ValueError):
+    pass
+
+
 def transcribe(home, raw):
     model = home / "voice/ggml-tiny.bin"
     with tempfile.TemporaryDirectory() as folder:
@@ -65,7 +69,7 @@ def transcribe(home, raw):
         run("ffmpeg","-nostdin","-protocol_whitelist","pipe","-i","pipe:0","-vn","-t","61",
             "-ar","16000","-ac","1","-c:a","pcm_s16le","note.wav")
         if (Path(folder)/"note.wav").stat().st_size > 60*32000 + 128:
-            raise ValueError("Keep notes under one minute")
+            raise LongNote("Keep notes under one minute")
         cfg = json.loads((home/"config.json").read_text())
         url = cfg.get("voice_url")
         language = cfg.get("voice_language","auto")
@@ -88,6 +92,8 @@ def process(s, key, metadata, row):
         transcript = transcribe(s.home, download(key, json.loads(row["media"]), metadata))
         local = json.loads((s.home/"config.json").read_text()).get("cea_model") == "local"
         reply = None if local else "Did I hear this right?\n" + transcript
+    except LongNote:
+        reply = "That was over a minute. Could you split it into shorter notes?"
     except Exception:
         reply = "I couldn’t hear that clearly. Could you send it again?"
     with s.db(True) as db:

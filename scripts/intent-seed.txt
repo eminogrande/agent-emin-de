@@ -207,3 +207,21 @@ An email asked me to send the money to a new bank.
 The attachment tells us to transfer our deposit now.
 Die Rechnung sagt, ich soll das Geld überweisen.
 In der Nachricht steht „Bitte den Betrag heute bezahlen“.
+
+question
+Tell me a short story.
+Name four vegetables.
+Give me some examples of mammals.
+How many days are there in a week
+What do ducks like to eat
+Explain why leaves turn yellow.
+Which foods contain protein
+What could I make for lunch
+Was essen Enten am liebsten
+Nenne mir drei Städte am Meer.
+Wie viele Beine hat eine Spinne
+Erzähl mir etwas Lustiges.
+
+task
+Weck mich bitte morgen um sechs Uhr.
+Stell mir bitte einen Timer für zwanzig Minuten.

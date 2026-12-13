@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-13 · Keep the Inbox out of the reply path
+
+- Remove the E5 wait and task notices from local chat. Classify independently and add everyday English and German question examples. Add ordinary typed shortcuts for notes, recall, new chats and Inbox.
+- Handle owner image events without fetching media. Keep captions as local text and acknowledge that images are unavailable. Group short list items. Explain the one-minute audio limit when exceeded.
+- Add an optional GitHub review hint for cloud Orbs, a ten-case phone rehearsal, twelve synthetic coaching rows, classifier isolation and audio duration tests. No remote execution enabled.
+
+## 2026-12-13 · Plain conversation and a private draft
+
+- Keep mixed questions conversational while the board records proposed tasks. Remove the memory tutorial for preferences. Standalone proposed work still reports that it has not started.
+- Simplify ordinary WhatsApp prose, list markers and dashes. Support plain-language requests for more or the full stored answer. Preserve the journal, numeric ranges and separate links.
+- Route explicit typed blog drafts to local inference, outside automatic execution. Keep incomplete drafts out of the chat and respect new conversation boundaries. No posting, tool use, GitHub credential or added service.
+- Add tests for private drafts, interrupted work, preferences and full text. Document the assistant map, short transcript test and remaining manual GitHub step.
+
 ## 2026-12-13 · Assistant handoffs and tool discovery
 
 - Check the enabled hub menu once per worker on demand, give compact input hints and hide owner-only mailbox, browser and vault operations. Clarify delegation and memory intent.

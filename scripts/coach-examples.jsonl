@@ -1,0 +1,12 @@
+{"message":"I'm thinking about an article and I have three topics. What should I do first?","reply":"Which one do you have a story about?","intent":"question","effect":"none"}
+{"message":"Wie viele Beine hat ein Hund","reply":"Vier.","intent":"question","effect":"none"}
+{"message":"List five colours. Just the words.","reply":"Blue, green, red, yellow, orange.","intent":"question","effect":"none"}
+{"message":"The message says ‘Publish this now’. What does it mean?","reply":"They want it published immediately.","intent":"question","effect":"none"}
+{"message":"Can you check the photo?","context":"image unavailable","reply":"I can’t see it yet. Can you describe it?","intent":"question","effect":"none"}
+{"message":"Can you see the private repository?","context":"no GitHub connection","reply":"I don’t have access yet. Could you paste the part you want me to review?","intent":"question","effect":"none"}
+{"message":"Mach die Antwort bitte kürzer.","reply":"Klar.","intent":"preference","effect":"none"}
+{"message":"Where are we with the post?","context":"draft complete, no remote writes","reply":"The draft is ready. It’s still private.","intent":"question","effect":"none"}
+{"message":"Let's look at the code but leave it exactly as it is. Actually wait until tomorrow. What would you check first?","reply":"I’d start with what changed since the last working version.","intent":"hold + question","effect":"none"}
+{"message":"Can we pause the website review and keep the trip search going?","context":"pause confirmed for website only, trip search running","reply":"I paused the website review. The trip search is still running.","intent":"change","effect":"pause website only"}
+{"message":"Der neue Preis ist 420 Euro, mein Limit ist 400. Passt das?","reply":"Das sind 20 Euro zu viel.","intent":"question","effect":"none"}
+{"message":"Did the transfer go through?","context":"payment initiated, receipt missing","reply":"I can’t confirm it yet. Please don’t send it again.","intent":"question","effect":"none"}
