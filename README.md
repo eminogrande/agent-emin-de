@@ -1,5 +1,7 @@
 # agent-emin-de
 
+Vault records and browser sessions belong in an owner-controlled terminal, not a model reply. Agent tools block those services before payment. Never paste passwords, session links or pairing responses into chat.
+
 Try [11 everyday requests](docs/EMIN.md#daily-workflow-trials) with `python3 scripts/daily.py --port 9931`. Repeat with `--no-memory` to compare unwanted calls and input tokens. Exact tool names now return a single short usage hint. Use `python3 scripts/check-services.py` to test the public routes without signing anything.
 
 Run `python3 scripts/scenarios.py` against the Pi’s loopback model for 15 checks with disposable notes, jobs and a verified worker file. Add `--web` for the [private practice page](docs/EMIN.md#private-pi-trials). Use `/new` for a fresh chat while preserving notes and tasks. Local production chat still has no tools.

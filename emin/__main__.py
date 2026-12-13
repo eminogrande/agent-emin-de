@@ -76,7 +76,7 @@ def main():
         num = s.submit("cli",op,"cli")
         job = s.claim("cli",90,only=num)
         try:
-            value = catalog.use(s,job,"cli",op,payload)
+            value = catalog.use(s,job,"cli",op,payload,owner=True)
             s.finish(job,"Tool returned. See terminal output.")
             print(value)
         except Exception:

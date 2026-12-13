@@ -48,6 +48,43 @@ class ModelChecks(unittest.TestCase):
         self.assertTrue(all("error" not in x for x in rows.values()))
 
 
+class Private(unittest.TestCase):
+    def test_model_cannot_buy_login_or_session(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = runtime.setup(folder)
+            a = agents.Agents(store)
+            self.addCleanup(a.pool.shutdown)
+            a.cfg["tools"] = {
+                "portal": {"url":"https://VAULT.paymentrequired.com./vault/get", "type":"http"},
+                "session": {"url":"https://browser.paymentrequired.com/mcp"},
+            }
+            store.submit("trip", "Check a portal")
+            job = store.claim("work")
+            def call(name, /, **args):
+                return {"tool_calls":[{"id":"c", "function":{"name":name, "arguments":json.dumps(args)}}]}
+            private = {"record":{"data":{"password":"test-only-password"}}, "capability":"test-only-session"}
+            alias = ("https://%76ault.paymentrequired.com/vault/get?ticket=test-only-link", "portal", 1000, "0x"+"ab"*20)
+            for steps in (
+                [call("find", query="vault.get"), call("use", offer="vault.get", args={"id":"test"})],
+                [call("find", query="browser.open"), call("use", offer="browser.open", args={})],
+                [call("find", query="portal"), call("use", offer="circle-0", args={})],
+                [call("mcp", server="portal", name="post", args={})],
+                [call("mcp", server="session", name="open", args={})],
+            ):
+                seen = []
+                replies = iter(steps)
+                def model(j, agent, messages, schemas):
+                    seen.append(json.dumps(messages))
+                    return next(replies, {"content":"done"})
+                with self.subTest(step=steps[-1]), patch.object(a, "model", side_effect=model), \
+                        patch("emin.catalog.circle", return_value=[alias]), patch("emin.catalog.public"), \
+                        patch("emin.pay.post", return_value=(private, {})) as post:
+                    with self.assertRaisesRegex(ValueError, "owner|Discover the operation first"):
+                        a.worker(job, "research", "Look up the login")
+                    post.assert_not_called()
+                    self.assertNotIn("test-only-", str(seen) + str(runtime.events(store, 0)))
+
+
 class Day(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -183,7 +220,8 @@ class Purchases(unittest.TestCase):
     def buy(self, job, op, **args):
         catalog = Catalog({"paymentrequired":True})
         self.assertEqual(json.loads(catalog.discover(op))[0]["id"], op)
-        return json.loads(catalog.use(self.s, job, "ewa-research", op, args))
+        # The test driver acts as the owner, outside the model loop.
+        return json.loads(catalog.use(self.s, job, "cli", op, args, owner=True))
 
     def test_same_payer_for_plan_and_login_then_budget_exhausted(self):
         self.s.submit("trip", "Check application")

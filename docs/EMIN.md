@@ -190,7 +190,7 @@ For the optional browser test, use Python 3.12 in a test environment with eth-ac
 EMIN_TEST_CHROMIUM=/absolute/path/to/chromium python3 -m unittest discover -s tests -p 'test_daily.py' -v
 ```
 
-The tests use a disposable signer, a simulated merchant and a fake inbox. The test driver connects a private login to an intercepted portal, saves a draft, simulates owner confirmation, restores the session twice and checks for one approval alert. No real portal, WhatsApp delivery or settlement is involved. Before testing with real accounts, keep passwords and session links out of model input and verify the private handoff independently.
+The tests use a disposable signer, a simulated merchant and a fake inbox. The test driver connects a private login to an intercepted portal, saves a draft, simulates owner confirmation, restores the session twice and checks for one approval alert. No real portal, WhatsApp delivery or settlement is involved. The agent refuses Vault and Browser requests from model tools before purchase. Use only the private owner terminal for those services. Do not configure third-party tools that relay credentials: ordinary tool results still enter the model. The rehearsal does not establish a live login handoff.
 
 ### Private Pi trials
 

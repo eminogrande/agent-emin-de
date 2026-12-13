@@ -9,6 +9,8 @@ from . import pay
 
 CIRCLE = "https://api.circle.com/v2/x402/discovery/resources"
 ROOT = "https://{}.paymentrequired.com"
+# Vault records and browser session capabilities never enter a model turn.
+OWNER_ONLY_HOSTS = {"vault.paymentrequired.com", "browser.paymentrequired.com"}
 # A first-party REST endpoint is preferable to downloading an entire MCP schema set.
 DIRECT = {
     "browser.open": ("browser", "/v1/browser/open", "profile: saved browser name"),
@@ -38,6 +40,18 @@ def public(url):
     ips = socket.getaddrinfo(u.hostname,443,type=socket.SOCK_STREAM)
     if not ips or not all(ipaddress.ip_address(r[4][0]).is_global for r in ips):
         raise ValueError("External service needs public addresses")
+
+
+def private_target(url):
+    host = urllib.parse.urlsplit(url).hostname or ""
+    host = urllib.parse.unquote(host).encode("idna").decode("ascii").lower().rstrip(".")
+    return host in OWNER_ONLY_HOSTS
+
+
+def owner_guard(url, operation=""):
+    """Refuse before buying a result that would put owner secrets in a model turn."""
+    if not isinstance(operation, str) or private_target(url) or operation.lower().startswith(("vault.", "browser.")):
+        raise ValueError("Vault and browser sessions stay with the owner. No request was sent.")
 
 
 def circle(query):
@@ -91,7 +105,7 @@ class Catalog:
         if self.cfg.get("circle") and len(result)<3:
             try:
                 for url,desc,amount,to in circle(query):
-                    if any(x["url"]==url for x in self.offers.values()):
+                    if private_target(url) or any(x["url"]==url for x in self.offers.values()):
                         continue
                     key = "circle-"+str(len(self.offers))
                     self.offers[key] = {"url":url,"x402":True,"external":True,"price":amount,"payee":to}
@@ -103,10 +117,12 @@ class Catalog:
                     return "External directory unavailable"
         return json.dumps(result, separators=(",",":"))
 
-    def use(self,store,job,agent,offer,args):
+    def use(self,store,job,agent,offer,args,*,owner=False):
         if not isinstance(args,dict) or offer not in self.offers:
             raise ValueError("Discover the operation first")
         spec = self.offers[offer]
+        if not owner:
+            owner_guard(spec["url"], offer)
         if spec.get("external"):
             public(spec["url"])
         if (offer=="browser.open" or offer.startswith("mail.")) and "request_id" not in args:
@@ -114,7 +130,7 @@ class Catalog:
             args = dict(args,request_id=str(uuid.uuid4()))
         store.log(job,"tool",agent+" / "+offer)
         value = pay.post(store,job,agent,spec,args,timeout=35)[0]
-        if isinstance(value,dict) and not spec.get("external"):
+        if isinstance(value,dict) and not spec.get("external") and not private_target(spec["url"]):
             link = value.get("approval_url") or (value.get("url") if value.get("state")=="needs_owner" else None)
             if isinstance(link,str) and link.startswith("https://"):
                 store.log(job,"attention","Owner action required · "+link)

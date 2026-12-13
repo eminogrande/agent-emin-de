@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import diagnostics, mote, pay
 from .store import Stale, ident
-from .catalog import Catalog
+from .catalog import Catalog, owner_guard
 from .upstream import _schema
 
 ROOT = Path(__file__).resolve().parent
@@ -93,6 +93,7 @@ class Agents:
         spec = self.tools(role)[server]
         if not isinstance(args, dict):
             raise ValueError("Expected tool arguments")
+        owner_guard(spec["url"], name)
         self.s.log(job, "tool", f"{agent} / {server} / {name}")
         def post(body, headers=None):
             return pay.post(self.s, job, agent, spec,
@@ -217,6 +218,7 @@ class Agents:
         if self.mem=="local":
             return memory(self.s,scope,action,*([re.escape(value) if action=="recall" else value] if value else []))
         url = self.cfg["hub"].rstrip("/")+"/v1/memory."+action
+        owner_guard(url)
         args = {"note":{"text":value},"wake":{},"recall":{"term":value}}[action]
         result = pay.post(self.s,job,scope,{"url":url,"x402":True},args,timeout=5)[0]
         return result["text"]

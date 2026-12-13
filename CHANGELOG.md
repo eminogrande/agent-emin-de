@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 · Private tool responses
+
+- Block model requests for Vault records and browser sessions before purchase, including directory aliases and configured tool endpoints. Keep direct owner access separate. Test that no request, charge or credential reaches a model through these paths.
+
 ## 2026-12-13 · Daily workflow trials
 
 - Compare 11 English and German requests with and without memory in a separate loopback trial. Report first-call input tokens, latency and unexpected actions.
