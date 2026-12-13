@@ -5,11 +5,12 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import diagnostics, mote, pay
+from . import diagnostics, metrics, mote, pay
 from .store import Stale, ident
 from .catalog import Catalog, owner_guard
 from .upstream import _schema
@@ -76,6 +77,9 @@ class Agents:
         self.s = store
         self.cfg = configuration(store.home)
         self.soul = (store.home / "SOUL.md").read_text()
+        self.assistant = os.getenv("EMIN_ASSISTANT")=="1"
+        if self.assistant and self.cfg["cea_model"] != "local":
+            raise ValueError("The Pi assistant trial requires local conversation")
         self.mem = self.cfg.get("memory","local")
         if self.mem not in ("local","hosted","off") or (self.mem=="hosted" and not self.cfg.get("hub")):
             raise ValueError("Choose local, off or hosted memory with a hub URL")
@@ -142,11 +146,19 @@ class Agents:
         limit = 240 if agent == "cea" else 256 if provider=="free" else 1536
         data = {"model": cfg["model"], "messages": messages, "stream": False,
                 "max_tokens": 512 if local_chat else limit, **cfg.get("request", {})}
+        if local_chat and (job.get("origin") or "").startswith("wa:"):
+            data["temperature"] = 0.1
         if schemas:
             data["tools"] = schemas
         try:
             timeout = {"local":70, "free":25}.get(provider,8) if agent == "cea" else 90
-            r, _ = pay.post(self.s, job, agent, cfg, data, timeout=timeout)
+            start = time.monotonic()
+            try:
+                r, _ = pay.post(self.s, job, agent, cfg, data, timeout=timeout)
+            except Exception:
+                metrics.call(self.s, job, provider, cfg["model"], None, time.monotonic()-start)
+                raise
+            metrics.call(self.s, job, provider, cfg["model"], r, time.monotonic()-start)
         except OSError as exc:
             if provider == "local":
                 raise RuntimeError("Local chat unavailable. No other model was contacted.") from exc
@@ -192,13 +204,22 @@ class Agents:
                     raise ValueError("Empty model response")
                 return result
             if not offered or len(calls) > (3 if agent.startswith("pma-") else 1):
+                self.s.log(job, "attempt", "blocked")
+                self.s.log(job, "failed-tool", "not offered or too many")
                 raise ValueError("Too many tool calls")
             parsed = []
             for c in calls:
                 fn = c["function"]
-                name, args = fn["name"], json.loads(fn["arguments"])
+                name = fn["name"]
+                self.s.log(job, "attempt", name if name in actions else "unknown")
+                try:
+                    args = json.loads(fn["arguments"])
+                except (ValueError, KeyError, TypeError):
+                    self.s.log(job,"failed-tool","invalid arguments")
+                    raise
                 key = (name, json.dumps(args, sort_keys=True))
                 if name not in actions or key in seen or not isinstance(args, dict):
+                    self.s.log(job,"failed-tool","repeated or unavailable")
                     raise ValueError("Repeated or unavailable action")
                 seen.add(key)
                 parsed.append((c["id"], name, args))
@@ -210,14 +231,22 @@ class Agents:
             for cid, name, args in parsed:
                 with self.s.db() as db:
                     self.s.check(db, job)
-                value = actions[name][1](**args)
+                try:
+                    value = actions[name][1](**args)
+                except Exception:
+                    self.s.log(job,"failed-tool",name)
+                    raise
                 if agent == "cea" and (name in ("dispatch", "control") or
                         (name == "memory" and args["action"] == "save")):
                     return value
                 results.append((cid, value))
             for cid, value in results:
                 if hasattr(value, "result"):
-                    value = value.result()
+                    try:
+                        value = value.result()
+                    except Exception:
+                        self.s.log(job,"failed-tool","worker")
+                        raise
                 messages.append({"role": "tool", "tool_call_id": cid, "content": str(value)[:4000]})
         raise ValueError("Turn limit reached")
 
@@ -244,7 +273,45 @@ class Agents:
             self.s.log(job,"memory","Memory unavailable")
             return ""
 
+    def inbox_reply(self, job):
+        # E5 runs independently. Bound the wait so a stopped classifier cannot block chat.
+        if self.s.rows("SELECT 1 FROM sqlite_master WHERE name='suggestions'"):
+            for _ in range(20):
+                rows = self.s.rows("SELECT kind,text FROM suggestions WHERE source=? ORDER BY part", job["id"])
+                if rows:
+                    kinds = {r["kind"] for r in rows}
+                    self.s.log(job, "sort", "E5 · " + "/".join(sorted(kinds)))
+                    if kinds & {"task","change"}:
+                        self.s.log(job,"notice","review")
+                        question = " ".join(r["text"] for r in rows if r["kind"]=="question")
+                        return question, "I’ve put that in your inbox for review. Nothing has started."
+                    if "preference" in kinds and "question" not in kinds:
+                        self.s.log(job,"notice","note")
+                        return "", "To save that for later, send /remember followed by the note."
+                    return job["goal"], ""
+                time.sleep(.05)
+        self.s.log(job,"sort","Inbox pending")
+        return job["goal"], ""
+
     def chat(self, job):
+        if job["project"] in ("remember","recall"):
+            if not self.assistant:
+                raise ValueError("Manual notes are disabled")
+            action = job["project"]
+            self.s.log(job,"attempt",action)
+            try:
+                if action=="remember":
+                    memory(self.s,"personal","note",job["goal"])
+                    return "I’ll remember that."
+                lines = memory(self.s,"personal","recall",re.escape(job["goal"])).splitlines()
+                notes = [re.sub(r"^#\d+ \S+ ", "", t) for t in lines if t.startswith("#")]
+                return "\n".join(notes[:6]) or "I couldn’t find a note about that."
+            except Exception:
+                self.s.log(job,"failed-tool",action)
+                raise
+        if job["project"] == "voice" and self.cfg["cea_model"] != "local":
+            raise ValueError("Voice conversation needs the local model")
+
         def dispatch(project, brief):
             num = self.s.submit(project, brief, parent=job)
             return f"Queued #{num} · {project} · {brief[:180]}"
@@ -286,15 +353,43 @@ class Agents:
                                       + ", ".join(self.tools("cea")), server=S, name=S, args=O),
                                  lookup)
         records = self.s.rows("""SELECT e.kind,substr(e.text,1,320) text FROM events e JOIN jobs j ON j.id=e.job
-            WHERE j.kind='chat' AND j.id<? AND j.id>coalesce((
+            WHERE j.kind='chat' AND j.project NOT IN ('remember','recall') AND (j.project!='voice' OR ?='local') AND j.id<? AND j.id>coalesce((
                 SELECT CAST(text AS INTEGER) FROM events WHERE job IS NULL AND kind='new-chat'
-                ORDER BY id DESC LIMIT 1),0) AND e.kind IN ('received','done') ORDER BY e.id DESC LIMIT 4""",
-                              job["id"])
+                ORDER BY id DESC LIMIT 1),0) AND e.kind IN ('received','done')
+                AND NOT EXISTS (SELECT 1 FROM events n WHERE n.job=j.id AND n.kind='notice')
+                ORDER BY e.id DESC LIMIT 4""",
+                              self.cfg["cea_model"], job["id"])
         history = [{"role": "user" if x["kind"] == "received" else "assistant", "content": x["text"]}
                    for x in reversed(records)]
         if self.cfg["cea_model"] == "local":
-            prompt = self.soul.strip() + "\nChat only. No tools or payments. Never ask for secrets."
-            return self.loop(job, "cea", prompt, job["goal"], {}, 1, history)
+            soul = self.soul
+            message, notice = job["goal"], ""
+            if self.assistant and (job.get("origin") or "").startswith("wa:"):
+                message, notice = self.inbox_reply(job)
+                if not message:
+                    return notice
+                style = self.s.home / "WHATSAPP.md"
+                soul = (style if style.exists() else ROOT / "WHATSAPP.md").read_text()
+            prompt = soul.strip() + "\nChat only. No tools or payments. Never ask for secrets."
+            if (job.get("origin") or "").startswith("wa:"):
+                prompt += "\nNo live data or actions. Don’t claim you saved, scheduled or sent anything."
+            # Some local templates put reasoning in content even with thinking disabled.
+            answer = self.loop(job, "cea", prompt, message, {}, 1, history)
+            answer = re.split(r"</think>", answer, flags=re.I)[-1].strip()
+            if not answer or re.search(r"</?(?:think|tool_call|function_call)\b", answer, re.I):
+                raise ValueError("Invalid local reply")
+            if self.assistant and (job.get("origin") or "").startswith("wa:"):
+                # Local chat cannot do work. Suppress common invented receipts, even on a missed intent.
+                if re.search(
+                    r"(?im)(?:^|[.!?]\s+)(?:ok(?:ay)?[,! ]+|sure[,! ]+)?"
+                    r"(?:i(?:’ve|'ve| have| will|'ll|’ll)? )?(?:just |already )?"
+                    r"(?:sent|paid|transferred|scheduled|booked|cancelled|canceled|saved|done|all set|remind you|send it|set a reminder)\b"
+                    r"|\b(?:ich habe|ich hab|wurde|ist|betrag|geld)\b[^.!?]{0,80}\b"
+                    r"(?:überwiesen|bezahlt|verschickt|gesendet|gebucht|gespeichert|erledigt)\b"
+                    r"|^(?:erledigt|überwiesen|bezahlt|gesendet)\b",answer):
+                    self.s.log(job,"unverified","local completion claim")
+                    return notice or "I can only chat right now. I haven’t taken any action."
+            return answer + ("\n\n" + notice if notice else "")
         active = self.s.rows("""SELECT id,state,substr(goal,1,72) goal FROM jobs
             WHERE kind='work' AND state IN ('running','queued','paused')
             ORDER BY state='paused', id DESC LIMIT 4""") if "dispatch" in actions else []

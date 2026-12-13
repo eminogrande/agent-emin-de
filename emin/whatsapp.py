@@ -10,8 +10,10 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
+from . import metrics
 from .pay import Direct
 from .runtime import command
+from .store import event
 from .upstream import following
 
 API = "https://api.whatsapp.com/agent/v1"
@@ -39,6 +41,8 @@ def init(s):
         db.executescript("""
         CREATE TABLE IF NOT EXISTS wa(id INTEGER PRIMARY KEY, owner TEXT, cursor INTEGER);
         INSERT OR IGNORE INTO wa(id) VALUES(1);
+        CREATE TABLE IF NOT EXISTS wa_options(id INTEGER PRIMARY KEY, stats INTEGER);
+        INSERT OR IGNORE INTO wa_options VALUES(1,0);
         CREATE TABLE IF NOT EXISTS inbound(id TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS outgoing(id INTEGER PRIMARY KEY, event INTEGER UNIQUE, text TEXT, state TEXT);
         CREATE TABLE IF NOT EXISTS wa_voice(id TEXT PRIMARY KEY,owner TEXT,media TEXT);
@@ -109,38 +113,99 @@ def ingest(s, page, voice=False):
                     try:
                         if body.split(maxsplit=1)[0] == "/remind":
                             reply = reminder(db, m["from"], body.strip())
+                        elif body.strip() in ("/stats on", "/stats off"):
+                            enabled = body.strip() == "/stats on"
+                            db.execute("UPDATE wa_options SET stats=? WHERE id=1",(int(enabled),))
+                            reply = "I’ll show the numbers." if enabled else "Back to plain replies."
+                        elif body.strip().split()[0] == "/feedback":
+                            note = body.strip()[len("/feedback"):].strip()
+                            last = db.execute("""SELECT e.job FROM outgoing o JOIN events e ON e.id=o.event
+                                JOIN jobs j ON j.id=e.job WHERE o.state='sent' AND j.kind='chat'
+                                AND e.id>coalesce((SELECT max(id) FROM events WHERE kind='new-chat'),0)
+                                ORDER BY o.id DESC LIMIT 1""").fetchone()
+                            if not last:
+                                reply = "There’s no chat reply to review yet."
+                            elif not 1 <= len(note) <= 500:
+                                reply = "Add a short note after /feedback."
+                            else:
+                                event(db,last[0],"feedback",note)
+                                reply = "I’ve saved your feedback."
+                        elif body.strip().split()[0] in ("/remember", "/recall") and os.getenv("EMIN_ASSISTANT")=="1":
+                            action, _, content = body.strip().partition(" ")
+                            if not content.strip() or len(content.encode())>240 or "\n" in content:
+                                reply = "Please give me one short line."
+                            else:
+                                s.submit(action[1:],content,"chat","wa:"+m["id"],tx=db)
+                                continue
+                        elif body.strip() == "/inbox":
+                            reply = inbox_summary(db)
                         else:
                             result = command(s, body, "wa:" + m["id"], tx=db)
-                            if isinstance(result, dict) and result.get("job"):
-                                reply = f"#{result['job']} · {result['state']}"
-                            elif isinstance(result, dict) and "reply" in result:
-                                reply = result["reply"]
-                            else:
-                                reply = json.dumps(result, ensure_ascii=False)
-                    except OverflowError:
-                        reply = "Invalid job number"
-                    except (KeyError, ValueError) as exc:
-                        reply = str(exc)[:200]
+                            if isinstance(result, dict) and result.get("state") == "received":
+                                continue  # Wait for the actual reply.
+                            if body.strip() == "/new":
+                                db.execute("DELETE FROM wa_voice")
+                            reply = command_reply(result)
+                    except (OverflowError, KeyError, ValueError):
+                        reply = "I couldn't follow that command. Could you check it?"
                     db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')", (reply[:4096],))
     with s.db(True) as db:
         db.execute("UPDATE wa SET cursor=?", (offset,))
 
 
+def inbox_summary(db):
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='suggestions'").fetchone():
+        items = db.execute("""SELECT text FROM suggestions WHERE kind='task' AND archived=0
+            ORDER BY CASE priority WHEN 'now' THEN 1 WHEN 'plan' THEN 2 WHEN 'quick' THEN 3 ELSE 4 END,
+            id DESC LIMIT 8""").fetchall()
+        if items:
+            return "Here’s what I picked up. Nothing has started.\n" + "\n".join("• " + r[0][:300] for r in items)
+    return "I don’t have any proposed tasks yet."
+
+
+def command_reply(result):
+    if isinstance(result, list):
+        return "\n".join(f"{r['goal']} — {r['state']}" for r in result) or "Nothing is running right now."
+    if "job" in result:
+        return {"paused":"Paused.", "queued":"I’ll pick that up.", "stopped":"Stopped."}.get(
+            result["state"], "Updated.")
+    return result.get("reply") or " ".join(str(v) for v in result.values())
+
+
+def bubbles(kind, text):
+    if kind == "paused":
+        return ["I couldn’t finish that. I’ve paused it so we can check what happened."]
+    if kind == "attention" and text.startswith("Payment"):
+        return ["I couldn’t confirm the payment. Please check the receipt before trying again."]
+    if text.startswith("Auto offline. Local text only #"):
+        return ["I’m offline. I can still chat, but I can’t start any work."]
+    text = re.sub(r"^(?:Queued #\d+ · [^\n]+? · |#\d+ · |Local draft · no actions taken · )", "", text)
+    text = text.removesuffix(" [truncated]") + ("…" if text.endswith(" [truncated]") else "")
+    return re.split(r"\n\s*\n", text.strip(), maxsplit=3) if text.strip() else ["Could you say that again?"]
+
+
 def queue_reports(s):
-    # Only return work originating from this channel, including CEA child jobs.
     with s.db(True) as db:
-        db.execute("""INSERT OR IGNORE INTO outgoing(event,text,state)
-            SELECT e.id, substr('#'||e.job||' '||e.kind||' · '||e.text,1,4096),'queued'
-            FROM events e JOIN jobs j ON j.id=e.job
+        # The first bubble owns the event. Insert the remainder in the same transaction.
+        events = db.execute("""SELECT e.id,e.kind,e.text,e.job FROM events e JOIN jobs j ON j.id=e.job
             WHERE e.kind IN ('done','paused','waiting','attention')
+            AND NOT EXISTS (SELECT 1 FROM outgoing o WHERE o.event=e.id)
             AND (j.origin LIKE 'wa:%' OR EXISTS (SELECT 1 FROM jobs p
                 WHERE p.origin LIKE 'wa:%' AND j.origin LIKE 'child:'||p.id||':%'))
-            ORDER BY e.id""")
+            ORDER BY e.id""").fetchall()
+        stats = db.execute("SELECT stats FROM wa_options WHERE id=1").fetchone()[0]
+        for e in events:
+            replies = bubbles(e["kind"], e["text"])
+            if stats:
+                replies[-1] += metrics.footer(db, e["job"])
+            for i, reply in enumerate(replies):
+                db.execute("INSERT INTO outgoing(event,text,state) VALUES(?,?,'queued')",
+                           (None if i else e["id"], reply[:4096]))
         # Consume one repeat per outbox row, never per send attempt.
         for r in db.execute("""SELECT r.* FROM wa_reminders r JOIN wa ON wa.owner=r.owner
                 WHERE r.remaining>0 AND r.due<=? AND NOT EXISTS
                 (SELECT 1 FROM outgoing WHERE id=r.pending AND state='queued')""", (time.time(),)).fetchall():
-            text = f"Reminder #{r['id']}: {r['text']}"
+            text = r["text"]
             pending = db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')", (text,)).lastrowid
             db.execute("UPDATE wa_reminders SET pending=?, remaining=remaining-1 WHERE id=?", (pending, r["id"]))
 

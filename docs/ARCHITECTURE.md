@@ -1,5 +1,11 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
+In the [Pi assistant trial](PI-ASSISTANT.md) a separate loopback service follows a SQLite cursor. It reads only new WhatsApp conversation jobs. Local multilingual E5 encodes each clause and a small ridge classifier estimates the intent. The board stores proposed items and explicit corrections. These have no execution path. Auto still owns model selection. The assistant can wait about one second for a suggestion before continuing with local chat. A task or change gets a factual review notice. In mixed messages only the question goes to LFM3. Keep these notices out of history to avoid copying receipts into later replies.
+
+The local WhatsApp bridge reads the final answer and sends up to four bubbles. It appends optional measurements after generation so they never enter the prompt. Typed note commands call local OptMem. The application records feedback against a delivered chat job. Feedback is separate from the Teach labels. No remote analytics service is involved.
+
+The [Inbox preview](INBOX.md) is isolated from the job store. The trial page sends one message to local rules and displays editable suggestions. A separate CLI compares a loopback model on synthetic input without tools. The agent represents owner intent and priority. Auto owns difficulty and model selection. This preview has no handoff to Auto or the workers.
+
 Voice uses the local Whisper CLI by default. A configured voice_url sends only normalized audio and a fixed transcription prompt to a loopback audio server. The audio path has no signing key, actions or remote fallback. The CEA rejects unexpected arguments on pause, resume and stop.
 
 The Pi keeps the owner inbox, revisions and spending key. A hosted scheduler can run during Pi downtime. Its task events are polled on demand. The CEA and workers use one payer address. Safe v2 pairing encrypts one domain-separated device key to an ephemeral Pi key. The device signs a proof for a specific authorization and verifies the remote signature before completing the 2-of-4 SafeMessage. Legacy 32-byte test files still operate as single-key accounts. No other credential domain is used for pairing.
@@ -12,7 +18,7 @@ An exact configured tool name resolves locally to one offer without a directory 
 
 The optional scenario script uses packaged settings, a fresh directory and the real chat loop. A loopback model replaces the payment path. Only the fixed handoff case runs the project and worker loops, with paid discovery and external tools disabled. The test server runs separately from the agent and is never started by the service.
 
-In hosted mode the first greeting has no tools. Subsequent CEA turns include up to four short recent messages, up to four active job summaries and on-demand memory. A free inference timeout can enqueue a tool-free local draft outside the CEA queue. WhatsApp voice notes have a separate durable SQLite queue. Their local transcripts never enter inference automatically.
+In hosted mode the first greeting has no tools. Subsequent CEA turns include up to four short recent messages, up to four active job summaries and on-demand memory. A free inference timeout can enqueue a tool-free local draft outside the CEA queue. WhatsApp voice notes have a separate durable SQLite queue. Hosted profiles return transcripts for review. Local profiles submit the transcript directly as chat without command parsing.
 
 ## Python preview · separate entry point
 

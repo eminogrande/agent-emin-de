@@ -21,8 +21,10 @@ def endpoint(port, model):
         raise ValueError("Specify --model ID")
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}), pay.Direct)
 
-    def complete(messages, tools):
+    def complete(messages, tools, *, response_format=None):
         data = dict(model=ids[0], messages=messages, stream=False, temperature=0, max_tokens=240)
+        if response_format is not None:
+            data["response_format"] = response_format
         if tools:
             data["tools"] = tools
         req = urllib.request.Request(url, json.dumps(data).encode(), {"Content-Type": "application/json"})
@@ -162,6 +164,7 @@ def main(suite=scenarios):
     parser.add_argument("--port", type=int, default=9931)
     parser.add_argument("--model")
     parser.add_argument("--web", action="store_true")
+    parser.add_argument("--web-port", type=int, default=8787)
     if suite is not scenarios:
         parser.add_argument("--no-memory", action="store_true", help="Omit memory from daily test cases only")
     args = parser.parse_args()
@@ -171,7 +174,7 @@ def main(suite=scenarios):
     name, complete = endpoint(args.port, args.model)
     if args.web:
         from trial_page import serve
-        return serve(name, complete, partial(trial, memory=False) if lean else trial, suite)
+        return serve(name, complete, partial(trial, memory=False) if lean else trial, suite, port=args.web_port)
     print(json.dumps({"model": name, "port": args.port, "suite": parser.prog, "memory": not lean}), flush=True)
     rows = []
     for row in suite(complete):

@@ -1,12 +1,16 @@
 # agent-emin-de
 
+[Pi assistant and WhatsApp trial](docs/PI-ASSISTANT.md) · With the existing local LFM3 profile, run `bash scripts/pi-assistant.sh check` to rehearse or `bash scripts/pi-assistant.sh enable` to activate the owner Inbox. Voice notes enter local chat. Use `/stats on`, `/feedback ...`, `/remember ...`, `/recall ...` and `/inbox`. The optional E5 classifier learns from owner corrections. All suggestions stay in review. No new inference provider, automatic spending or autonomous tool access.
+
+Try the [Inbox preview](docs/INBOX.md) for mixed English and German requests. Run `python3 scripts/inbox.py` for 32 offline examples. The private practice page now links to an editable priority view. Suggestions never start work.
+
 Vault records and browser sessions belong in an owner-controlled terminal, not a model reply. Agent tools block those services before payment. Never paste passwords, session links or pairing responses into chat.
 
 Try [11 everyday requests](docs/EMIN.md#daily-workflow-trials) with `python3 scripts/daily.py --port 9931`. Repeat with `--no-memory` to compare unwanted calls and input tokens. Exact tool names now return a single short usage hint. Use `python3 scripts/check-services.py` to test the public routes without signing anything.
 
 Run `python3 scripts/scenarios.py` against the Pi’s loopback model for 15 checks with disposable notes, jobs and a verified worker file. Add `--web` for the [private practice page](docs/EMIN.md#private-pi-trials). Use `/new` for a fresh chat while preserving notes and tasks. Local production chat still has no tools.
 
-Compare a running local model with `python3 scripts/local-check.py --verbose`. No actions execute. Optional [Liquid audio](docs/EMIN.md#optional-liquid-audio-on-the-pi) uses a separate loopback server. WhatsApp voice replies are transcripts for review only. Downloads preserve WhatsApp’s signed query and verify the exact media URL path and both checksums.
+Compare a running local model with `python3 scripts/local-check.py --verbose`. No actions execute. Optional [Liquid audio](docs/EMIN.md#optional-liquid-audio-on-the-pi) uses a separate loopback server. Hosted profiles keep voice in review. The local profile answers voice as chat. Downloads preserve WhatsApp’s signed query and verify the exact media URL path and both checksums.
 
 New Pi preview · Free Auto starts without keys or local inference. Optional 32-token offline drafts and on-device Whisper Tiny keep the inbox responsive. New pairings require the [PaymentRequired Safe service](https://github.com/nuri-com/paymentrequired-tools/blob/feature/independent-safe/ops/wallet.md). Keep the Pi unpaired until deployment and review. See [the upgrade guide](docs/EMIN.md#pi-release--starter-offline-mode-and-voice).
 
@@ -19,7 +23,7 @@ Run `python3 -m emin doctor` from the checkout if chat is stuck. It checks the s
 
 Use the Pi for the always-on service. Hosted Auto handles normal messages. Send `/local question` to run a single text request on a slow loopback model without blocking the CEA. The Mac can run a separate foreground test. See the [release checklist](docs/EMIN.md#release-checklist) and run `python3 scripts/check-services.py` to check the hosted routes without a wallet.
 
-Opt in to local conversation with `"cea_model": "local"` in the JSON config. Ordinary WhatsApp and terminal chat then use `local.url` and `local.model`, existing SOUL and recent chat, with no Auto or starter fallback, no tools or payments, and work paused. Local conversation allows 512 reply tokens and marks partial text with `[truncated]` rather than retrying. Defaults stay unchanged. Restart the runner after editing. `voice_url` stays a separate local, review-only audio path. Revert by restoring the previous config and restarting.
+Opt in to local conversation with `"cea_model": "local"` in the JSON config. Ordinary WhatsApp and terminal chat then use `local.url` and `local.model`, existing SOUL and recent chat, with no Auto or starter fallback, no tools or payments, and work paused. Local conversation allows 512 reply tokens and marks partial text with `[truncated]` rather than retrying. Defaults stay unchanged. Restart the runner after editing. The opt-in assistant uses a short WHATSAPP.md for owner messages. Local voice transcripts bypass command parsing. Revert by restoring the previous config and restarting.
 
 [Setup, commands, WhatsApp and payments](docs/EMIN.md) · [Runtime design](docs/ARCHITECTURE.md)
 

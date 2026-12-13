@@ -82,28 +82,31 @@ def transcribe(home, raw):
         return text
 
 
+def process(s, key, metadata, row):
+    # A recognized sentence is chat text, never a slash command or tool request.
+    try:
+        transcript = transcribe(s.home, download(key, json.loads(row["media"]), metadata))
+        local = json.loads((s.home/"config.json").read_text()).get("cea_model") == "local"
+        reply = None if local else "Did I hear this right?\n" + transcript
+    except Exception:
+        reply = "I couldn’t hear that clearly. Could you send it again?"
+    with s.db(True) as db:
+        if not db.execute("DELETE FROM wa_voice WHERE id=? AND owner=(SELECT owner FROM wa)",
+                          (row["id"],)).rowcount:
+            return
+        if reply:
+            db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')", (reply,))
+        else:
+            s.submit("voice", transcript, "chat", origin="wa:" + row["id"], tx=db)
+
+
 def worker(s, key, metadata):
     while True:
         try:
             rows = s.rows("SELECT * FROM wa_voice WHERE owner=(SELECT owner FROM wa) ORDER BY rowid LIMIT 1")
-            if not rows:
-                time.sleep(1)
-                continue
-            row = rows[0]
-            try:
-                raw = download(key, json.loads(row["media"]), metadata)
-            except Exception:
-                reply = "Voice note download failed. Please resend it."
+            if rows:
+                process(s, key, metadata, rows[0])
             else:
-                try:
-                    reply = "Transcript (no actions taken)\n" + transcribe(s.home, raw)
-                except Exception:
-                    reply = "Voice note decoding failed. Please send a new recording."
-                finally:
-                    del raw
-            with s.db(True) as db:
-                if db.execute("DELETE FROM wa_voice WHERE id=? AND owner=(SELECT owner FROM wa)",
-                              (row["id"],)).rowcount:
-                    db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')", (reply,))
+                time.sleep(1)
         except Exception:
             time.sleep(5)

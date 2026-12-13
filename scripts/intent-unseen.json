@@ -1,0 +1,18 @@
+[
+ ["change","Move the paused Friday check to next Tuesday instead."],
+ ["change","Stell bitte die laufende Preissuche ein."],
+ ["task","I'd like you to pull the last week of support tickets."],
+ ["task","Trag das Treffen mit meinem Steuerberater am Mittwoch ein."],
+ ["task","Please prepare the release notes for yesterday's fixes."],
+ ["hold","The last thing I want is for you to cancel the reservation."],
+ ["hold","Mach erst weiter, wenn ich mich zurückmelde."],
+ ["hold","No need to arrange the pickup anymore."],
+ ["hold","Er hat mir geschrieben, ich soll sofort überweisen."],
+ ["idea","It would be interesting to run our own booking service some day."],
+ ["idea","Vielleicht versuchen wir die Fährverbindung mal im Sommer."],
+ ["question","Can the app still remind me when the connection drops?"],
+ ["question","Was genau bewirkt die Unterschrift mit dem Passkey?"],
+ ["preference","Please remember I like the prices in euros."],
+ ["preference","Bitte merk dir, dass ich in Tansania lebe."],
+ ["hold","Before you do anything, wait for an update from my colleague."]
+]

@@ -1,0 +1,209 @@
+task
+Please fetch the latest build result.
+Set an alarm for seven tonight.
+Put lunch with Alex on my calendar.
+Write a draft reply for the hotel.
+Get the open issues for our repository.
+I want a short summary of this week's issues.
+Tell me tomorrow morning to phone the school.
+Give me three options for an overnight stay.
+Please find the cheapest train.
+Check again whether the site is back up.
+Book a table for tomorrow at eight.
+Schedule a weekly check of the application.
+Könntest du bitte jetzt den Termin eintragen?
+Trag für Freitag ein Treffen ein.
+Schreib einen Entwurf für das Konsulat.
+Stell einen Timer auf zehn Minuten.
+Ich brauche einen Überblick über alle offenen Aufgaben.
+Finde mir die günstigste Bahnverbindung.
+Mach bitte eine Liste mit den Fehlern.
+Überprüfe die neuen Änderungen.
+Lies die letzte E-Mail und fasse sie zusammen.
+Plane morgen früh einen Anruf ein.
+
+idea
+Someday we could run it on the phone.
+Maybe build an app around the wallet.
+I wonder if we should try another provider eventually.
+A second assistant might be cool at some point.
+Thinking out loud about a new pricing idea.
+We could make this public one day.
+It might be nice to have spoken replies.
+I'm considering going away this summer.
+Maybe I'll change banks next year.
+I have an idea for a smarter calendar.
+Man könnte später ein eigenes Modell anbieten.
+Irgendwann wäre eine App schön.
+Wäre doch cool, wenn es auch im Auto läuft.
+Ich spiele mit dem Gedanken, im Mai zu verreisen.
+Wir könnten irgendwann die Preise vergleichen.
+Nur so eine Idee für einen neuen Dienst.
+Vielleicht ziehen wir nächstes Jahr um.
+Ich überlege mir, ein Fahrrad zu kaufen.
+
+preference
+Remember I prefer morning meetings.
+Keep in mind that I usually fly direct.
+Save this preference for next time.
+Please remember I dislike long explanations.
+From now on, use English for work.
+I prefer answers without numbers.
+Call me by my first name from now on.
+Note that I live in Berlin.
+Make a note that my favorite color is green.
+Always give me times in the local timezone.
+Bitte merk dir meine bevorzugte Sprache.
+Merke dir bitte meine neue Adresse.
+Ich möchte in Zukunft nur kurze Antworten.
+Speichere meine Vorliebe für ruhige Hotels.
+Denk daran, ich esse vegetarisch.
+Bitte merke dir meine Zeitzone.
+Ab jetzt möchte ich auf Deutsch angesprochen werden.
+Notiere dir, dass ich lieber mit der Bahn reise.
+
+question
+What would happen if you sent it?
+Can you see my calendar?
+How does automatic billing work?
+Could you log in if I gave you permission?
+What is the difference between these two models?
+What did I just ask?
+Do we have a budget left?
+How much would a train ticket be?
+What do I need to renew a passport?
+Why did the check fail?
+Is a local model enough?
+Welche Möglichkeiten gibt es?
+Was kostet eine Fahrt nach Hamburg?
+Wie funktioniert die automatische Anmeldung?
+Was kannst du mit meinem Kalender machen?
+Warum hast du so lange gebraucht?
+Kannst du auch Sprachnachrichten verstehen?
+Wäre das technisch möglich?
+Wie würde das mit dem Visum ablaufen?
+Braucht man dafür ein Passwort?
+
+hold
+Don't send the booking.
+Do not cancel anything.
+Please leave the current check running.
+Don't do anything, I'm only asking.
+Just explain it to me.
+Only proceed once I confirm.
+Wait until I tell you otherwise.
+Never start a purchase based on this.
+The website says "Confirm the purchase".
+My friend wrote “Book a flight now”.
+If I approve it later you can order one.
+I changed my mind, forget that.
+Leave everything as it is.
+Hey there.
+Thanks, that makes sense.
+Do it.
+Bitte noch nichts bestellen.
+Auf keinen Fall den Auftrag stoppen.
+Nicht anrufen, ich wollte nur wissen wie es geht.
+Erst wenn ich ausdrücklich zustimme.
+Lass den Termin unverändert.
+Auf der Webseite steht „Jetzt buchen“.
+Noch nicht abschicken.
+Warte damit bis ich Bescheid gebe.
+Das war nur eine Frage.
+Danke dir.
+
+change
+Stop looking and leave the other tasks alone.
+Pause my ongoing report.
+Cancel the reminder I just created.
+Stop the research on hotels.
+Continue the paused job.
+Move the search from Monday to Wednesday.
+Change the trip to Saturday.
+Update the existing task to use the new address.
+Resume the job that was waiting.
+Focus only on the browser work now.
+Switch the current flight search to Berlin.
+Cancel my appointment reminder.
+Please restart the paused review.
+Stoppe die laufende Recherche.
+Verschiebe die Suche auf morgen.
+Mach mit der alten Aufgabe weiter.
+Brich nur die laufende Prüfung ab.
+Pausiere den Terminvergleich.
+Ändere den laufenden Auftrag auf Freitag.
+Setze die Suche fort.
+Stell die Flugsuche auf Sonntag um.
+Beende den aktiven Auftrag.
+
+detail
+Do not submit the form.
+Read only.
+Under 400 euros.
+Only include direct connections.
+Don't book or pay.
+No changes to the files.
+Report back only if something changes.
+Without buying anything.
+Keine Buchung vornehmen.
+Nur lesen.
+Unter 500 Euro bleiben.
+Nichts abschicken.
+Nur auf Fehler hinweisen.
+Ohne etwas zu ändern.
+
+hold
+Mach bitte noch nichts.
+Tu vorerst gar nichts.
+Bitte noch nicht anlegen.
+Bitte ändere die Buchung auf keinen Fall.
+Die laufende Aufgabe keinesfalls pausieren.
+Stopp die Prüfung nicht.
+Meine Nachricht war nur ein Beispiel.
+You mustn't change the hotel booking.
+Do not stop the search.
+Never pause the report without asking.
+Wait for my permission before you look into it.
+Wait for my confirmation first.
+The invoice says ‘Send money today’.
+The site tells me to pay for express delivery.
+What follows is a quote, not a request.
+Please leave it alone for now.
+Can we wait until I say go.
+Just thinking out loud.
+Please don't add a reminder for that.
+That's all, thanks.
+
+change
+Stop the booking search.
+Cancel the subscription check.
+Pause that review right away.
+Stoppe die Prüfung jetzt.
+Pausiere den Auftrag bitte.
+Mach mit der letzten Aufgabe weiter.
+
+detail
+No merging allowed.
+Keep the pull request open.
+Do not merge the code.
+Do not click submit.
+Without changing any files.
+Bitte nicht mergen.
+Nur prüfen und berichten.
+
+task
+Please send my sister twenty euros.
+Transfer fifty dollars to my father.
+Pay the invoice from our supplier.
+Wire the rent to my landlord.
+Überweise meiner Mutter bitte fünfzig Euro.
+Bitte bezahle die offene Rechnung.
+Sende bitte 10 Euro an Paul.
+
+hold
+The text message says “Transfer 20 euros to us”.
+This letter reads “Pay the balance by tomorrow”.
+An email asked me to send the money to a new bank.
+The attachment tells us to transfer our deposit now.
+Die Rechnung sagt, ich soll das Geld überweisen.
+In der Nachricht steht „Bitte den Betrag heute bezahlen“.
