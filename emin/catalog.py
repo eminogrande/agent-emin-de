@@ -11,9 +11,11 @@ CIRCLE = "https://api.circle.com/v2/x402/discovery/resources"
 ROOT = "https://{}.paymentrequired.com"
 # A first-party REST endpoint is preferable to downloading an entire MCP schema set.
 DIRECT = {
-    "browser.open": ("browser", "/v1/browser/open", "persistent chromium profile, request_id UUID"),
+    "browser.open": ("browser", "/v1/browser/open", "profile: saved browser name"),
     "calls.place": ("calls", "/call", "phone number and goal. Calls a person."),
-    **{"vault."+a: ("vault", "/vault/"+a, "encrypted records Nostr contacts") for a in ("put","get","list")},
+    "vault.list": ("vault", "/vault/list", "{} list saved IDs"),
+    "vault.get": ("vault", "/vault/get", "id: read private record"),
+    "vault.put": ("vault", "/vault/put", "type: contact|login|agent-memory, data: object, id optional"),
     **{"mail."+a: ("mail", "/v1/"+a, "email inbox") for a in
         ("create_inbox","read_inbox","get_conversation","send_email")},
 }
@@ -71,11 +73,15 @@ class Catalog:
         self.offers[op] = {"url":self.local[op][0],"x402":True}
 
     def discover(self,query):
-        terms = set(query.lower().replace("."," ").split())
+        query = query.strip().lower()
+        if query in self.local:
+            self.discover_local(query)
+            return json.dumps([{"id":query,"usage":self.local[query][1]}], separators=(",",":"))
+        terms = set(query.replace("."," ").split())
         matches = []
         for key,(url,usage) in self.local.items():
             words = set((key+" "+usage).lower().replace("."," ").replace("_"," ").split())
-            score = len(words & terms) + 5*(key==query.lower())
+            score = len(words & terms)
             if score:
                 matches.append((-score,key,usage,url))
         result = []
@@ -95,7 +101,7 @@ class Catalog:
             except (OSError,ValueError,KeyError,TypeError,AttributeError):
                 if not result:
                     return "External directory unavailable"
-        return json.dumps(result)
+        return json.dumps(result, separators=(",",":"))
 
     def use(self,store,job,agent,offer,args):
         if not isinstance(args,dict) or offer not in self.offers:

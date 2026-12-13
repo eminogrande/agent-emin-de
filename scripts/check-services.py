@@ -1,55 +1,88 @@
-"""Read-only rollout smoke test. Never load a wallet, follow redirects or pay a 402."""
-import base64
+"""Public smoke probes. Never load a wallet, sign, follow redirects or retry."""
 import json
 import sys
+import time
 import urllib.error
 import urllib.request
+import uuid
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
-class Direct(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self,*args):
-        return None
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from emin import mote, pay
+
+HUB = "https://tools.paymentrequired.com"
+REQUIRED = {"memory.note", "memory.recall", "tasks.create", "tasks.events"}
+QUOTES = {"browser": {"profile":"test-portal", "request_id":str(uuid.uuid4())},
+          "vault": {}, "memory": {"term":"sample-check"}}
 
 
 def check(name, url):
-    body = None
-    if name in ("starter","paid"):
-        body = json.dumps({"model":"auto" if name=="paid" else "free",
-            "messages":[{"role":"user","content":"Reply with OK."}],
-            "max_tokens":32,"stream":False}).encode()
-    request = urllib.request.Request(url,body,{"Content-Type":"application/json"})
+    body = QUOTES.get(name)
+    if name in ("starter", "paid"):
+        body = {"model":"auto" if name=="paid" else "free",
+                "messages":[{"role":"user","content":"Reply with OK."}],
+                "max_tokens":32, "stream":False}
+    client = urllib.request.build_opener(pay.Direct)
+    status = None
+
+    def send(payload, headers=None):
+        nonlocal status
+        req = urllib.request.Request(url, json.dumps(payload).encode() if payload is not None else None,
+                                     {"Content-Type":"application/json", **(headers or {})})
+        resp = client.open(req, timeout=12)
+        status = resp.status
+        return resp
+
     try:
-        try:
-            response = urllib.request.build_opener(Direct).open(request,timeout=12)
-        except urllib.error.HTTPError as exc:
-            response = exc
-        with response:
-            status = response.status
+        if name == "mcp":
+            def post(data, headers):
+                with send(data, headers) as response:
+                    return pay.read_response(response, data), response.headers
+            names = set(mote.Server(post).tools())
+            return REQUIRED <= names, f"{len(names)} advertised tools"
+        with send(body) as response:
             data = response.read(512000)
-            if name=="paid":
-                quote = json.loads(base64.b64decode(response.headers.get("Payment-Required","")))
-                ok = status==402 and quote["x402Version"]==2 and any(
-                    q["scheme"]=="exact" and q["network"]=="eip155:8453" and
-                    q["asset"].lower()=="0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" and int(q["amount"])>0
-                    for q in quote["accepts"])
-            elif name=="starter":
-                ok = status==200 and bool(json.loads(data)["choices"][0]["message"]["content"].strip())
-            elif name=="tools":
-                ok = status==200 and any(x["name"]=="tasks.create" for x in json.loads(data))
-            else:
-                ok = status==200 and b'form id="wallet"' in data and b'/passkey.js' in data
-        return name,ok,f"HTTP {status}"
+        if name == "starter":
+            choice = json.loads(data)["choices"][0]
+            ok = (choice.get("finish_reason") == "stop" and not choice["message"].get("tool_calls")
+                  and choice["message"]["content"].strip().upper().rstrip(".!") == "OK")
+        elif name == "tools":
+            names = {x["name"] for x in json.loads(data)}
+            return REQUIRED <= names, f"{len(names)} advertised tools"
+        elif name == "wallet":
+            ok = b'form id="wallet"' in data and b'/passkey.js' in data
+        else:
+            ok = False  # A paid operation should have challenged this unsigned request.
+        return status == 200 and ok, f"HTTP {status}"
+    except urllib.error.HTTPError as exc:
+        with exc:
+            if exc.code == 402 and (name in QUOTES or name == "paid"):
+                try:
+                    q = pay.quote(pay.decode(exc.headers.get("Payment-Required", "")), url)
+                    return True, f"quote only · {int(q['amount'])/1_000_000:g} USDC"
+                except (KeyError, ValueError, TypeError, AttributeError):
+                    return False, "HTTP 402 · incompatible quote"
+            return False, f"HTTP {exc.code}"
     except Exception as exc:
-        return name,False,type(exc).__name__
+        return False, type(exc).__name__
 
 
-if __name__=="__main__":
+def probe(item):
+    name, url = item
+    start = time.monotonic()
+    ok, reason = check(name, url)
+    print("PASS" if ok else "CHECK", name, reason, f"{time.monotonic()-start:.2f}s", flush=True)
+    return ok
+
+
+if __name__ == "__main__":
     endpoints = {"wallet":"https://wallet.paymentrequired.com/register",
-        "tools":"https://tools.paymentrequired.com/tools.json",
-        "starter":"https://auto.paymentrequired.com/v1/free/chat/completions",
-        "paid":"https://auto.paymentrequired.com/v1/chat/completions"}
+                 "tools":HUB+"/tools.json", "mcp":HUB+"/mcp", "memory":HUB+"/v1/memory.recall",
+                 "vault":"https://vault.paymentrequired.com/vault/list",
+                 "browser":"https://browser.paymentrequired.com/v1/browser/open",
+                 "starter":"https://auto.paymentrequired.com/v1/free/chat/completions",
+                 "paid":"https://auto.paymentrequired.com/v1/chat/completions"}
     with ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(check,endpoints,endpoints.values()))
-    for name,ok,reason in results:
-        print("PASS" if ok else "CHECK",name,reason)
-    sys.exit(int(not all(ok for _,ok,_ in results)))
+        results = list(pool.map(probe, endpoints.items()))
+    sys.exit(int(not all(results)))
