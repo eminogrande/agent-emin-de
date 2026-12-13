@@ -1,10 +1,11 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from scripts.assistant_check import CASES, Lookup, directory, scenarios, score
+from scripts.assistant_check import CASES, Lookup, directory, replay, scenarios, score
 
 
 class TestRehearsal(unittest.TestCase):
@@ -40,6 +41,20 @@ class TestRehearsal(unittest.TestCase):
         self.assertFalse(score(case, out, "bridge", [], preview=True))
         self.assertTrue(score(case, list(reversed(out)), "bridge", [], preview=True))
         self.assertTrue(score(case, out, "bridge", []))
+
+    def test_hidden_preview_never_counts_as_delivered(self):
+        def answer(agent, job):
+            with agent.s.db(True) as db:
+                db.execute("INSERT OR REPLACE INTO ticks VALUES('wa-preview',0)")
+            agent.s.log(job, "voice-topic", "testing the service")
+            agent.s.finish(job, "i can’t test it here.\n\nAsk the owner to try.")
+
+        turns = [{"voice":"try it", "expect":"can’t test", "answer_only":True}]
+        with patch.dict(os.environ, EMIN_ASSISTANT="1"), patch("scripts.assistant_check.LabAgent.run", answer):
+            row, = replay("preview-off", turns, "http://127.0.0.1:9933/v1/chat/completions",
+                          "test", Mock(suggest=Mock(return_value=[])))
+        self.assertEqual(len(row["reply"]), 2)
+        self.assertEqual(row["misses"], ["missing voice preview or answer"])
 
     def test_low_margin_never_reads_and_close_note_matches(self):
         class Vector(float):

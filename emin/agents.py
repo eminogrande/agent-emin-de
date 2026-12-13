@@ -503,7 +503,9 @@ class Agents:
                     r"(?im)(?:^|[.!?]\s+)(?:ok(?:ay)?[,! ]+|sure[,! ]+)?"
                     r"(?:i(?:’ve|'ve| have| will|'ll|’ll)? )?(?:just |already )?"
                     r"(?:sent|paid|transferred|scheduled|booked|cancelled|canceled|saved|done|all set|remind you|send it|set a reminder)\b"
-                    r"|\b(?:is now|was just|has been|successfully) (?:installed|connected|activated)\b"
+                    # A conditional clause ("after Python has been installed") is not a receipt.
+                    r"|(?:^|[.!?,;:])(?:(?!\b(?:after|before|if|once|when|while|until|unless)\b)[^.!?,;:\n])*"
+                    r"\b(?:is now|was just|has been|successfully) (?:installed|connected|activated)\b"
                     r"|^(?:your |the )?payment (?:was |has been |is )?(?:sent|made|completed|processed)\b"
                     r"|\b(?:ich habe|ich hab|wurde|ist|betrag|geld|zahlung)\b[^.!?]{0,80}\b"
                     r"(?:überwiesen|bezahlt|verschickt|gesendet|gebucht|gespeichert|erledigt)\b"

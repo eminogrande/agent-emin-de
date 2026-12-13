@@ -359,6 +359,16 @@ class PiAssistant(unittest.TestCase):
             self.assertNotIn("installed", " ".join(self.drain()))
             self.assertTrue(self.s.rows("SELECT 1 FROM events WHERE kind='unverified'"))
 
+    def test_installation_instructions_are_not_completion_claims(self):
+        for i, text in enumerate(("After Python has been installed, run python --version.",
+                                  "If the service has been connected, check its status.",
+                                  "Run the checks once Python has been installed.")):
+            with self.subTest(text=text), patch.object(self.a, "model", return_value={"content":text}):
+                self.message("How do I check the version?", str(i))
+                self.a.run(self.s.claim("chat"))
+                self.assertIn(text.split(",")[-1].strip().rstrip(".").lower(), " ".join(self.drain()).lower())
+                self.assertFalse(self.s.rows("SELECT 1 FROM events WHERE kind='unverified'"))
+
     def test_tool_link_followup_and_reset_are_local(self):
         before=(self.s.home/"config.json").read_bytes()
         with patch.object(self.a,"model",side_effect=AssertionError), patch(
