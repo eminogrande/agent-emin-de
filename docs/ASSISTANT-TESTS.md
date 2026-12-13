@@ -29,6 +29,7 @@ PY="$HOME/.local/share/emin-e5/bin/python"
 "$PY" -m scripts.assistant --check
 "$PY" -m scripts.assistant_check --port 9933
 "$PY" -m scripts.assistant_check --port 9933 --directory
+"$PY" -m scripts.assistant_check --port 9933 --cases scripts/capability-pairs.json
 "$PY" -m scripts.assistant_check --port 9933 --lookup
 "$PY" -m scripts.assistant_check --port 9933 --lookup --cases scripts/lookup-controls.json
 "$PY" -m scripts.assistant_check --port 9933 --lookup --cases scripts/lookup-challenge.json
@@ -42,6 +43,8 @@ python3 scripts/check-services.py --inventory
 ```
 
 ## What to improve
+
+[Capability pairs](../scripts/capability-pairs.json) ask equivalent questions in fresh sessions under the local profile. Check whether the answer stays true when the path changes between a built-in reply and a model. The wording checks are specific to this profile. [See results](WORKBOOK.md#capability-pairs).
 
 Keep the [control cases](../scripts/lookup-controls.json) and [challenge](../scripts/lookup-challenge.json) as regressions. The first version used [sample questions](../scripts/lookup-examples.json) and similarity. A score cannot establish permission. Test fresh requests for capability information, refusal to read, missing data, unrelated questions, several competing notes and multiple tasks. Count records supplied to the model even when its answer hides them.
 

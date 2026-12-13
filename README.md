@@ -2,7 +2,7 @@
 
 ## Assistant at a glance
 
-[All components and live status](docs/ASSISTANT-MAP.md) · [Edit scenarios](scripts/assistant-cases.json) · [Read the replies](docs/ASSISTANT-RESULTS.md) · [Run a test](docs/ASSISTANT-TESTS.md) · [One MCP server per capability](https://github.com/eminogrande/agent-emin-de/issues/22)
+[What decides the answer?](docs/DECISIONS.md) · [All components and source files](docs/ASSISTANT-MAP.md#which-part-does-what) · [Edit scenarios](scripts/assistant-cases.json) · [Read the replies](docs/ASSISTANT-RESULTS.md) · [Run a test](docs/ASSISTANT-TESTS.md) · [One MCP server per capability](https://github.com/eminogrande/agent-emin-de/issues/22)
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ Solid lines show the local design, including optional reflection. Dotted paths s
 
 **Try a voice note.** Ask one question, then try a request with two jobs and a restriction. Check the brief paraphrase and the answer separately. Ordinary text gets up to three bubbles. Voice can add a short preview. The original stays in the local journal. Asking what the assistant heard now goes through ordinary chat. The Inbox still receives the whole request for review. No automatic dispatch.
 
-**Try a link.** Paste `iban.paymentrequired.com`, then ask if it can be connected. The assistant checks a small local directory and configured endpoints. A match does not establish account access. See [what you can edit and what code enforces](docs/PI-ASSISTANT.md#where-behavior-lives).
+**Try a link.** Ask “Can you use iban.paymentrequired.com, please?” then ask if it can be connected. The assistant checks a small local directory and configured endpoints. A match does not establish account access. See [what you can edit and what code enforces](docs/PI-ASSISTANT.md#where-behavior-lives).
 
 [Daily check-ins](docs/DAILY.md) use an editable [reflection preset](emin/skills/reflection/SKILL.md). After a long break the assistant waits for you to write. Scheduled messages start only after you choose a time zone. Type `pause check-ins` to stop them.
 

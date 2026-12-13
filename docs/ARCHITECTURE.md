@@ -2,9 +2,11 @@
 
 ## Rehearsal boundary
 
+[Decision flow, hard-coded rules and trainable parts](DECISIONS.md) · [Source index by component](ASSISTANT-MAP.md#which-part-does-what)
+
 [Assistant tests](ASSISTANT-TESTS.md) exercise the bridge, Inbox, OptMem, reminders and local generation in a separate temporary home per conversation. The outbox goes to a list. Directory checks reuse the bundled service descriptions. Public probes run separately.
 
-Only the test runner imports the experimental lookup adapter. For a single question, compare E5 similarity to notes, reviewed work, reminders and ordinary chat. Require 0.85 and a 0.02 lead. For notes, scan the last ten candidate lines newest first and require a second 0.85 match. Inbox supplies one reviewed task and reminders supply one next item. The experiment adds at most one record to the local model call. It can mistake a general question for permission to read. [Fresh challenge results](ASSISTANT-RESULTS.md#fresh-challenge-after-tuning) block activation.
+Only the test runner defines the experimental lookup adapter. For a single question, compare E5 similarity to notes, reviewed work, reminders and ordinary chat. Require 0.85 and a 0.02 lead. For notes, scan the last ten candidate lines newest first and require a second 0.85 match. Inbox supplies one reviewed task and reminders supply one next item. The experiment adds at most one record to the local model call. It can mistake a general question for permission to read. [Fresh challenge results](ASSISTANT-RESULTS.md#fresh-challenge-after-tuning) block activation.
 
 ## Runtime
 

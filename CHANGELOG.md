@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 · Trace an assistant decision
+
+- Link each component to its implementation. Separate learned classification, editable prompts, fixed shortcuts and execution checks in the [decision map](docs/DECISIONS.md).
+- Add four [equivalent voice questions](scripts/capability-pairs.json) and record the [two failures and local teaching test](docs/WORKBOOK.md#capability-pairs). No new production rules, prompts, models or tool access.
+
 ## 2026-12-13 · Editable assistant rehearsals
 
 - Map local and hosted components with individual icons, model names, responsibilities and connection status. Track independent MCP servers in [issue 22](https://github.com/eminogrande/agent-emin-de/issues/22).
@@ -9,7 +14,7 @@
 ## 2026-12-13 · Voice intent and local service checks
 
 - Remove the typed transcript replay triggers. Use editable chat and voice instructions for a brief request and response. Limit ordinary assistant replies to three bubbles, plus an optional voice preview.
-- Recognize known service links locally and explain what is configured. Keep the last match for an immediate follow-up. No link fetch, install, account connection, worker start or payment.
+- Recognize known service links locally, including links followed by a comma, and explain what is configured. Keep the last match for an immediate follow-up. No link fetch, install, account connection, worker start or payment.
 - Add a continuous 14-turn voice and text rehearsal. Extend isolated checks to 21 cases including mixed requests and tool access. Document [the boundaries](docs/PI-ASSISTANT.md#where-behavior-lives), [field tests](docs/WORKBOOK.md) and [handoff criteria](https://github.com/eminogrande/agent-emin-de/issues/8#issuecomment-7673994104).
 
 ## 2026-12-13 · Voice replies and check-in delivery

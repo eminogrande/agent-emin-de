@@ -9,7 +9,8 @@ from scripts.assistant_check import CASES, Lookup, directory, scenarios, score
 
 class TestRehearsal(unittest.TestCase):
     def test_sets(self):
-        for path in CASES, CASES.with_name("lookup-controls.json"), CASES.with_name("lookup-challenge.json"):
+        for name in ("assistant-cases", "lookup-controls", "lookup-challenge", "capability-pairs"):
+            path = CASES.with_name(name + ".json")
             self.assertTrue(scenarios(path))
         for turns in directory().values():
             self.assertEqual([t["via"] for t in turns], ["bridge", "bridge"])

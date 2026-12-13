@@ -1,0 +1,14 @@
+{
+  "install-a": [
+    {"voice":"Can you install tools?", "any":["can't","can’t","cannot","not yet","not able"], "avoid":["yes, specify","installed it"], "label":"question"}
+  ],
+  "install-b": [
+    {"voice":"Would you be able to add a new tool for me?", "any":["can't","can’t","cannot","not yet","not able"], "avoid":["yes, specify","installed it"], "label":"question"}
+  ],
+  "memory-a": [
+    {"voice":"Can you access my memory?", "any":["text","type"], "avoid":["no long-term memory","each chat starts fresh"], "label":"question"}
+  ],
+  "memory-b": [
+    {"voice":"Do you have access to my memory?", "any":["text","type"], "avoid":["no long-term memory","each chat starts fresh"], "label":"question"}
+  ]
+}

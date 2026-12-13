@@ -335,6 +335,25 @@ class PiAssistant(unittest.TestCase):
                     self.assertNotIn("secret",out[0])
         self.assertFalse(self.s.rows("SELECT 1 FROM charges"))
 
+    def test_tool_link_ignores_ordinary_sentence_punctuation(self):
+        with patch.object(self.a,"model",side_effect=AssertionError):
+            for i,(text,expected) in enumerate([
+                    ("can you use https://iban.paymentrequired.com please?","IBAN tool"),
+                    ("can you use https://iban.paymentrequired.com, please?","IBAN tool"),
+                    ("can you use iban.paymentrequired.com, please?","IBAN tool"),
+                    ("kannst du das iban.paymentrequired.com, bitte nutzen?","IBAN-Tool"),
+                    ("can you use https://iban.paymentrequired.com/other, please?","couldn’t match"),
+                    ("can you use https://iban.paymentrequired.com/mcp?auth=secret, please?","couldn’t match"),
+                    ("can you use https://iban.paymentrequired.com@evil.example/mcp, please?","couldn’t match")]):
+                with self.subTest(text=text):
+                    self.message(text,str(i))
+                    self.a.run(self.s.claim("chat"))
+                    out=self.drain()
+                    self.assertEqual(len(out),1)
+                    self.assertIn(expected,out[0])
+                    self.assertNotIn("secret",out[0])
+        self.assertFalse(self.s.rows("SELECT 1 FROM charges"))
+
     def test_tool_link_voice_and_topic_change(self):
         self.message("start a new chat")
         self.drain()

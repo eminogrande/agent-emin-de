@@ -2,9 +2,11 @@
 
 [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md) records what is installed. A merged change still needs to reach the Pi. Keep this map, the README and the changelog together when a connection changes.
 
-[What is editable, automatic or enforced](PI-ASSISTANT.md#where-behavior-lives)
+[What learns and what is hard-coded](DECISIONS.md) · [What is editable, automatic or enforced](PI-ASSISTANT.md#where-behavior-lives)
 
 ## Which part does what?
+
+Select any component name below for its source in the agent. For remote services the link opens the client code or directory entry. [Decision flow and modularity](DECISIONS.md#what-is-modular-today) · [Hosted tools](https://github.com/nuri-com/paymentrequired-tools) · [Auto](https://github.com/eminogrande/router/tree/paymentrequired)
 
 [Edit a conversation](../scripts/assistant-cases.json) · [See actual answers](ASSISTANT-RESULTS.md) · [Test guide](ASSISTANT-TESTS.md) · [Independent MCP servers, issue 22](https://github.com/eminogrande/agent-emin-de/issues/22)
 
@@ -12,20 +14,20 @@
 
 | Piece | Job | Boundary on Pi 012 |
 | --- | --- | --- |
-| 📨 WhatsApp | Owner messages and replies | Needs a connection for delivery. Photos supply captions only. |
-| 🍓 Pi bridge | Routes text and transcribed speech into local queues | Typed owner controls can bypass generation. |
-| 🎙️ Voice | LiquidAI LFM3 Audio 2B Q4_K_M with its matching projector | Local speech to text. The new lab starts with the transcript. |
-| 🧑‍💼 CEA | Coordinates conversations and follow-ups | Local mode, no autonomous tool calls. |
-| 💬 Chat | AtomicChat LFM3-1.7B Uncensored AD Q4_K_M, thinking off | Generates short answers. It cannot inspect a database by itself. |
-| 📓 Journal | Stores jobs, answers and recent context | A new chat hides past conversation from normal replies. |
-| ✍️ Style | WHATSAPP.md and VOICE.md | Editable wording. The bridge limits bubbles. |
-| 🧭 E5 | Xenova/multilingual-e5-small, quantized ONNX, turns similar text into nearby vectors | A small classifier labels each part. Teach updates the classifier using up to 256 corrections. Splitting and initial priority still use rules. |
-| 📥 Inbox | Stores suggestions and reviewed tasks in SQLite | “Show my inbox” reads the list. A suggestion never starts work. |
-| 🧠 OptMem | Stores explicit personal notes using [memo](../src/memo) | “Remember this: …” and “Recall: …” by text survive a reset. Ordinary chat has no general lookup. |
-| ⏰ Reminders | Schedules owner messages locally | Typed requests, independent of the chat model. |
-| 📅 Scheduled tasks | Runs recurring work | Local check-ins use the owner’s clock when enabled. Hosted task operations are separate. |
-| 🪞 Reflection | Reads a reviewed task or saved plan in a limited context | The return prompt requires a new message after the gap. Silence alone sends nothing. |
-| 📝 Drafts | Writes from supplied text locally | A typed request produces a private draft. Publishing is separate. |
+| [📨 WhatsApp](../emin/whatsapp.py#L413) | Owner messages and replies | Needs a connection for delivery. Photos supply captions only. |
+| [🍓 Pi bridge](../emin/whatsapp.py#L85) | Routes text and transcribed speech into local queues | Typed owner controls can bypass generation. |
+| [🎙️ Voice](../emin/voice.py#L94) | LiquidAI LFM3 Audio 2B Q4_K_M with its matching projector | Local speech to text. The new lab starts with the transcript. |
+| [🧑‍💼 CEA](../emin/agents.py#L312) | Coordinates conversations and follow-ups | Local mode, no autonomous tool calls. |
+| [💬 Chat](../emin/agents.py#L136) | AtomicChat LFM3-1.7B Uncensored AD Q4_K_M, thinking off | Generates short answers. It cannot inspect a database by itself. |
+| [📓 Journal](../emin/store.py#L27) | Stores jobs, answers and recent context | A new chat hides past conversation from normal replies. |
+| [✍️ Style](../emin/WHATSAPP.md) | WHATSAPP.md and VOICE.md | Editable wording. The bridge limits bubbles. |
+| [🧭 E5](../scripts/intent.py#L45) | Xenova/multilingual-e5-small, quantized ONNX, turns similar text into nearby vectors | A small classifier labels each part. Teach updates the classifier using up to 256 corrections. Splitting and initial priority still use rules. |
+| [📥 Inbox](../scripts/assistant.py#L12) | Stores suggestions and reviewed tasks in SQLite | “Show my inbox” reads the list. A suggestion never starts work. |
+| [🧠 OptMem](../src/memo#L654) | Stores explicit personal notes using [memo](../src/memo) | “Remember this: …” and “Recall: …” by text survive a reset. Ordinary chat has no general lookup. |
+| [⏰ Reminders](../emin/whatsapp.py#L65) | Schedules owner messages locally | Typed requests, independent of the chat model. |
+| [📅 Scheduled tasks](../emin/checkins.py#L184) | Runs recurring work | Local check-ins use the owner’s clock when enabled. Hosted task operations are separate. |
+| [🪞 Reflection](../emin/skills/reflection/SKILL.md) | Reads a reviewed task or saved plan in a limited context | The return prompt requires a new message after the gap. Silence alone sends nothing. |
+| [📝 Drafts](../emin/agents.py#L574) | Writes from supplied text locally | A typed request produces a private draft. Publishing is separate. |
 
 ### Connections and services
 
@@ -33,34 +35,34 @@ The [last Pi report](https://github.com/eminogrande/pi5-server/blob/main/STATUS.
 
 | Piece | Job | Probe or missing step |
 | --- | --- | --- |
-| 🧰 Discovery | Identify a service and describe it | Link and follow-up tested for every directory entry. No install. |
-| 👛 Wallet | Pair an owner account and fund calls | Listed. Registration page loaded. No Pi pairing. |
-| 🔏 Signer | Review and sign outside the model | Recognized link. No signing test. |
-| 🔀 Auto | Select remote inference | Free returned 503. Paid quoted 0.001 USDC. No completion. |
-| 🎛️ Router | Model and job operations on router.paymentrequired.com | Listed separately from Auto. |
-| 🧩 Tools hub | Expose shared HTTP and MCP operations | 11 operations including hosted tasks, memory and GitHub review. |
-| 🗃️ Hosted memory | Notes keyed by paying wallet | Recall quoted 0.001 USDC. Separate from local OptMem. |
-| 🗂️ Managers | Split a project and track results | Delegation off. |
-| 🛠️ Workers | Execute scoped jobs, optionally in Orbs | No Pi dispatch in this run. |
-| 🐙 GitHub | Review a public file | Hub lists github.review. [First real blog test](https://github.com/eminogrande/agent-emin-de/issues/21) pending. |
-| 🌐 Browser | Reuse a browser session | Open quoted 0.01 USDC. |
-| 🔐 Vault | Store private records | Listed. List quoted 0.001 USDC. |
-| ✉️ Mail | Create mailboxes and handle mail | Listed. |
-| 📬 Wallet mail | Read email sent to a wallet at inbox.paymentrequired.com | Listed. Separate from the Pi task Inbox. |
-| 📞 Calls | Quote and place calls | Listed. |
-| ☎️ Phone | Conduct phone interviews | Link only. |
-| 🏦 IBAN | Connect a euro account and request transfers | Listed. [Account connection](https://github.com/eminogrande/agent-emin-de/issues/19) pending. |
-| 💳 Banking | Manage a bank account or cards | Listed. |
-| 💸 Remit | Send money to Tanzania | Listed. |
-| ₿ Buy Bitcoin | Create checkout links | Listed. |
-| 🔎 treg | Find third-party tools | Link only. |
-| 🟠 Circle | Find paid services | Link recognized. Worker discovery off. |
+| [🧰 Discovery](../emin/links.py#L22) | Identify a service and describe it | Link and follow-up tested for every directory entry. No install. |
+| [👛 Wallet](../emin/pair.py#L44) | Pair an owner account and fund calls | Listed. Registration page loaded. No Pi pairing. |
+| [🔏 Signer](../emin/pay.py#L87) | Review and sign outside the model | Recognized link. No signing test. |
+| [🔀 Auto](../emin/agents.py#L119) | Select remote inference | Free returned 503. Paid quoted 0.001 USDC. No completion. |
+| [🎛️ Router](../emin/services.json#L6) | Model and job operations on router.paymentrequired.com | Listed separately from Auto. |
+| [🧩 Tools hub](../emin/catalog.py#L24) | Expose shared HTTP and MCP operations | 11 operations including hosted tasks, memory and GitHub review. |
+| [🗃️ Hosted memory](../emin/agents.py#L289) | Notes keyed by paying wallet | Recall quoted 0.001 USDC. Separate from local OptMem. |
+| [🗂️ Managers](../emin/agents.py#L504) | Split a project and track results | Delegation off. |
+| [🛠️ Workers](../emin/agents.py#L530) | Execute scoped jobs, optionally in Orbs | No Pi dispatch in this run. |
+| [🐙 GitHub](../emin/catalog.py#L29) | Review a public file | Hub lists github.review. [First real blog test](https://github.com/eminogrande/agent-emin-de/issues/21) pending. |
+| [🌐 Browser](../emin/catalog.py#L16) | Reuse a browser session | Open quoted 0.01 USDC. |
+| [🔐 Vault](../emin/catalog.py#L18) | Store private records | Listed. List quoted 0.001 USDC. |
+| [✉️ Mail](../emin/catalog.py#L21) | Create mailboxes and handle mail | Listed. |
+| [📬 Wallet mail](../emin/services.json#L9) | Read email sent to a wallet at inbox.paymentrequired.com | Listed. Separate from the Pi task Inbox. |
+| [📞 Calls](../emin/catalog.py#L17) | Quote and place calls | Listed. |
+| [☎️ Phone](../emin/services.json#L13) | Conduct phone interviews | Link only. |
+| [🏦 IBAN](../emin/services.json#L2) | Connect a euro account and request transfers | Listed. [Account connection](https://github.com/eminogrande/agent-emin-de/issues/19) pending. |
+| [💳 Banking](../emin/services.json#L4) | Manage a bank account or cards | Listed. |
+| [💸 Remit](../emin/services.json#L7) | Send money to Tanzania | Listed. |
+| [₿ Buy Bitcoin](../emin/services.json#L11) | Create checkout links | Listed. |
+| [🔎 treg](../emin/services.json#L15) | Find third-party tools | Link only. |
+| [🟠 Circle](../emin/catalog.py#L58) | Find paid services | Link recognized. Worker discovery off. |
 
 ## Connection review on 13 December 2026
 
 | Path | Last evidence | Next proof |
 | --- | --- | --- |
-| WhatsApp and local chat | [Pi 012](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-012.md) deployed #18. The changes below still need Pi verification. | Check a mixed request, a correction and a tool link. |
+| WhatsApp and local chat | [Pi 012](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-012.md) deployed #18. PR 20 has since merged. The new link and voice behavior still needs Pi verification. | Check a mixed request, a correction and a tool link. |
 | Daily reflection | [#17](https://github.com/eminogrande/agent-emin-de/pull/17) uses a [local preset](../emin/skills/reflection/SKILL.md). | Rehearse before deployment. Confirm silence alone sends nothing, then greet the assistant. |
 | Auto | [Router release](https://github.com/eminogrande/router/releases/tag/402-v0.3.4) published. [Two unsigned checks](https://github.com/eminogrande/router/issues/54#issuecomment-7674172737) saw free chat 503 and paid chat 402. Deployed revision unknown. | [Verify activation and actual completions](https://github.com/eminogrande/router/issues/54). |
 | Independent wallet | [Standalone client](https://github.com/nuri-com/paymentrequired-tools/pull/9) uses a separate passkey and pairs the Pi. The registration page responded. The [Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json) is unpaired per [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md). | Verify live contract wallet acceptance before switching. Never copy the old key. |
@@ -76,7 +78,7 @@ flowchart TD
     Intake --> Chat["💬 LFM3 chat"]
     Intake --> Board["📥 E5 Inbox proposals"]
     WA -->|Typed controls| Notes["🧠 Local notes and reminders"]
-    Chat -.->|Proposed| Match["🧰 Local tool directory"]
+    Intake -.->|PR 20| Match["🧰 Local tool directory"]
     Match -.->|No execution| Hub["🧩 Hub and external catalogs"]
     Chat -.->|Disabled| PM["🗂️ Manager and workers"]
     PM -.-> Hub
