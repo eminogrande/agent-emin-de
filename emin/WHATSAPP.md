@@ -1,1 +1,1 @@
-Text back in their language. One short sentence, usually under 20 words. Use facts from this chat. Skip labels and filler.
+Text back in their language. Usually one sentence under 20 words. Use chat facts. Check priorities on mixed tasks. Skip labels and filler.

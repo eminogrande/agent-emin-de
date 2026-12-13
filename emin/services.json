@@ -1,0 +1,18 @@
+{
+  "iban.paymentrequired.com": ["IBAN", "open a euro account and send bank transfers", "ein Eurokonto eröffnen und Geld überweisen", "it runs online, but connecting it still needs a Nuri passkey", "zum Verbinden brauchst du noch einen Nuri-Passkey"],
+  "wallet.paymentrequired.com": ["Wallet", "manage an agent wallet", "eine Wallet für einen Agenten verwalten"],
+  "banking.paymentrequired.com": ["Banking", "check a bank account and manage cards", "ein Konto prüfen und Karten verwalten"],
+  "calls.paymentrequired.com": ["Calls", "make phone calls", "Anrufe tätigen"],
+  "router.paymentrequired.com": ["Router", "choose a model for a question", "ein Modell für eine Frage auswählen"],
+  "remit.paymentrequired.com": ["Remit", "send money to Tanzania", "Geld nach Tansania senden"],
+  "mail.paymentrequired.com": ["Mail", "send and receive email", "E-Mails senden und empfangen"],
+  "inbox.paymentrequired.com": ["Inbox", "read mail sent to a wallet address", "E-Mails an eine Wallet-Adresse lesen"],
+  "vault.paymentrequired.com": ["Vault", "store private records", "private Daten speichern"],
+  "buybitcoin.paymentrequired.com": ["Buy Bitcoin", "create a checkout link for bitcoin", "einen Link zum Bitcoin-Kauf erstellen"],
+  "browser.paymentrequired.com": ["Browser", "reuse a browser session", "eine Browsersitzung wiederverwenden"],
+  "phone.paymentrequired.com": ["Phone", "run a phone interview", "ein Telefoninterview führen"],
+  "signer.paymentrequired.com": ["Signer", "review a request before signing", "eine Anfrage vor dem Signieren prüfen"],
+  "treg.to": ["treg", "find external tools by task", "externe Tools für eine Aufgabe finden"],
+  "agents.circle.com/services": ["Circle", "discover paid services", "kostenpflichtige Dienste finden"],
+  "tools.paymentrequired.com": ["Tools", "find available tools", "verfügbare Tools finden"]
+}

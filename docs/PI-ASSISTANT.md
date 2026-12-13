@@ -2,6 +2,18 @@
 
 Use one ongoing owner chat. Keep the Pi on local LFM3 and its existing voice model. The first useful tools are local notes, a real reminder and a reviewable Inbox. Suggestions cannot execute. Keep Auto, delegation, autonomous tools and wallet payments disabled during this comparison.
 
+## Where behavior lives
+
+| Layer | What happens | Where to change it |
+| --- | --- | --- |
+| Chat style | LFM3 decides the wording and whether to ask a question. A prompt can miss a detail. | Copy [WHATSAPP.md](../emin/WHATSAPP.md) or [VOICE.md](../emin/VOICE.md) into `~/.emin/` under the same name. Edits apply next turn. In VOICE.md, edit the en and de lines with a {topic} placeholder to change the question. Those two lines stay out of the prompt. Local WhatsApp uses these instead of the terminal SOUL. |
+| Bridge | One local generation, 96 output tokens. Up to three answer bubbles plus an optional voice preview. Commands, preview switch, paging, reset, formatting and action checks are code. Some photo, recap, tool availability and note-access questions still have direct replies. The link matcher uses a small English and German vocabulary. | [Agent](../emin/agents.py), [WhatsApp](../emin/whatsapp.py), [voice](../emin/voice.py). Type `hide voice previews` or `show voice previews` to change visibility. |
+| Inbox | E5 and a classifier propose labels in parallel. The splitter, project and priority hints still use rules. Teach changes classification. A suggestion or chat reply cannot start a worker. | [Board](../scripts/assistant.py) and [splitter](../scripts/inbox.py) |
+| Skills | Scheduled check-ins and optional context when you return after a gap. | [Reflection preset](../emin/skills/reflection/SKILL.md) and [schedule](DAILY.md) |
+| Tools | Local transcription, typed notes and reminders work separately. Short link checks compare local records. Recognition alone grants no access. | [Directory](../emin/services.json), [matcher](../emin/links.py) and `~/.emin/config.json`. The local model receives no callable tools. |
+
+Keep simple questions direct. For several jobs, check the intended scope and any holds in a short reply. The owner should be able to correct a date before a worker receives it. This is a conversation test. Dispatch remains disabled in this profile.
+
 ## On the existing Pi
 
 Use the account running the two user services, the existing default ~/.emin state, local audio server, Python 3.11–3.13 with venv and a clean checkout. After merging the PR, run the following. Stop if the working tree has changes.
@@ -25,11 +37,14 @@ Run after the Pi installer check, from the checkout. Use the same port as the li
 
 ```sh
 ~/.local/share/emin-e5/bin/python -m scripts.phone_check --port 9933
+~/.local/share/emin-e5/bin/python -m scripts.voice_check --port 9933
 ```
 
-Compare every answer to its review field. An exit code of zero checks delivery and the absence of action attempts. It says nothing about factual accuracy. The ten [cases](../scripts/phone_cases.json) include a one-minute-style transcript starting after transcription. Test the microphone separately. A 60-second generated audio fixture with simulated transcription tests the duration boundary. Follow up a caption with “Please answer my caption.” Photo contents are unavailable.
+The second run keeps one 14-turn conversation until the explicit reset. Check the tool questions, two jobs, date correction, language switch and reset. The requests remain in the temporary Inbox until the test exits.
 
-The Pi-pinned LFM3 file on x86 answered all ten cases in a disposable run. An ordinary dinner list still got a task label and an answer. The chicken question got three examples instead of five. Some trial prompts confused animal feed with chicken recipes. Keep counting wrong answers separately from blocked replies. With the extra intent examples E5 scored 28/28 on the calibration set and 14/16 on the separate set. Neither score is a conversation quality measure.
+Compare every answer to its review field. An exit code of zero checks delivery and the absence of action attempts. It says nothing about factual accuracy. The [cases](../scripts/phone_cases.json) include a one-minute-style transcript starting after transcription. Test the microphone separately. A 60-second generated audio fixture with simulated transcription tests the duration boundary. Follow up a caption with “Please answer my caption.” Photo contents are unavailable.
+
+The Pi-pinned LFM3 file on x86 answered the original ten cases in a disposable run. An ordinary dinner list still got a task label and an answer. The chicken question got three examples instead of five. Some trial prompts confused animal feed with chicken recipes. Keep counting wrong answers separately from blocked replies. With the extra intent examples E5 scored 28/28 on the calibration set and 14/16 on the separate set. Neither score is a conversation quality measure.
 
 [Coaching examples](../scripts/coach-examples.jsonl) are synthetic English and German examples of desired replies and effects, separate from evaluation. These are starting points for owner review. They are never injected into the prompt or used to update weights automatically. Keep raw conversations private. Record the preferred rewrite for poor answers and the verified action state for future training.
 

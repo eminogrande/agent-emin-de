@@ -151,8 +151,9 @@ class Agents:
             data["max_tokens"] = 96
             if job.get("voice_preview"):
                 data["temperature"] = 0
-                schema = dict(type="object",properties={"topic":S,"answer":S},
-                              required=["topic","answer"],additionalProperties=False)
+                schema = dict(type="object",properties={"topic_details":S,"answer":S,
+                              "language":{"type":"string","enum":["en","de"]}},
+                              required=["topic_details","answer","language"],additionalProperties=False)
                 data["response_format"] = dict(type="json_schema",json_schema=dict(
                     name="voice",strict=True,schema=schema))
         if schemas:
@@ -398,6 +399,9 @@ class Agents:
                 if job["project"] == "caption":
                     return "I got your caption, but I can’t see the photo. Can you describe it?"
                 if self.assistant:
+                    from . import links
+                    if answer := links.reply(self.s,job,self.cfg,records):
+                        return answer
                     sent = self.s.rows("""SELECT e.text FROM events e JOIN outgoing o ON o.event=e.id
                         JOIN wa_brief b ON b.event=e.id JOIN wa w ON b.owner=w.owner
                         WHERE o.state='sent' AND b.expires=(SELECT max(b2.expires) FROM wa_brief b2
@@ -433,13 +437,13 @@ class Agents:
                     return "Ich kann nur den Text zum Bild lesen"
                 if self.assistant:
                     if job["project"]=="voice":
-                        from .voice import quick_reply
+                        from .voice import quick_reply, style as voice_style
                         if direct := quick_reply(self.s,job,question,records):
                             return direct
-                        prompt += "\nVoice sees recent chat only. No offers."
+                        prompt += "\nNo internet, web search or installs. Only offline voice and tool link recognition."
                         if not self.s.rows("SELECT 1 FROM ticks WHERE name='wa-preview' AND last=0"):
                             job = dict(job,voice_preview=True)
-                            prompt += " Name the topic briefly. Reply in one short sentence. For recaps only list topics the user raised."
+                            prompt += "\n"+voice_style(self.s.home)[0]
                     from .checkins import reflection
                     if context := reflection(self.s,job):
                         instruction, background = context
@@ -452,7 +456,7 @@ class Agents:
                 if job.get("voice_preview") and answer.startswith(("{","[","```")):
                     try:
                         result = json.loads(answer)
-                        topic, answer = result["topic"].strip(), result["answer"].strip()
+                        topic, answer = result["topic_details"].strip(), result["answer"].strip()
                         if not answer or re.search(r"</?(?:think|tool_call|function_call)\b",answer,re.I):
                             raise ValueError
                     except (ValueError,TypeError,KeyError,AttributeError):
@@ -475,7 +479,7 @@ class Agents:
                     return "I can only chat right now. I haven’t taken any action."
                 if (0<len(topic)<=72 and len(topic.split())<=9 and not re.search(r"[<>\n]|https?://",topic)
                         and topic.casefold() not in (answer.casefold(),job["goal"].strip().casefold())):
-                    self.s.log(job,"voice-topic",topic)
+                    self.s.log(job,"voice-topic-de" if result.get("language")=="de" else "voice-topic",topic)
             return answer
         active = self.s.rows("""SELECT id,state,substr(goal,1,72) goal FROM jobs
             WHERE kind='work' AND state IN ('running','queued','paused')
