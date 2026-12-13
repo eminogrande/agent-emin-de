@@ -149,6 +149,12 @@ class Agents:
         if local_chat and (job.get("origin") or "").startswith("wa:"):
             data["temperature"] = 0.1
             data["max_tokens"] = 96
+            if job.get("voice_preview"):
+                data["temperature"] = 0
+                schema = dict(type="object",properties={"topic":S,"answer":S},
+                              required=["topic","answer"],additionalProperties=False)
+                data["response_format"] = dict(type="json_schema",json_schema=dict(
+                    name="voice",strict=True,schema=schema))
         if schemas:
             data["tools"] = schemas
         try:
@@ -402,7 +408,7 @@ class Agents:
                     if sent:
                         brief = " ".join(r["text"] for r in reversed(sent))[:320]
                         if history and history[-1]["role"]=="assistant":
-                            history[-1]["content"] = brief
+                            history[-1]["content"] += "\n"+brief
                         else:
                             history.append({"role":"assistant","content":brief})
                 if records and records[0]["notice"]=="review":
@@ -426,6 +432,14 @@ class Agents:
                                 r"(?:hier )?(?:sehen|anschauen|erkennen|lesen|analysieren)",question):
                     return "Ich kann nur den Text zum Bild lesen"
                 if self.assistant:
+                    if job["project"]=="voice":
+                        from .voice import quick_reply
+                        if direct := quick_reply(self.s,job,question,records):
+                            return direct
+                        prompt += "\nVoice sees recent chat only. No offers."
+                        if not self.s.rows("SELECT 1 FROM ticks WHERE name='wa-preview' AND last=0"):
+                            job = dict(job,voice_preview=True)
+                            prompt += " Name the topic briefly. Reply in one short sentence. For recaps only list topics the user raised."
                     from .checkins import reflection
                     if context := reflection(self.s,job):
                         instruction, background = context
@@ -434,6 +448,15 @@ class Agents:
             # Some local templates put reasoning in content even with thinking disabled.
             answer = self.loop(job, "cea", prompt, message, {}, 1, history)
             if whatsapp:
+                topic = ""
+                if job.get("voice_preview") and answer.startswith(("{","[","```")):
+                    try:
+                        result = json.loads(answer)
+                        topic, answer = result["topic"].strip(), result["answer"].strip()
+                        if not answer or re.search(r"</?(?:think|tool_call|function_call)\b",answer,re.I):
+                            raise ValueError
+                    except (ValueError,TypeError,KeyError,AttributeError):
+                        return "i missed that, could you say it again?"
                 # The bridge has no pixels. Check first-person claims, even for new phrasings.
                 if re.match(r"(?i)(?:yes[,! ]+)?i can (?:see|view) (?:the |your )?(?:image|picture|photo)s?\b",answer):
                     return "I can only read the caption"
@@ -447,9 +470,12 @@ class Agents:
                     r"|^(?:your |the )?payment (?:was |has been |is )?(?:sent|made|completed|processed)\b"
                     r"|\b(?:ich habe|ich hab|wurde|ist|betrag|geld|zahlung)\b[^.!?]{0,80}\b"
                     r"(?:überwiesen|bezahlt|verschickt|gesendet|gebucht|gespeichert|erledigt)\b"
-                    r"|^(?:erledigt|überwiesen|bezahlt|gesendet)\b",answer):
+                    r"|^(?:erledigt|überwiesen|bezahlt|gesendet)\b",answer+"\n"+topic):
                     self.s.log(job,"unverified","local completion claim")
                     return "I can only chat right now. I haven’t taken any action."
+                if (0<len(topic)<=72 and len(topic.split())<=9 and not re.search(r"[<>\n]|https?://",topic)
+                        and topic.casefold() not in (answer.casefold(),job["goal"].strip().casefold())):
+                    self.s.log(job,"voice-topic",topic)
             return answer
         active = self.s.rows("""SELECT id,state,substr(goal,1,72) goal FROM jobs
             WHERE kind='work' AND state IN ('running','queued','paused')

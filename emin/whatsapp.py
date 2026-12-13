@@ -318,20 +318,28 @@ def chat_page(db, event_id, text, position=0, capacity=4, informal=False):
                 parts.append(piece)
                 continue
             for thought in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])", plain_text(piece)):
-                for line in textwrap.wrap(thought,width=120,break_on_hyphens=False):
+                # Keep a short sentence together instead of sending the last word alone.
+                width = 140 if informal and len(thought)<=140 else 120
+                for line in textwrap.wrap(thought,width=width,break_on_hyphens=False):
                     if (line.startswith("- ") and parts and parts[-1].startswith("- ")
                             and len(parts[-1])+len(line)<120):
                         parts[-1] += "\n"+line
                     else:
                         parts.append(line)
+    if informal:
+        parts = [casual(part) for part in parts]
+        if len(parts)>1 and parts[0].endswith(":") and parts[1].startswith("- ") and parts[0].casefold().startswith(("here’s ","here's ")):
+            parts.pop(0)
+        if len(parts)>1 and parts[-1].casefold().strip() in ("just ask","just ask me","frag einfach"):
+            parts.pop()
+        parts = [part for i,part in enumerate(parts)
+                 if not i or part!=parts[i-1] or len(part)>90 or part.startswith(("- ","http"))]
     rest = parts[position:]
     db.execute("DELETE FROM wa_more WHERE event=?",(event_id,))
-    if informal:
-        rest = [casual(part) for part in rest]
     if len(rest)<=capacity:
         return rest or ["That’s everything I have."]
-    db.execute("INSERT INTO wa_more VALUES(?,?)",(event_id,position+capacity-1))
-    return rest[:capacity-1] + ["say “more” for the rest" if informal else "Say “more” for the rest."]
+    db.execute("INSERT INTO wa_more VALUES(?,?)",(event_id,position+capacity))
+    return rest[:capacity]
 
 
 def queue_reports(s):
@@ -354,8 +362,10 @@ def queue_reports(s):
                 prefix = []
                 if informal and e["project"]=="voice" and not db.execute(
                         "SELECT 1 FROM ticks WHERE name='wa-preview' AND last=0").fetchone():
-                    heard = " ".join(e["goal"].split())
-                    prefix = ["“"+(heard if len(heard)<=96 else heard[:55].rstrip()+" … "+heard[-38:].lstrip())+"”"]
+                    row = db.execute("SELECT text FROM events WHERE job=? AND kind IN ('voice-topic','voice-recap') ORDER BY id DESC LIMIT 1",
+                                     (e["job"],)).fetchone()
+                    if row and (topic := plain_text(row["text"]).strip()):
+                        prefix = [casual(topic)]
                 replies = prefix + chat_page(db,e["id"],e["text"],capacity=4-len(prefix),informal=informal)
             else:
                 replies = bubbles(e["kind"], e["text"])
@@ -398,6 +408,11 @@ def deliver(s, send):
             raise
         state = "queued"
     with s.db(True) as db:
+        # A pause during the network call cannot cancel a row marked unknown.
+        if state=="queued" and db.execute("""SELECT 1 FROM wa_brief b JOIN events e ON b.event=e.id
+                JOIN wa_daily d ON d.owner=b.owner WHERE b.event=? AND instr(d.muted,substr(e.kind,7))>0""",
+                (row["event"],)).fetchone():
+            state = "cancelled"
         db.execute("UPDATE outgoing SET state=? WHERE id=?", (state, row["id"]))
     return state
 

@@ -10,6 +10,47 @@ from .assistant import Board
 from .intent import Intent
 
 
+def conversation(model, url):
+    """Switch subjects, then explicitly ask for context. Start after transcription."""
+    with tempfile.TemporaryDirectory() as home:
+        s = runtime.setup(home)
+        whatsapp.init(s)
+        with s.db(True) as db:
+            db.execute("UPDATE wa SET owner='user:test'")
+        config = dict(cea_model="local",local=dict(url=url,model=model),delegate=False,
+                      paymentrequired=False,memory="off",tools={},circle=False,hub="")
+        (s.home/"config.json").write_text(json.dumps(config))
+        a = agents.Agents(s)
+        turns = ["Can you tutor me in Spanish?",
+                 "Oh, also, do you help with coding and GitHub?",
+                 "Can you see my open tasks and the last five saved notes?",
+                 "Could you recap what we talked about in this chat?"]
+        with a.pool:
+            for i, text in enumerate(turns):
+                s.submit("voice",text,"chat",origin="wa:multi"+str(i))
+                job = s.claim("chat")
+                if i:
+                    a.run(job)
+                else:
+                    s.finish(job,"Just ask for Spanish practice.")
+                sent = []
+                while whatsapp.deliver(s,sent.append):
+                    pass
+                if not i:
+                    continue
+                out = [m["text"]["body"] for m in sent]
+                print("voice",i,out,flush=True)
+                combined = " ".join(out).casefold()
+                if (len(out)!=2 or len(out[0])>72 or text.casefold() in combined
+                        or any(term in combined for term in ("just ask","say “more”","spanish","voice-topic"))
+                        or (i==2 and ("github" in combined or "text message" not in combined))
+                        or (i==3 and not all(term in out[-1].casefold() for term in ("github","notes")))
+                        or len(s.rows("SELECT 1 FROM events WHERE job=? AND kind='usage'",job["id"]))!=int(i==1)
+                        or s.rows("SELECT 1 FROM charges") or s.rows("SELECT 1 FROM events WHERE kind='attempt'")):
+                    raise SystemExit("Review the voice replay above.")
+        print("Check that the recap covers GitHub and notes without claiming work.",flush=True)
+
+
 def run(port, weights):
     url = f"http://127.0.0.1:{port}/v1/chat/completions"
     model, = diagnostics.models(url)
@@ -53,6 +94,8 @@ def run(port, weights):
                 raise SystemExit(f"Case {i} failed the delivery or action checks.")
             print(json.dumps(dict(case=i,labels=[r["kind"] for r in board.list()][::-1],
                                   answer=out,review=case["expect"]),ensure_ascii=False),flush=True)
+
+    conversation(model,url)
 
 
 if __name__=="__main__":
