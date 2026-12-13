@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-13 · Spoken requests for open tasks
+
+- Integrate the Pi 015 service choice and delivered voice preview checks with direct owner lookups.
+
+- A synthetic voice clip asking for open tasks received an offer to list them. Handle direct requests to show or list open and pending tasks. Extend the same regression test with two more phrasings.
+
+## 2026-12-13 · Direct questions about notes and open work
+
+- Route explicit WhatsApp text and local voice questions to the existing note store, Inbox and pending reminders. Keep answers out of later chat prompts. Handle a missing colon on typed saves and sentence punctuation on recall.
+- Show proposals separately from reviewed tasks, exclude archived items and distinguish an unavailable board from an empty one. Update the [replay](scripts/assistant_check.py) to use the same transcript path.
+- Add [seven offline regression tests](tests/test_owner_reads.py). Four earlier misses now return local records. Implicit preference and name questions remain open in [#24](https://github.com/eminogrande/agent-emin-de/issues/24). No Pi deployment.
+
 ## 2026-12-13 · Pi 015 preflight and review
 
 - Add one German service explanation example after a missed Pi calibration question. Leave evaluation questions, model files and confidence thresholds unchanged.

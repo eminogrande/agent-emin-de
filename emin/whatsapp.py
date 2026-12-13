@@ -88,6 +88,50 @@ def reminder(db, owner, body):
     return f"Reminder #{rid}: {match[2]} sends {schedule}. Stop: /remind cancel {rid}"
 
 
+def owner_read(s, db, body, mid):
+    """Handle one direct owner question. Never interpret a transcript as a command."""
+    phrase = " ".join(body.casefold().split()).replace("’", "'").rstrip(".?!")
+    phrase = re.sub(r"^(?:(?:can|could) you )?(?:please )?", "", phrase).removesuffix(" please")
+    show_tasks = re.fullmatch(r"(?:show|list)(?: me)? my (?:(?:open |pending )?tasks|inbox)", phrase)
+    if show_tasks or phrase in ("what's in my inbox", "what is in my inbox",
+                  "what tasks do i have left", "what's still on my list",
+                  "what's on my list", "what's on my to-do list", "what's still open",
+                  "what other unfinished business do we have", "what unfinished business do we have",
+                  "zeig meinen posteingang", "zeig mir meinen posteingang", "zeig mir meine aufgaben",
+                  "was ist noch offen", "was muss ich noch erledigen"):
+        reply = inbox_summary(db) if active(s, "inbox") else "your inbox is off here"
+    elif phrase in ("show my reminders", "list my reminders", "what reminders do i have",
+                    "what are my reminders", "welche erinnerungen habe ich", "zeig mir meine erinnerungen"):
+        if not active(s, "reminders"):
+            reply = "reminders are off here"
+        else:
+            rows = db.execute("""SELECT text FROM wa_reminders WHERE owner=(SELECT owner FROM wa)
+                AND due IS NOT NULL AND remaining>0 ORDER BY due LIMIT 9""").fetchall()
+            reply = "no upcoming reminders"
+            if rows:
+                reply = "next 8 reminders" if len(rows)>8 else "upcoming reminders"
+                reply += "".join("\n- " + row[0][:300] for row in rows[:8])
+    else:
+        subject = r"([\w-]+(?: [\w-]+){0,5})"
+        match = (re.fullmatch(r"(?:what did i save|what have i saved|what do my notes say) about (?:my )?" + subject, phrase)
+                 or re.fullmatch(r"(?:recall|erinnere dich): " + subject, phrase)
+                 or re.fullmatch(r"was habe ich (?:zu|über) (?:mein(?:e|en|em)? )?" + subject + r" gespeichert", phrase))
+        if not match:
+            return False
+        term = match[1]
+        if term in ("it", "that", "this", "them", "das", "es"):
+            reply = "which word should i look for in your notes?"
+        elif not active(s, "memory"):
+            reply = "saved notes are off here"
+        elif len(term.encode()) > 240:
+            reply = "Please give me one short line."
+        else:
+            s.submit("recall", term, "chat", "wa:" + mid, tx=db)
+            return True
+    db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')", (reply,))
+    return True
+
+
 def ingest(s, page, voice=False):
     voice = voice and active(s,"voice")
     offset = page["next_offset"]
@@ -157,10 +201,6 @@ def ingest(s, page, voice=False):
                                 db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",
                                            ("i’ll show what i heard" if enabled else "i’ll just send the answer",))
                                 continue
-                            elif phrase in ("show my inbox","zeig meinen posteingang","what’s still open",
-                                            "what's still open","what other unfinished business do we have",
-                                            "what unfinished business do we have","was ist noch offen"):
-                                body = "/inbox"
                             elif dated_note := re.fullmatch(r"(diary|tomorrow|tagebuch|morgen):\s+(.+)",body.strip(),re.I):
                                 note = checkins.dated(db,m["from"],dated_note[1],dated_note[2])
                                 if not note:
@@ -168,9 +208,14 @@ def ingest(s, page, voice=False):
                                                ("which time zone should i use before saving that?",))
                                     continue
                                 body = "/remember "+note
-                            elif note := re.fullmatch(r"(remember this|merk dir|recall|erinnere dich):\s+(.+)",body.strip(),re.I):
-                                save = note[1].casefold() in ("remember this","merk dir")
-                                body = ("/remember " if save else "/recall ") + note[2]
+                            elif note := re.fullmatch(r"(?:remember this|merk dir):\s*(.+)", body.strip(), re.I):
+                                body = "/remember " + note[1]
+                            elif note := re.fullmatch(r"(?:remember this|merk dir),? +([^?\r\n]+)", body.strip(), re.I):
+                                body = "/remember " + note[1]
+                            elif note := re.fullmatch(r"(?:recall|erinnere dich):\s*(.+)", body.strip(), re.I):
+                                body = "/recall " + note[1]
+                            elif owner_read(s, db, body, m["id"]):
+                                continue
                         if body.split(maxsplit=1)[0] == "/remind":
                             if active(s,"reminders") or body.split()[1:2] == ["cancel"]:
                                 reply = reminder(db, m["from"], body.strip())
@@ -258,13 +303,17 @@ def ingest(s, page, voice=False):
 
 
 def inbox_summary(db):
-    if db.execute("SELECT 1 FROM sqlite_master WHERE name='suggestions'").fetchone():
-        items = db.execute("""SELECT text FROM suggestions WHERE kind='task' AND archived=0
-            ORDER BY CASE priority WHEN 'now' THEN 1 WHEN 'plan' THEN 2 WHEN 'quick' THEN 3 ELSE 4 END,
-            id DESC LIMIT 8""").fetchall()
+    if db.execute("SELECT count(*) FROM sqlite_master WHERE name IN ('suggestions','feedback')").fetchone()[0] == 2:
+        items = db.execute("""SELECT s.text, s.revision>0 AND f.text IS NOT NULL AS reviewed
+            FROM suggestions s LEFT JOIN feedback f USING(text,kind,priority)
+            WHERE s.kind='task' AND s.archived=0
+            ORDER BY reviewed DESC, CASE s.priority WHEN 'now' THEN 1 WHEN 'plan' THEN 2 WHEN 'quick' THEN 3 ELSE 4 END,
+            s.id DESC LIMIT 9""").fetchall()
         if items:
-            return "here’s what’s still on your list\n" + "\n".join("- " + r[0][:300] for r in items)
-    return "your list is empty"
+            title = "first 8 open tasks" if len(items)>8 else "here’s what’s still on your list"
+            return title + "".join("\n- " + ("" if r["reviewed"] else "proposed · ") + r["text"][:300] for r in items[:8])
+        return "your list is empty"
+    return "your inbox isn’t set up here yet"
 
 
 def command_reply(result):

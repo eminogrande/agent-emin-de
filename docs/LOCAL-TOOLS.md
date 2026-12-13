@@ -17,7 +17,7 @@ flowchart TD
     D -->|Unsure| Chat["💬 LFM3 chat"]
     E --> Intent["🏷️ Inbox classifier"]
     Intent --> I["📥 Inbox"]
-    Owner -->|Explicit typed request| N["🧠 Local notes"]
+    Owner -->|Typed save or explicit lookup| N["🧠 Local notes"]
     CLI["💻 CLI"] --> Switch{"🔌 Selected module"}
     Client["🧰 MCP client"] --> Switch
     Switch -->|Explicit selection| Status["🗺️ Setup"]

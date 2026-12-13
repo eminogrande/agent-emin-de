@@ -133,7 +133,7 @@ def process(s, key, metadata, row):
     from .features import enabled
     if not enabled(s, "voice"):
         return
-    # A recognized sentence is chat text, never a slash command or tool request.
+    # Only the local assistant can answer an explicit read after transcription.
     try:
         transcript = transcribe(s.home, download(key, json.loads(row["media"]), metadata))
         local = json.loads((s.home/"config.json").read_text()).get("cea_model") == "local"
@@ -149,7 +149,14 @@ def process(s, key, metadata, row):
         if reply:
             db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')", (reply,))
         else:
-            s.submit("voice", transcript, "chat", origin="wa:" + row["id"], tx=db)
+            submit_transcript(s, db, transcript, row["id"])
+
+
+def submit_transcript(s, db, transcript, mid):
+    from .whatsapp import owner_read
+    if os.getenv("EMIN_ASSISTANT") == "1" and owner_read(s, db, transcript, mid):
+        return
+    s.submit("voice", transcript, "chat", origin="wa:" + mid, tx=db)
 
 
 def worker(s, key, metadata):
