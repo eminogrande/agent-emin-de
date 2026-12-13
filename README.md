@@ -22,7 +22,7 @@ The Inbox and saved notes survive a fresh chat. Ordinary chat can miss both. The
 
 **Try a link.** Ask “Can you use iban.paymentrequired.com, please?” then ask if it can be connected. The assistant checks a small local directory and configured endpoints. A match does not establish account access. See [what you can edit and what code enforces](docs/PI-ASSISTANT.md#where-behavior-lives).
 
-**Check a search price.** With [Treg discovery](docs/LOCAL-TOOLS.md) enabled, a worker can use `find` with `treg web search`. A $0.001 usage estimate can require $0.01 upfront. The listing shows the wallet payment minimum separately when available. Looking up a tool never spends funds.
+**Check a search price.** Enable [Treg discovery](docs/LOCAL-TOOLS.md) and ask a worker to use `find` with `treg web search`. For a live price check use `treg quote web search`. The worker sends a fixed public sample to Perplexity Fast through Treg and stops at the payment request. An estimated $0.001 search can require 0.01 USDC upfront. No funds move. Use `treg free` for listings that require a Treg account but have no usage fee.
 
 [Daily check-ins](docs/DAILY.md) use an editable [reflection preset](emin/skills/reflection/SKILL.md). After a long break the assistant waits for you to write. Scheduled messages start only after you choose a time zone. Type `pause check-ins` to stop them.
 

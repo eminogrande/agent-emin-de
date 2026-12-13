@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 · Treg account requirements and unsigned price check
+
+- Show account requirements on free listings. Distinguish limited team trials from free calls and unknown prices.
+- Add an explicit `treg quote web search` check against the active Perplexity Fast listing. Keep ordinary searches on the public catalog.
+- Test the [public sample](tests/test_treg.py) offline with a reduced HTTP 402 response and reject mismatched tool, network or amount.
+
 ## 2026-12-13 · Pi 015 preflight and review
 
 - Add one German service explanation example after a missed Pi calibration question. Leave evaluation questions, model files and confidence thresholds unchanged.
