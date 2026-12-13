@@ -1,5 +1,7 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
+[Connection map](ASSISTANT-MAP.md) · A reset records the last job ID. The bridge checks that boundary before queueing chat results and again before claiming unsent bubbles, including transcript replays. A nullable outgoing.chat_job is added on startup. Existing untagged rows cannot be assigned reliably. Drain the old outbox before upgrading. A message already handed to the network cannot be recalled. Scheduled reminders and work reports keep their own lifetimes.
+
 The [daily preset](DAILY.md) separates time from conversation. The poller queues only owner-timed morning and evening messages. At intake the bridge associates a long gap with one incoming message. The local assistant reads the [reflection preset](../emin/skills/reflection/SKILL.md) and adds bounded context to that reply. No timer for silence, extra model turn or remote service.
 
 [Assistant map and draft workflow](ASSISTANT-MAP.md)

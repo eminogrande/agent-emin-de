@@ -52,3 +52,9 @@ The first idle trial ended at 7 pm, inside quiet hours. Replaying one hour earli
 Correction to the earlier day test. Ten hours is the threshold for reading context on the next incoming chat. Silence alone should never trigger outreach. The two scheduled check-ins require a chosen time zone. Put wording and timing in the editable [reflection preset](../emin/skills/reflection/SKILL.md), with delivery and owner checks in the bridge.
 
 A first trial mixed old notes into the new user message. LFM3 answered the Italy question and then asked about train tickets. Keeping background in earlier history instead let it reply just “rome”. After another simulated gap, “hey” produced “hey” and “still want to check those train tickets?” in the same run. No extra model call. The disposable test exercises local E5, OptMem, a restart, the Inbox and a captured outbox. The model can vary. Confirm on the Pi before claiming phone delivery.
+
+## 2026-12-13 · Follow the work across repositories
+
+The owner asked for a visual record across releases. Keep deployment evidence and plans separate. The [map](ASSISTANT-MAP.md) links the three release histories. A successful tools review does not verify a wallet switch or sponsored inference.
+
+Pi 010 reported an old voice preview arriving in a fresh chat. Reproduced it with synthetic data both after a late completion and between bubbles. Filtering only the chat history missed delivery. Check the job at queue and delivery time. Both regression tests now pass, including a reminder that must survive reset. Drain old unsent messages before upgrading.

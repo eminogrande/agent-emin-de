@@ -54,6 +54,8 @@ def init(s):
         CREATE INDEX IF NOT EXISTS wa_due ON wa_reminders(due) WHERE remaining>0;
         """)
 
+        if not any(col["name"]=="chat_job" for col in db.execute("PRAGMA table_info(outgoing)")):
+            db.execute("ALTER TABLE outgoing ADD COLUMN chat_job INTEGER")
         checkins.setup(db)
 
 def next_due(schedule):
@@ -150,11 +152,12 @@ def ingest(s, page, voice=False):
                                 continue
                             elif phrase in ("show my last transcript","what did you hear","show transcript","show the transcript",
                                             "zeig mir das transkript","was hast du verstanden"):
-                                row = db.execute("""SELECT goal FROM jobs WHERE origin LIKE 'wa:%' AND project='voice'
+                                row = db.execute("""SELECT id,goal FROM jobs WHERE origin LIKE 'wa:%' AND project='voice'
                                     AND kind='chat' AND id>coalesce((SELECT CAST(text AS INTEGER) FROM events
                                     WHERE kind='new-chat' ORDER BY id DESC LIMIT 1),0) ORDER BY id DESC LIMIT 1""").fetchone()
-                                db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",
-                                           (row[0] if row else "i don’t have a voice note in this chat",))
+                                db.execute("INSERT INTO outgoing(text,state,chat_job) VALUES(?,'queued',?)",
+                                           (row["goal"] if row else "i don’t have a voice note in this chat",
+                                            row["id"] if row else None))
                                 continue
                             elif phrase in ("show my inbox","zeig meinen posteingang","what’s still open",
                                             "what's still open","what other unfinished business do we have",
@@ -204,7 +207,7 @@ def ingest(s, page, voice=False):
                                 "/full","show me the full text","give me the whole text","show me the full draft",
                                 "zeig mir den ganzen text","zeig mir den ganzen entwurf"):
                             draft_only = phrase.endswith(("draft","entwurf"))
-                            last = db.execute("""SELECT e.id,e.text FROM events e JOIN jobs j ON j.id=e.job
+                            last = db.execute("""SELECT e.id,e.text,e.job FROM events e JOIN jobs j ON j.id=e.job
                                 JOIN outgoing o ON o.event=e.id WHERE o.state='sent' AND e.kind='done'
                                 AND (?=0 OR j.id=(SELECT max(id) FROM jobs WHERE kind='local'
                                     AND project='blog' AND origin LIKE 'wa:%'))
@@ -215,17 +218,19 @@ def ingest(s, page, voice=False):
                                 db.execute("DELETE FROM wa_more WHERE event=?",(last["id"],))
                                 for start in range(0,len(last["text"]),4000):
                                     chunk = last["text"][start:start+4000]
-                                    db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",(chunk,))
+                                    db.execute("INSERT INTO outgoing(text,state,chat_job) VALUES(?,'queued',?)",
+                                               (chunk,last["job"]))
                                 continue
                             reply = "I don’t have a finished draft here." if draft_only else "There’s no previous answer here."
                         elif phrase in ("/more","more","weiter"):
-                            last = db.execute("""SELECT e.id,e.text,m.position,j.kind FROM wa_more m
+                            last = db.execute("""SELECT e.id,e.text,e.job,m.position,j.kind FROM wa_more m
                                 JOIN events e ON e.id=m.event JOIN jobs j ON j.id=e.job JOIN outgoing o ON o.event=e.id
                                 WHERE o.state='sent' ORDER BY e.id DESC LIMIT 1""").fetchone()
                             if last:
                                 for part in chat_page(db,last["id"],last["text"],last["position"],
                                         informal=last["kind"]=="chat" and os.getenv("EMIN_ASSISTANT")=="1"):
-                                    db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",(part,))
+                                    db.execute("INSERT INTO outgoing(text,state,chat_job) VALUES(?,'queued',?)",
+                                               (part,last["job"]))
                                 continue
                             reply = "That’s everything I have."
                         elif body.strip() == "/inbox":
@@ -334,6 +339,8 @@ def queue_reports(s):
         # The first bubble owns the event. Insert the remainder in the same transaction.
         events = db.execute("""SELECT e.id,e.kind,e.text,e.job,j.project,j.kind AS job_kind,j.goal,j.created FROM events e JOIN jobs j ON j.id=e.job
             WHERE e.kind IN ('done','paused','waiting','attention')
+            AND (j.kind!='chat' OR j.id>coalesce((SELECT CAST(text AS INTEGER) FROM events
+                 WHERE kind='new-chat' ORDER BY id DESC LIMIT 1),0))
             AND NOT EXISTS (SELECT 1 FROM outgoing o WHERE o.event=e.id)
             AND (j.origin LIKE 'wa:%' OR EXISTS (SELECT 1 FROM jobs p
                 WHERE p.origin LIKE 'wa:%' AND j.origin LIKE 'child:'||p.id||':%'))
@@ -355,8 +362,8 @@ def queue_reports(s):
             if stats:
                 replies[-1] += metrics.footer(db, e["job"])
             for i, reply in enumerate(replies):
-                db.execute("INSERT INTO outgoing(event,text,state) VALUES(?,?,'queued')",
-                           (None if i else e["id"], reply[:4096]))
+                db.execute("INSERT INTO outgoing(event,text,state,chat_job) VALUES(?,?,'queued',?)",
+                           (None if i else e["id"], reply[:4096],e["job"] if e["job_kind"]=="chat" else None))
         # Consume one repeat per outbox row, never per send attempt.
         for r in db.execute("""SELECT r.* FROM wa_reminders r JOIN wa ON wa.owner=r.owner
                 WHERE r.remaining>0 AND r.due<=? AND NOT EXISTS
@@ -371,6 +378,9 @@ def deliver(s, send):
     with s.db(True) as db:
         owner = db.execute("SELECT owner FROM wa").fetchone()[0]
         checkins.expire(db,owner)
+        # A reset can happen between bubbles or while a retryable send is in flight.
+        db.execute("""UPDATE outgoing SET state='cancelled' WHERE state='queued' AND chat_job<=(
+            SELECT CAST(text AS INTEGER) FROM events WHERE kind='new-chat' ORDER BY id DESC LIMIT 1)""")
         row = db.execute("""SELECT o.*, r.schedule FROM outgoing o LEFT JOIN wa_reminders r ON r.pending=o.id
             WHERE o.state='queued' AND (r.id IS NULL OR (r.owner=? AND r.due IS NOT NULL))
             ORDER BY o.id LIMIT 1""", (owner,)).fetchone()

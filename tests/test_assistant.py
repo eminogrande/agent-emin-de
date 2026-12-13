@@ -293,6 +293,40 @@ class PiAssistant(unittest.TestCase):
         self.assertNotIn("private",self.drain()[0])
         self.assertIsNone(self.s.claim("chat"))
 
+    def test_reset_drops_voice_completion_and_previews_from_previous_chat(self):
+        self.message("start a new chat","begin")
+        self.drain()
+        self.s.submit("voice","private note","chat",origin="wa:speech")
+        old=self.s.claim("chat")
+        self.message("start a new chat","fresh")
+        self.s.finish(old,"private answer")
+        self.assertEqual(self.drain(),["fresh chat, your notes and tasks are still here"])
+        self.message("more","more")
+        self.assertNotIn("private",str(self.drain()))
+        self.message("hello","hello")
+        self.s.finish(self.s.claim("chat"),"Hi!")
+        self.assertEqual(self.drain(),["hi"])
+
+    def test_reset_discards_unsent_voice_bubbles_and_keeps_reminder(self):
+        self.message("start a new chat","begin")
+        self.drain()
+        self.s.submit("voice","old transcript","chat",origin="wa:spoken")
+        self.s.finish(self.s.claim("chat"),"Old answer. Second sentence.")
+        sent=[]
+        whatsapp.deliver(self.s,sent.append)
+        self.assertIn("old transcript",str(sent))
+        self.message("what did you hear?","old-quote")
+        self.message("show me the full text","old-answer")
+        self.message("/remind 1m 1 water","timer")
+        self.message("/new","fresh")
+        with self.s.db(True) as db:
+            db.execute("UPDATE wa_reminders SET due=1")
+        out=self.drain()
+        self.assertNotIn("old transcript",str(out))
+        self.assertNotIn("old answer",str(out).lower())
+        self.assertNotIn("second sentence",str(out))
+        self.assertIn("water",out)
+
     def test_local_voice_keeps_the_last_correction_and_excludes_terminal(self):
         self.message("/new","owner")
         self.drain()

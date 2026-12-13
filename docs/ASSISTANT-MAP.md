@@ -1,6 +1,16 @@
 # How the assistant works
 
-[Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md) records what is installed. A merged change still needs to reach the Pi. The two diagrams separate the local profile from optional services.
+[Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md) records what is installed. A merged change still needs to reach the Pi. Keep this map, the README and the changelog together when a connection changes.
+
+## Connection review on 13 December 2026
+
+| Path | Last evidence | Next proof |
+| --- | --- | --- |
+| WhatsApp and local chat | [Pi 010](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-010.md) deployed #14 and #15. Case 17 paused. Replaying earlier transcripts did not test new phone delivery. | Try a fresh voice message and a reset during processing on this build. |
+| Daily reflection | [#17](https://github.com/eminogrande/agent-emin-de/pull/17) uses a [local preset](../emin/skills/reflection/SKILL.md). | Rehearse before deployment. Confirm silence alone sends nothing, then greet the assistant. |
+| Auto | [Router release](https://github.com/eminogrande/router/releases/tag/402-v0.3.2) published. Version unknown, free chat 503, unpaid chat 402 at review time. | [Verify activation and actual completions](https://github.com/eminogrande/router/issues/54). |
+| Independent wallet | [Standalone client](https://github.com/nuri-com/paymentrequired-tools/pull/9) uses a separate passkey and pairs the Pi. Public root still served the legacy client. | Verify live contract wallet acceptance before switching. Never copy the old key. |
+| Tools | [Tools release](https://github.com/nuri-com/paymentrequired-tools/releases/tag/v2026.12.13) reports a real paid review of one public file. Discovery returned 11 operations. | [Check availability before charging](https://github.com/nuri-com/paymentrequired-tools/issues/8). Browser and vault require separate live tests. |
 
 ## The Pi and the owner
 
@@ -17,6 +27,12 @@ flowchart TD
     Jobs --> E5["E5 and intent classifier"]
     E5 -->|Proposals| Board["Inbox on the Mac via local tunnel"]
     Board -->|Teach| E5
+    Board -->|Reviewed task| Preset["Reflection preset"]
+    Notes -->|Explicit plan| Preset
+    WA -->|First chat after a break| Preset
+    Preset -->|Relevant context| CEA
+    Clock -->|Owner zone selected| Preset
+    Preset -->|Scheduled brief| Out
     Style["Short chat instructions and recent excerpts"] --> CEA
     CEA -->|Conversation| Model["Local LFM3 1.7B"]
     Draft -->|Transcript only| Model
@@ -56,10 +72,14 @@ flowchart TD
     Wallet["One paired owner wallet"] -->|Paid inference| Auto
     Wallet -->|Paid operations| Tools
     Owner --> Private["Owner tools for vault, browser and mailbox keys"]
-    Hub -.->|Future file and PR connector| GitHub["Selected GitHub repositories"]
+    Hub -->|One allowlisted public file| Orb["Isolated review worker"]
+    Orb -->|Poll the result| Workers
+    Hub -.->|Future| GitHub["Repository writes and PRs"]
 ```
 
-The hosted path is optional. The owner wallet handles payments outside the prompt. Skills explain how to use tools. First-party secret-bearing results stay on the owner side. The base hub GitHub connector covers account connection, repositories and issues. The optional [Orb review](https://github.com/nuri-com/paymentrequired-tools/pull/6) reads one configured file on the hub and passes it to a disposable cloud sandbox without GitHub credentials. It needs a separate deployment and provider access. File editing, opening PRs and running repository checks need a separate implementation. Keep repository credentials out of chat.
+The Pi assistant profile keeps local chat tool-free. A hosted model can request a tool, but the harness executes the call. A selected skill explains how to use it. The wallet signs outside the model. The [tools hub](https://github.com/nuri-com/paymentrequired-tools/blob/main/README.md) verifies the paying address. Local OptMem and hosted memory are separate stores. Payer-scoped notes do not migrate by matching names.
+
+[Auto](https://github.com/eminogrande/router/tree/paymentrequired) and the tools service have separate payment gates. A sponsored failure does not authorize spending. The paid public file review used the hub's own Orb dispatcher. It does not prove the router's Orb path or Pi delegation works.
 
 ## First useful test
 

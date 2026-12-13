@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 · Fresh chats and service map
+
+- Prevent a voice preview or reply completed after a reset from crossing into the new chat. Track every new chat bubble, including queued continuations and transcript replays. Leave reminders intact.
+- Update the [system map](docs/ASSISTANT-MAP.md) with the Pi 010 baseline, reflection, optional wallets, router acceptance and the live one-file review. No live setup change.
+
 ## 2026-12-13 · Daily assistant preset
 
 - Replace the daytime nudge with context on the next incoming chat. Move prompts and hours into the reflection preset. Require an owner-selected time zone for scheduled messages and dated notes. Extend the [day rehearsal](docs/DAILY.md).
