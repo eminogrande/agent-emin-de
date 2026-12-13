@@ -2,7 +2,7 @@
 
 ## 2026-12-13 · Daily assistant preset
 
-- Add morning and evening check-ins and a daytime nudge after ten quiet hours. Reuse the WhatsApp queue, OptMem and the reviewed Inbox. Add a disposable [day rehearsal](docs/DAILY.md).
+- Replace the daytime nudge with context on the next incoming chat. Move prompts and hours into the reflection preset. Require an owner-selected time zone for scheduled messages and dated notes. Extend the [day rehearsal](docs/DAILY.md).
 
 ## 2026-12-13 · Free chat queue
 

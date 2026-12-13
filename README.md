@@ -1,6 +1,6 @@
 # agent-emin-de
 
-[Daily check-ins](docs/DAILY.md) connect the owner Inbox, dated plans, reminders and recent work. The Pi assistant checks in at 8 am and 8 pm local time. Type `pause check-ins` to stop them.
+[Daily check-ins](docs/DAILY.md) use an editable [reflection preset](emin/skills/reflection/SKILL.md). After a long break the assistant waits for you to write. Scheduled messages start only after you choose a time zone. Type `pause check-ins` to stop them.
 
 [How the assistant works](docs/ASSISTANT-MAP.md) · See what runs on the Pi, what needs a wallet and how the Inbox relates to chat.
 

@@ -335,8 +335,8 @@ class PiAssistant(unittest.TestCase):
         return board
 
     def test_evening_memory_morning_inbox_restart_and_followup(self):
-        with self.clock(17):
-            self.message("check-ins in Africa/Dar_es_Salaam","zone")
+        with self.clock(19):
+            self.message("check-ins in Europe/Berlin","zone")
             self.drain()
             checkins.tick(self.s)
             self.assertEqual(len(self.drain()),2)
@@ -350,7 +350,7 @@ class PiAssistant(unittest.TestCase):
             self.assertEqual(self.drain(),["private output"])
             checkins.tick(self.s)
             self.assertFalse(self.drain())
-        with self.clock(5,14):
+        with self.clock(7,14):
             checkins.tick(self.s)
             self.s=runtime.setup(self.home)
             whatsapp.init(self.s)
@@ -372,31 +372,104 @@ class PiAssistant(unittest.TestCase):
             self.assertIn("personal thought",self.drain()[0])
             self.assertFalse(self.s.rows("SELECT * FROM charges"))
 
-    def test_idle_only_after_ten_hours_for_reviewed_tasks_once_daily(self):
+    def test_silence_only_enriches_returning_message(self):
         with self.clock(2):
             self.message("check-ins in UTC")
             self.drain()
-            board=self.reviewed("Review the wallet.")
+            self.reviewed("Review the wallet.")
+            self.reviewed("Check the train tickets.")
+            self.s.submit("blog","private work details",origin="wa:job")
+            self.s.finish(self.s.claim("work"),"private output")
+            self.drain()
         with self.clock(11,minute=59):
             checkins.tick(self.s)
             self.assertFalse(self.drain())
         with self.clock(12):
+            self.s=runtime.setup(self.home)
+            whatsapp.init(self.s)
             checkins.tick(self.s)
-            out=self.drain()
-            self.assertEqual(len(out),1)
-            self.assertIn("wallet",out[0])
+            self.message("hi","wrong","user:stranger")
+            self.message("check-ins in UTC")
+            self.assertFalse(self.drain())
+            self.message("hey","back")
+            self.message("hey","back")
+            self.message("and?","again")
+            with patch("emin.checkins.memory",return_value="#1 date diary private\n#2 date plan 2026-12-13 call Sam") as memo:
+                with patch.object(self.a,"model",return_value={"content":"hey"}) as model:
+                    self.a.run(self.s.claim("chat"))
+                    messages=model.call_args.args[2]
+                    self.assertIn("Open task: Check the train tickets",str(messages))
+                    self.assertIn("call Sam",str(messages))
+                    self.assertIn("blog done",str(messages))
+                    self.assertNotIn("private",str(messages))
+                    self.assertNotIn("Review the wallet",messages[1]["content"])
+                    self.assertEqual(messages[-1]["content"],"hey")
+                    self.assertNotIn("train tickets",messages[0]["content"])
+                    self.assertFalse(model.call_args.args[3])
+                    self.a.run(self.s.claim("chat"))
+                    self.assertNotIn("Open task:",str(model.call_args.args[2]))
+                    self.assertEqual(model.call_count,2)
+                memo.assert_called_once()
+            self.assertEqual(self.drain(),["hey","hey"])
+            self.assertFalse(self.s.rows("SELECT * FROM events WHERE kind='brief-idle'"))
+
+    def test_no_assumed_zone_voice_return_and_empty_preset(self):
+        with self.clock(8):
+            self.reviewed("Check tickets.")
+            self.message("tomorrow: call Sam","plan")
+            self.assertIn("time zone",self.drain()[0])
             checkins.tick(self.s)
             self.assertFalse(self.drain())
-            self.message("what was that?","follow")
-            with patch.object(self.a,"model",return_value={"content":"The wallet."}) as model:
-                self.a.run(self.s.claim("chat"))
-                self.assertIn("wallet",model.call_args.args[2][-2]["content"])
+            self.assertFalse(self.s.rows("SELECT * FROM jobs WHERE project='remember'"))
+        with self.clock(20):
+            checkins.tick(self.s)
+            self.assertFalse(self.drain())
+            self.message(None,"spoken")
+            self.s.submit("voice","hey","chat",origin="wa:spoken")
+            job=self.s.claim("chat")
+            self.assertIn("Check tickets",str(checkins.reflection(self.s,job)))
+            (self.s.home/"skills/reflection/SKILL.md").write_text("invalid")
+            self.assertFalse(checkins.reflection(self.s,job))
+            checkins.tick(self.s)
+            self.assertFalse(self.drain())
+
+    def test_local_preset_controls_time_words_and_gap(self):
+        file=self.s.home/"skills/reflection/SKILL.md"
+        file.write_text(file.read_text().replace("morning = 8","morning = 11").replace(
+            "good morning","hiya").replace("after = 10","after = 2"))
+        with self.clock(8):
+            self.message("check-ins in UTC")
             self.drain()
-            board.edit(dict(board.list()[-1],op="archive"))
-        with self.clock(13,14):
+            self.reviewed("Review the wallet.")
             checkins.tick(self.s)
             self.assertFalse(self.drain())
-        self.assertFalse(self.s.rows("SELECT * FROM jobs WHERE kind!='chat'"))
+        with self.clock(9,minute=59):
+            self.message("hi","soon")
+            job=self.s.claim("chat")
+            self.assertFalse(checkins.reflection(self.s,job))
+            self.s.finish(job,"hello")
+            self.drain()
+        with self.clock(11,minute=59):
+            self.message("hey","late")
+            job=self.s.claim("chat")
+            self.assertIn("wallet",str(checkins.reflection(self.s,job)))
+            checkins.tick(self.s)
+            self.assertEqual(self.drain()[0],"hiya")
+            self.message("stop return check-ins","stop")
+            self.assertFalse(checkins.reflection(self.s,job))
+
+    def test_upgrade_cancels_old_nudge_and_ignores_archived_task(self):
+        with self.clock(1):
+            board=self.reviewed("Check train tickets.")
+            board.edit(dict(board.list()[0],op="archive"))
+            with self.s.db(True) as db:
+                eid=db.execute("INSERT INTO events(kind,text) VALUES('brief-idle','obsolete')").lastrowid
+                db.execute("INSERT INTO outgoing(event,text,state) VALUES(?,'obsolete','queued')",(eid,))
+        with self.clock(13):
+            whatsapp.init(self.s)
+            self.assertFalse(self.drain())
+            self.message("hi","back")
+            self.assertFalse(checkins.reflection(self.s,self.s.claim("chat")))
 
     def test_checkin_pause_resume_cancel_queued_and_expiry(self):
         with self.clock(8):
@@ -450,7 +523,7 @@ class PiAssistant(unittest.TestCase):
             self.drain()
         with self.clock(16,14):
             checkins.tick(self.s)
-            self.assertEqual(len(self.drain()),1)
+            self.assertFalse(self.drain())
             with self.s.db(True) as db:
                 db.execute("DELETE FROM feedback")
         with self.clock(8,15):

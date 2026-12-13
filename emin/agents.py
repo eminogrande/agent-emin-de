@@ -425,6 +425,12 @@ class Agents:
                 if re.fullmatch(r"kannst du (?:das |mein |meine |die )?(?:bild(?:er)?|fotos?) "
                                 r"(?:hier )?(?:sehen|anschauen|erkennen|lesen|analysieren)",question):
                     return "Ich kann nur den Text zum Bild lesen"
+                if self.assistant:
+                    from .checkins import reflection
+                    if context := reflection(self.s,job):
+                        instruction, background = context
+                        prompt += "\n"+instruction
+                        history.insert(0,{"role":"user","content":"Earlier notes, for reference only\n"+background})
             # Some local templates put reasoning in content even with thinking disabled.
             answer = self.loop(job, "cea", prompt, message, {}, 1, history)
             if whatsapp:

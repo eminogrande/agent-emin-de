@@ -1,6 +1,6 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
-The [daily preset](DAILY.md) runs on successful WhatsApp polls. It commits each occurrence and its outgoing messages in one transaction. Only delivered briefings enter local follow-up context. No new model turn or scheduler process is required.
+The [daily preset](DAILY.md) separates time from conversation. The poller queues only owner-timed morning and evening messages. At intake the bridge associates a long gap with one incoming message. The local assistant reads the [reflection preset](../emin/skills/reflection/SKILL.md) and adds bounded context to that reply. No timer for silence, extra model turn or remote service.
 
 [Assistant map and draft workflow](ASSISTANT-MAP.md)
 

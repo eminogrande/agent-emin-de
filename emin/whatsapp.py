@@ -114,7 +114,7 @@ def ingest(s, page, voice=False):
                         with s.db(True) as db:
                             if (m["from"] == db.execute("SELECT owner FROM wa").fetchone()[0]
                                     and db.execute("INSERT OR IGNORE INTO inbound VALUES(?)",(m["id"],)).rowcount):
-                                checkins.activity(db,m["from"])
+                                checkins.activity(db,m["from"],s,m["id"])
                                 db.execute("INSERT INTO wa_voice VALUES(?,?,?)",
                                            (m["id"],m["from"],json.dumps(audio)))
                     continue
@@ -131,7 +131,7 @@ def ingest(s, page, voice=False):
                         continue
                     if not db.execute("INSERT OR IGNORE INTO inbound VALUES(?)", (m["id"],)).rowcount:
                         continue
-                    checkins.activity(db,m["from"])
+                    checkins.activity(db,m["from"],s,m["id"])
                     # Only accept text and the explicit control commands. Never run a shell.
                     try:
                         phrase = body.strip().casefold().rstrip(".?!")
@@ -161,7 +161,12 @@ def ingest(s, page, voice=False):
                                             "what unfinished business do we have","was ist noch offen"):
                                 body = "/inbox"
                             elif dated_note := re.fullmatch(r"(diary|tomorrow|tagebuch|morgen):\s+(.+)",body.strip(),re.I):
-                                body = "/remember "+checkins.dated(db,m["from"],dated_note[1],dated_note[2])
+                                note = checkins.dated(db,m["from"],dated_note[1],dated_note[2])
+                                if not note:
+                                    db.execute("INSERT INTO outgoing(text,state) VALUES(?,'queued')",
+                                               ("which time zone should i use before saving that?",))
+                                    continue
+                                body = "/remember "+note
                             elif note := re.fullmatch(r"(remember this|merk dir|recall|erinnere dich):\s+(.+)",body.strip(),re.I):
                                 save = note[1].casefold() in ("remember this","merk dir")
                                 body = ("/remember " if save else "/recall ") + note[2]

@@ -43,27 +43,35 @@ def run(port, weights):
                 return " ".join(lines)
 
         with a.pool:
-            turn(16,"check-ins in Africa/Dar_es_Salaam",13)
-            assert "tomorrow" in turn(17,day=13)
-            turn(18,"diary: private journal example",13)
-            turn(18,"tomorrow: call Lina about the train",13)
-            turn(18,"Review the blog draft.",13)
+            turn(19,"check-ins in UTC",13)
+            assert "tomorrow" in turn(20,day=13)
+            turn(21,"diary: private journal example",13)
+            turn(21,"tomorrow: call Lina about the train",13)
+            turn(21,"Review the blog draft.",13)
             item = board.list()[0]
             board.edit(dict(item,op="teach",kind="task",project="Blog",priority="now"))
             s = runtime.setup(tmp)
             whatsapp.init(s)
-            morning = turn(5)
+            morning = turn(8)
             assert "Lina" in morning and "blog" in morning and "private" not in morning
-            assert not turn(5)
-            assert "lina" in turn(5,"Who did I want to call?").casefold()
-            turn(5,"Check the train tickets.")
+            assert not turn(8)
+            assert "lina" in turn(8,"Who did I want to call?").casefold()
+            turn(8,"Check the train tickets.")
             item = board.list()[0]
             board.edit(dict(item,op="teach",kind="task",project="Travel",priority="now"))
-            assert not turn(14)
-            assert "train tickets" in turn(15)
-            assert not turn(16)
-            assert "paused" in turn(16,"pause check-ins")
+            turn(8,"what is 2 plus 2?")
+            turn(8,"what is the capital of France?")
             assert not turn(17)
+            assert not turn(18)
+            assert not turn(19)
+            assert "train tickets" in turn(19,"hey, where did we leave off?").casefold()
+            assert "paused" in turn(19,"pause check-ins")
+            assert not turn(20)
+            turn(21,"resume return check-ins")
+            unrelated = turn(7,"what is the capital of Italy?",15).casefold()
+            assert "rome" in unrelated and "train" not in unrelated
+            greeting = turn(17,"hey",15).casefold()
+            assert "ticket" in greeting
             assert not s.rows("SELECT * FROM jobs WHERE kind!='chat' OR state!='done'")
 
 
