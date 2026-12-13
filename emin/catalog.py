@@ -1,6 +1,8 @@
 """Discover just enough for one job. Only previously returned offers are callable."""
 import ipaddress
 import json
+import math
+import re
 import socket
 import urllib.parse
 import urllib.request
@@ -72,6 +74,35 @@ def circle(query):
         yield url, str(meta.get("description",""))[:180], offer["amount"], offer["payTo"]
 
 
+def treg_search(terms):
+    """Read only public catalog metadata. Treg prices are estimates, not x402 offers."""
+    if not re.fullmatch(r"[a-z]{1,24}(?: [a-z]{1,24}){0,3}", terms):
+        return "Use treg followed by one to four public keywords."
+    url = "https://treg.to/catalog/search?" + urllib.parse.urlencode({"q":terms, "limit":8})
+    req = urllib.request.Request(url, headers={"Accept":"application/json"})
+    try:
+        with urllib.request.build_opener(pay.Direct).open(req, timeout=20) as response:
+            rows = json.loads(response.read(512000))["results"]
+        if not isinstance(rows, list):
+            raise ValueError()
+    except (OSError, ValueError, KeyError, TypeError):
+        return "Treg directory unavailable"
+    matches = []
+    for row in rows:
+        if not isinstance(row, dict) or row.get("platform_eligible") is not True or row.get("superseded_by"):
+            continue
+        name, cost = row.get("id"), row.get("cost")
+        if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,120}", name) or not isinstance(cost, dict):
+            continue
+        amount = cost.get("usd")
+        if type(amount) not in (int, float) or not 0 < amount < math.inf:
+            continue
+        matches.append({"name":name,"usd_estimate":amount})
+        if len(matches) == 3:
+            break
+    return json.dumps({"source":"treg","callable":False,"matches":matches}, separators=(",",":"))
+
+
 class Catalog:
     def __init__(self, cfg, *, worker=False):
         self.worker = worker
@@ -83,9 +114,11 @@ class Catalog:
                                if not worker or host not in ("vault","browser","mail")})
         if cfg.get("hub"):
             self.local.update({k:(cfg["hub"].rstrip("/")+"/v1/"+k,v) for k,v in HUB.items()
-                               if not k.startswith("memory.") or cfg.get("memory")=="hosted"})
+                               if not k.startswith("memory.") or (cfg.get("memory")=="hosted" and cfg.get("features",{}).get("memory",True) is True)})
 
     def discover_local(self,op):
+        if op.startswith(("github.", "gmail.")) and self.cfg.get("hub") and not self.checked:
+            self.available()
         if op not in self.local:
             raise ValueError("Unknown or disabled operation")
         self.offers[op] = {"url":self.local[op][0],"x402":True}
@@ -94,7 +127,7 @@ class Catalog:
         # Intersect known contracts with names only. Never import remote URLs or prose.
         url = self.cfg["hub"].rstrip("/")+"/tools.json"
         try:
-            with urllib.request.build_opener(pay.Direct).open(url,timeout=5) as response:
+            with urllib.request.build_opener(pay.Direct).open(url,timeout=20) as response:
                 menu = json.loads(response.read(256000))
             enabled = {r["name"] for r in menu if isinstance(r,dict) and isinstance(r.get("name"),str)}
         except (OSError,ValueError,TypeError):
@@ -110,19 +143,30 @@ class Catalog:
 
     def discover(self,query):
         query = query.strip().lower()
+        if re.match(r"treg\b", query):
+            if self.cfg.get("treg") is not True:
+                return "Treg discovery is off."
+            return treg_search(query[4:].strip())
+        connector = re.search(r"\b(github|gmail)\b", query)
+        if connector and self.cfg.get("hub") and not self.checked:
+            self.available()
+        if connector and not any(k.startswith(connector[1]+".") for k in self.local):
+            return "Unavailable here. No call was made."
         if self.worker:
             if query.split(".")[0] in ("browser","vault","mail"):
                 return "Owner only. No call was made."
             if self.cfg.get("hub") and not self.checked and query not in DIRECT:
                 self.available()
-            if query in HUB and query not in self.local:
-                return "Unavailable here. No call was made."
+        if (self.worker or connector) and query in HUB and query not in self.local:
+            return "Unavailable here. No call was made."
         if query in self.local:
             self.discover_local(query)
             return json.dumps([{"id":query,"usage":self.local[query][1]}], separators=(",",":"))
         terms = set(query.replace("."," ").split())
         matches = []
         for key,(url,usage) in self.local.items():
+            if not self.checked and key.startswith(("github.", "gmail.")):
+                continue
             words = set((key+" "+usage).lower().replace("."," ").replace("_"," ").split())
             score = len(words & terms)
             if score:
@@ -131,7 +175,7 @@ class Catalog:
         for _,key,usage,url in sorted(matches)[:3]:
             self.offers[key] = {"url":url,"x402":True}
             result.append({"id":key,"usage":usage})
-        if self.cfg.get("circle") and len(result)<3:
+        if not connector and self.cfg.get("circle") and len(result)<3:
             try:
                 for url,desc,amount,to in circle(query):
                     if private_target(url) or any(x["url"]==url for x in self.offers.values()):

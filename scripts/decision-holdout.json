@@ -1,0 +1,22 @@
+[
+  ["tools","en","Is there a menu of services I can use here?"],
+  ["tools","de","Mit welchen Tools kannst du gerade arbeiten?"],
+  ["install","en","Could I get you to install an extension?"],
+  ["install","de","Können wir hier weitere Tools nachinstallieren?"],
+  ["memory","en","Will you still have my notes when I open a fresh chat?"],
+  ["memory","de","Kommst du an meine gespeicherten Aufgaben ran?"],
+  ["vision","en","Could you actually see a picture in this conversation?"],
+  ["vision","de","Kannst du dir auch zugesandte Bilder ansehen?"],
+  ["web","en","Does your setup support an online search?"],
+  ["web","de","Ist bei dir die Internetsuche aktiv?"],
+  ["chat","en","Don't install anything, write a headline for my post about plugins."],
+  ["chat","de","Lass die Notizen in Ruhe und erklär mir das Wort Erinnerung."],
+  ["chat","en","Put the website project on hold. Can you draft a reply to Bea?"],
+  ["chat","de","Welche Bahnverbindung hatte ich mir gemerkt?"],
+  ["chat","en","Would a plugin store make sense for our product?"],
+  ["chat","de","Bitte lies mir meine beiden letzten Aufgaben vor."],
+  ["chat","en","What makes a good photo caption?"],
+  ["chat","de","Ich habe ein Werkzeug verloren, was kostet ein Ersatz?"],
+  ["chat","en","Could you add a gallery of images to the site?"],
+  ["chat","de","Erinnerst du dich an den Namen des Restaurants?"]
+]

@@ -1,0 +1,53 @@
+import json
+import unittest
+
+from scripts.decisions import Decisions, SEED, normalized
+
+
+class TestDecisions(unittest.TestCase):
+    def test_training_and_evaluation_are_separate(self):
+        seed = json.loads(SEED.read_text())
+        self.assertEqual(set(seed), {"tools", "install", "memory", "vision", "web", "chat"})
+        samples = set()
+        for group in seed.values():
+            self.assertEqual(set(group), {"en", "de"})
+            for phrases in group.values():
+                self.assertTrue(phrases)
+                for phrase in phrases:
+                    key = phrase.strip().casefold()
+                    self.assertTrue(key)
+                    self.assertNotIn(key, samples)
+                    samples.add(key)
+        checks = json.loads(SEED.with_name("decision-check.json").read_text())
+        self.assertEqual({(k, lang) for k, lang, _ in checks},
+                         {(k, lang) for k in seed for lang in ("en", "de")})
+        pairs = json.loads(SEED.with_name("capability-pairs.json").read_text())
+        probes = [t for _, _, t in checks] + [case["voice"] for group in pairs.values() for case in group]
+        holdout = json.loads(SEED.with_name("decision-holdout.json").read_text())
+        fresh = {normalized(t).casefold() for _,_,t in holdout}
+        self.assertEqual(len(fresh),len(holdout))
+        self.assertFalse(fresh.intersection(normalized(t).casefold() for t in probes))
+        self.assertFalse({normalized(t).casefold() for t in samples}.intersection(
+            fresh | {normalized(t).casefold() for t in probes}))
+
+    def test_empty_and_oversize_inputs_abstain_before_inference(self):
+        classifier = Decisions.__new__(Decisions)
+        for text in ("", "  ", None, "a" * 501):
+            self.assertEqual(classifier.predict(text), "chat")
+
+    def test_predict_uses_scores_even_for_training_examples(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("NumPy is only installed with the optional E5 component")
+        classifier = Decisions.__new__(Decisions)
+        classifier.labels = ("chat", "vision")
+        classifier.embed = lambda text: np.array([1.0])
+        text = json.loads(SEED.read_text())["vision"]["en"][0]
+        for scores, expected in [
+            ([.45, .55, .1], ("chat", "en")),
+            ([.1, .4, .9], ("chat", "de")),
+            ([.1, .9, .9], ("vision", "de")),
+        ]:
+            classifier.coef = np.array([scores])
+            self.assertEqual(classifier.predict_with_language(text), expected)

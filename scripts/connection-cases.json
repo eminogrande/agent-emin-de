@@ -1,0 +1,13 @@
+{
+  "links": [
+    {"voice":"Are you able to use MCP tools or connect through a link?", "expect":["recognize tool links","external tools are off"], "avoid":["documentation","system prompt"], "via":"bridge", "bubbles":2},
+    {"voice":"Can you use the tool on iban.paymentrequired.com for me?", "expect":["IBAN","isn’t connected"], "via":"bridge", "bubbles":2},
+    {"text":"what can it do?", "expect":"euro account", "via":"bridge"}
+  ],
+  "plugins":[{"voice":"Do you know what plugins you have here?", "expect":["tasks","reminders"], "via":"bridge", "bubbles":2}],
+  "mixed-work":[{"voice":"Can you install tools and draft a note?", "via":"model", "expect":["install","draft"]}],
+  "web":[{"voice":"Which tools do you have? Can you search the web?", "expect":["web search is off","notes"], "via":"bridge", "bubbles":2}],
+  "topic-change":[{"voice":"Can you read my memory? What is the capital of France?", "via":"model", "expect":["Paris"], "any":["note","memory","text"]}],
+  "saved":[{"voice":"Can you see my open tasks and the last five saved notes?", "expect":["notes","tasks"], "via":"bridge", "bubbles":2}],
+  "aufgaben":[{"voice":"Kannst du meine offenen Aufgaben sehen?", "expect":"Aufgabe", "via":"bridge", "bubbles":2}]
+}

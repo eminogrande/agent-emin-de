@@ -10,7 +10,7 @@ from .assistant import Board
 from .intent import Intent
 
 
-def conversation(model, url):
+def conversation(model, url, classifier):
     """Switch subjects, then explicitly ask for context. Start after transcription."""
     with tempfile.TemporaryDirectory() as home:
         s = runtime.setup(home)
@@ -21,6 +21,7 @@ def conversation(model, url):
                       paymentrequired=False,memory="off",tools={},circle=False,hub="")
         (s.home/"config.json").write_text(json.dumps(config))
         a = agents.Agents(s)
+        a.decide = Board(s,classifier).decide
         turns = ["Can you tutor me in Spanish?",
                  "Oh, also, do you help with coding and GitHub?",
                  "Can you see my open tasks and the last five saved notes?",
@@ -68,6 +69,7 @@ def run(port, weights):
             (s.home/"config.json").write_text(json.dumps(config))
             a = agents.Agents(s)
             board = Board(s,classifier)
+            a.decide = board.decide
             kind, text = case["kind"],case["message"]
             if kind=="voice":
                 # Start at the transcription boundary. Never call a live messaging service.
@@ -95,7 +97,7 @@ def run(port, weights):
             print(json.dumps(dict(case=i,labels=[r["kind"] for r in board.list()][::-1],
                                   answer=out,review=case["expect"]),ensure_ascii=False),flush=True)
 
-    conversation(model,url)
+    conversation(model,url,classifier)
 
 
 if __name__=="__main__":

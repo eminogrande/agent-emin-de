@@ -20,6 +20,22 @@
 
 Each turn has one input. Use `text` for a typed message, `voice` for a transcript, or `tick` for seconds from scenario start at delivery. The clock check exercises the real reminder queue with a fake sender. Defaults require a reply. Use `silent:true` to catch duplicates. `expect` matches all terms, `any` at least one, `avoid` none. Matches ignore case. `via` checks which path answered. `bubbles` checks count. `label` checks a proposed intent. `tasks` counts task labels. `teach` simulates reviewing the latest suggestion as a task with priority now or plan. `archive` archives a matching item before the turn.
 
+## Capability checks
+
+Use the installed E5 Python interpreter. Set PORT to the active loopback LFM chat port. These commands use synthetic cases. A nonzero exit indicates misses that need review.
+
+```sh
+PY="$HOME/.local/share/emin-e5/bin/python"
+"$PY" -m scripts.decisions
+"$PY" -m scripts.decisions --holdout
+"$PY" -m scripts.assistant_check --port "$PORT" --cases scripts/capability-pairs.json
+"$PY" -m scripts.assistant_check --port "$PORT" --cases scripts/connection-cases.json
+"$PY" -m scripts.voice_check --port "$PORT"
+python3 scripts/check-hub-gates.py
+```
+
+Edit [training examples](../scripts/decision-seed.json) separately from [calibration](../scripts/decision-check.json), [unseen questions](../scripts/decision-holdout.json) and [conversation tests](../scripts/connection-cases.json). Replace a holdout when using its answers to tune. The last command is a separate online check. It requests unsigned quotes and never signs a payment. All other commands use local models. See the [workbook](WORKBOOK.md#local-capabilities).
+
 ## Replay on the Pi
 
 Use the existing [Pi setup](PI-ASSISTANT.md) and local model port. Run one at a time when the shared model is idle. No service restart or pairing. The harness prints JSON lines. A nonzero exit means a miss or an error. Keep both. No automatic deployment or live reads from the owner's home.

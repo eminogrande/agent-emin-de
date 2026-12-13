@@ -19,7 +19,7 @@ def endpoint(value):
         return url.hostname+url.path.rstrip("/")
 
 
-def reply(store, job, cfg, records):
+def reply(store, job, cfg, records, topic="chat", lang="en"):
     words = [w.rstrip(",") for w in job["goal"].strip().rstrip("?!.,").split()]
     if not words or len(words)>40:
         return
@@ -27,23 +27,13 @@ def reply(store, job, cfg, records):
     terms = {w.casefold().strip(",.?!") for w in words if w not in links}
     german = bool(terms & {"kannst","bitte","nutzen","installieren","verbinden","was","das","welche","du"})
     setup = terms & {"install","connect","add","enable","installieren","verbinden","einrichten"}
-    # Keep directory reads narrow. Do not swallow a second request or a named product.
-    if (not links and "tools" in terms and terms & {"you","du","available","list","welche"}
-            and not terms - CHECK - setup - set("okay when have a list of and things that example search web internet websuche welche hast du und auch".split())):
-        search = terms & {"web","internet","websuche"}
-        if job["project"]=="voice":
-            de = "Tools und Websuche" if search else "neue Tools" if setup else "meine Tools"
-            en = "my tools and web search" if search else "adding new tools" if setup else "the tools i can use here"
-            store.log(job,"voice-topic-de" if german else "voice-topic",de if german else en)
-        if setup and not search:
-            return ("noch nicht, schick mir den link und ich prüfe, was fehlt" if german else
-                    "i can’t install one yet, send me the link and i’ll check what’s missing")
-        return ("ich kann notizen speichern, dich erinnern und tool-links prüfen, die websuche ist aus" if german else
-                "i can save notes by text, set reminders and check tool links, web search is off")
+    # A recognized service link is metadata. It never becomes a callable endpoint.
     if len(words)>16 or terms - setup - CHECK:
-        return
+        if not links or topic not in ("tools", "install"):
+            return
+        german = lang == "de"
     if links:
-        if terms and not (setup or terms & {"use","tool","tools","mcp","nutzen","available","what","was"}):
+        if terms and not (topic in ("tools", "install") or setup or terms & {"use","tool","tools","mcp","nutzen","available","what","was"}):
             return
         if len(links)>1:
             return "welches tool meinst du?" if german else "which tool do you mean?"
