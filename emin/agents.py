@@ -130,7 +130,7 @@ class Agents:
     def model(self, job, agent, messages, schemas):
         provider = self.cfg.get("cea_model","auto") if agent=="cea" else self.cfg["work_model"]
         if provider=="auto" and self.cfg["auto"].get("x402"):
-            if not (self.s.home/"wallets"/"cea").is_file() or self.s.rows(
+            if pay.wallet_status(self.s.home) != "configured" or self.s.rows(
                     "SELECT id FROM charges WHERE scope='cea' AND state='held' LIMIT 1"):
                 provider = "free"
         try:
@@ -531,7 +531,7 @@ class Agents:
             r"(hi|hello|hey|hallo|moin|jambo|habari)[ !?.]*", job["goal"].strip(), re.I)
         if greeting:
             prompt = self.soul.strip() + "\nGreet briefly. No actions."
-            if not (self.s.home/"wallets"/"cea").is_file():
+            if pay.wallet_status(self.s.home) != "configured":
                 prompt += " Optional setup: /wallet NAME. Never ask for secrets."
             return self.loop(job, "cea", prompt, job["goal"], {}, 1)
         return self.loop(job, "cea", prompt, job["goal"], actions, 2, history)

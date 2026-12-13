@@ -1,29 +1,30 @@
-"""A single Safe signer. The counterparty only receives an off-chain proof and the authorization."""
+"""A single Safe signer. Co-sign the same typed SafeMessage on the device and remote signer."""
 import json
 import urllib.request
 from eth_account import Account
-from eth_account.messages import encode_defunct, encode_typed_data
+from eth_account.messages import encode_typed_data
 from eth_utils import keccak, to_checksum_address
-from .pair import DEFAULT_WALLET_ORIGIN, wallet_origin
+from .pair import WALLET_ORIGIN, wallet_origin
 from .pay import typed, Direct
 
-COSIGN = DEFAULT_WALLET_ORIGIN + "/passkey/cosign"
+COSIGN = WALLET_ORIGIN + "/passkey/cosign"
 
 
 def request_signature(body):
-    origin = wallet_origin()
-    endpoint = COSIGN if origin == DEFAULT_WALLET_ORIGIN else origin + "/passkey/cosign"
-    req = urllib.request.Request(endpoint,json.dumps(body).encode(),{"Content-Type":"application/json"})
-    with urllib.request.build_opener(Direct).open(req,timeout=8) as resp:
+    wallet_origin()  # Check for obsolete deployment settings before sending an agent signature.
+    req = urllib.request.Request(COSIGN,json.dumps(body).encode(),{"Content-Type":"application/json"})
+    with urllib.request.build_opener(urllib.request.ProxyHandler({}), Direct).open(req,timeout=8) as resp:
         return json.loads(resp.read(2048))["signature"]
 
 
 class Safe:
     def __init__(self, record):
+        if not isinstance(record, dict) or record.get("version") != 3:
+            raise ValueError("Expected an AgentCosigner Safe v3 pairing")
         self.device = Account.from_key(record["key"])
         self.address = to_checksum_address(record["address"])
         self.cosigner = to_checksum_address(record["cosigner"])
-        if (record.get("version")!=2 or self.device.address.lower()!=record["device"]
+        if (self.device.address.lower()!=record["device"]
                 or len({self.cosigner,self.address,self.device.address})!=3):
             raise ValueError("Invalid device binding")
 
@@ -35,13 +36,12 @@ class Safe:
         message = encode_typed_data(domain_data={"chainId":8453,"verifyingContract":self.address},
             message_types={"SafeMessage":[{"name":"message","type":"bytes"}]},
             message_data={"message":inner})
-        digest = keccak(b"\x19"+message.version+message.header+message.body)
-        # The Safe v2 proof label is fixed across transport origins.
-        proof = self.device.sign_message(encode_defunct(text="wallet.paymentrequired.com/cosign/v2/"+digest.hex()))
-        remote = request_signature({"authorization":auth,"proof":"0x"+proof.signature.hex()})
+        # Authorize exactly one SafeMessage. The co-signer checks this same signature.
+        agent_signature = self.device.sign_message(message).signature.hex()
+        remote = request_signature({"authorization":auth,"agent_signature":"0x"+agent_signature})
         if (not isinstance(remote,str) or not remote.startswith("0x") or len(remote)!=132
                 or remote[-2:] not in ("1b","1c") or Account.recover_message(message,signature=remote)!=self.cosigner):
             raise ValueError("Incorrect Safe co-signature")
-        signatures = {self.device.address.lower():self.device.sign_message(message).signature.hex(),
+        signatures = {self.device.address.lower():agent_signature,
                       self.cosigner.lower():remote[2:]}
         return "0x"+"".join(signatures[k] for k in sorted(signatures))

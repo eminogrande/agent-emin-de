@@ -2,7 +2,7 @@
 import base64
 import hashlib
 import json
-import os
+import stat
 import re
 import secrets
 import time
@@ -25,22 +25,36 @@ def decode(value):
     return json.loads(base64.b64decode(value, validate=True))
 
 
-def wallet(home, agent, create=False):
-    """Keys are local dedicated spending keys, never included in the model's environment."""
-    from eth_account import Account
-    root = home / "wallets"
-    root.mkdir(exist_ok=True, mode=0o700)
-    file = root / ident(agent)
-    if create and not file.exists():
-        with open(file, "xb", opener=lambda p, f: os.open(p, f, 0o600)) as out:
-            out.write(bytes(Account.create().key))
-    if file.is_symlink() or file.stat().st_mode & 0o077:
-        raise PermissionError("Wallet must be a private file")
-    data = file.read_bytes()
-    if len(data)==32:  # Existing test wallets retain their original account.
-        return Account.from_key(data)
+PAIR_HELP = "Use python3 -m emin pair NAME in a fresh EMIN_HOME. Keep existing files for recovery."
+
+
+def wallet_status(home, agent="cea"):
+    """Metadata only. The signer validates the binding when loading it."""
+    path = home / "wallets" / ident(agent)
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return "unpaired"
+    if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+        return "wallet must be a private regular file"
+    if info.st_size == 32:
+        return "single-key wallet unsupported"
+    if not 200 <= info.st_size <= 4096:
+        return "invalid Safe pairing"
+    return "configured"
+
+
+def wallet(home, agent):
+    """Load a passkey-paired Safe only. Never generate or migrate a spending key."""
+    status = wallet_status(home, agent)
+    if status != "configured":
+        raise ValueError(f"{status}. {PAIR_HELP}")
     from .safe import Safe
-    return Safe(json.loads(data))
+    try:
+        data = json.loads((home / "wallets" / ident(agent)).read_bytes())
+        return Safe(data)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError):
+        raise ValueError(f"Expected an AgentCosigner Safe v3 pairing. {PAIR_HELP}") from None
 
 
 def balance(address):
@@ -49,7 +63,7 @@ def balance(address):
     body = {"jsonrpc":"2.0", "id":1, "method":"eth_call", "params":[call,"latest"]}
     req = urllib.request.Request("https://base-rpc.publicnode.com", json.dumps(body).encode(),
                                  {"Content-Type":"application/json"})
-    with urllib.request.build_opener(Direct).open(req, timeout=2) as response:
+    with urllib.request.build_opener(urllib.request.ProxyHandler({}), Direct).open(req, timeout=2) as response:
         result = json.loads(response.read(4096))
     value = result.get("result") if isinstance(result,dict) else None
     if not isinstance(value,str) or not re.fullmatch("0x[0-9a-fA-F]{64}",value):
@@ -89,9 +103,7 @@ def sign(account, challenge, q, nonce=None):
     auth = {"from": account.address, "to": q["payTo"], "value": q["amount"],
             "validAfter": str(now - 60), "validBefore": str(now + q["maxTimeoutSeconds"]),
             "nonce": nonce or "0x" + secrets.token_hex(32)}
-    from .safe import Safe
-    signature = (account.authorize(auth) if isinstance(account,Safe)
-                 else "0x"+account.sign_typed_data(**typed(auth)).signature.hex())
+    signature = account.authorize(auth)
     payload = {"signature":signature, "authorization": auth}
     return base64.b64encode(json.dumps(dict(x402Version=2, resource=challenge["resource"],
                                              accepted=q, payload=payload)).encode()).decode()

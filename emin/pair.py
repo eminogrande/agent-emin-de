@@ -6,14 +6,14 @@ import os
 import re
 from getpass import getpass
 
-DEFAULT_WALLET_ORIGIN = "https://wallet.paymentrequired.com"
+WALLET_ORIGIN = "https://passkey.paymentrequired.com"
 
 
 def wallet_origin():
-    origin = os.environ.get("EMIN_WALLET_ORIGIN", DEFAULT_WALLET_ORIGIN)
-    if origin not in (DEFAULT_WALLET_ORIGIN, "https://passkey.paymentrequired.com"):
-        raise ValueError("Unsupported EMIN_WALLET_ORIGIN")
-    return origin
+    # Reject stale deployments explicitly instead of routing a device to a different signer.
+    if os.environ.get("EMIN_WALLET_ORIGIN", WALLET_ORIGIN) != WALLET_ORIGIN:
+        raise ValueError(f"EMIN_WALLET_ORIGIN must be unset or {WALLET_ORIGIN}")
+    return WALLET_ORIGIN
 
 
 def ephemeral():
@@ -30,8 +30,8 @@ def unlock(private, reply, name=""):
     from cryptography.hazmat.primitives.kdf.hkdf import HKDF
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     from eth_account import Account
-    if len(reply)>1024 or not reply.startswith("pr2."):
-        raise ValueError("Expected a PaymentRequired Safe v2 response")
+    if len(reply)>1024 or not reply.startswith("pr3."):
+        raise ValueError("Expected a PaymentRequired Safe v3 response")
     binding, payload = reply.rsplit(".",1)
     _, alias, safe, device, cosigner = binding.split(".")
     registration(alias)
@@ -43,11 +43,11 @@ def unlock(private, reply, name=""):
         raise ValueError("Incorrect response length")
     pub = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(),raw[:65])
     salt = hashlib.sha256(b"paymentrequired.com|webauthn-prf|v1").digest()
-    aes = HKDF(hashes.SHA256(),32,salt,b"paymentrequired.com/pi/v2").derive(private.exchange(ec.ECDH(),pub))
+    aes = HKDF(hashes.SHA256(),32,salt,b"paymentrequired.com/pi/v3").derive(private.exchange(ec.ECDH(),pub))
     key = AESGCM(aes).decrypt(raw[65:77],raw[77:],binding.encode())
     if Account.from_key(key).address.lower()!=device:
         raise ValueError("Wrong wallet")
-    return json.dumps(dict(version=2,name=alias,address=safe,device=device,cosigner=cosigner,key=key.hex())).encode()
+    return json.dumps(dict(version=3,name=alias,address=safe,device=device,cosigner=cosigner,key=key.hex())).encode()
 
 
 def registration(name=""):
@@ -64,7 +64,7 @@ def pair(home, name=""):
     root = home / "wallets"
     root.mkdir(exist_ok=True,mode=0o700)
     path = root / "cea"
-    if path.exists():
+    if path.exists() or path.is_symlink():
         raise ValueError("Existing wallet. Choose a fresh EMIN_HOME to pair another.")
     private, code = ephemeral()
     print("Open", registration(name), "→ Connect my own Pi")

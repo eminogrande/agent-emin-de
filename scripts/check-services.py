@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from emin import mote, pay
+from emin.pair import registration
 
 HUB = "https://tools.paymentrequired.com"
 REQUIRED = {"memory.note", "memory.recall", "tasks.create", "tasks.events"}
@@ -79,7 +80,7 @@ def probe(item):
 
 
 if __name__ == "__main__":
-    endpoints = {"wallet":"https://wallet.paymentrequired.com/register",
+    endpoints = {"wallet":registration(),
                  "tools":HUB+"/tools.json", "mcp":HUB+"/mcp", "memory":HUB+"/v1/memory.recall",
                  "vault":"https://vault.paymentrequired.com/vault/list",
                  "browser":"https://browser.paymentrequired.com/v1/browser/open",

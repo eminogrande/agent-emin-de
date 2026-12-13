@@ -33,8 +33,12 @@ def command(s, text, origin=None, tx=None):
         return {"reply": "Fresh chat. Your saved notes and tasks are still there."}
     if name == "/wallet":
         from .pair import registration
-        if (s.home / "wallets" / "cea").exists():
-            return {"wallet":"Already paired. Check the address with python3 -m emin wallet on your Pi."}
+        from .pay import wallet_status, PAIR_HELP
+        state = wallet_status(s.home)
+        if state == "configured":
+            return {"wallet":"Safe file present. Verify pairing with python3 -m emin wallet on your Pi."}
+        if state != "unpaired":
+            return {"wallet":f"{state}. {PAIR_HELP}"}
         return {"register":registration(rest), "next":"Run python3 -m emin pair on your Pi. Never share device codes in chat."}
     if name == "/status":
         if rest:

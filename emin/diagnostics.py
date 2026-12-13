@@ -44,7 +44,7 @@ def models(url):
 
 def report(s, cfg):
     result = {"runner":"running" if running(s.home) else "stopped. Start python3 -m emin serve",
-              "wallet":"paired" if (s.home/"wallets"/"cea").is_file() else "unpaired",
+              "wallet":pay.wallet_status(s.home).replace("configured","file present. Verify with python3 -m emin wallet"),
               "signer":"installed" if importlib.util.find_spec("eth_account") else "optional dependency missing",
               "queued":s.rows("SELECT count(*) AS n FROM jobs WHERE state='queued'")[0]["n"],
               "held_payments":s.rows("SELECT count(*) AS n FROM charges WHERE state='held'")[0]["n"]}
