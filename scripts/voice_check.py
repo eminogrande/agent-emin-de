@@ -40,6 +40,7 @@ def run(port, weights):
             db.execute("UPDATE wa SET owner='user:demo'")
         board=Board(s,Intent(weights))
         a=agents.Agents(s)
+        a.decide=board.decide
         with a.pool:
             for i,(kind,text) in enumerate(TURNS,1):
                 if kind=="voice":

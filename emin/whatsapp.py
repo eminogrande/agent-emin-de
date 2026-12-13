@@ -12,6 +12,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 from . import checkins, metrics
+from .features import enabled as active
 from .pay import Direct
 from .runtime import command
 from .store import event
@@ -79,10 +80,13 @@ def reminder(db, owner, body):
     schedule = "every " + match[1]
     rid = db.execute("INSERT INTO wa_reminders(owner,schedule,remaining,text,due) VALUES(?,?,?,?,?)",
                      (owner, schedule, int(match[2]), match[3], next_due(schedule))).lastrowid
+    if os.getenv("EMIN_ASSISTANT")=="1" and match[2]=="1":
+        return f"i’ll remind you in {match[1]} about {match[3][:120]}"
     return f"Reminder #{rid}: {match[2]} sends {schedule}. Stop: /remind cancel {rid}"
 
 
 def ingest(s, page, voice=False):
+    voice = voice and active(s,"voice")
     offset = page["next_offset"]
     if type(offset) is not int:
         raise ValueError("Invalid offset")
@@ -165,7 +169,10 @@ def ingest(s, page, voice=False):
                                 save = note[1].casefold() in ("remember this","merk dir")
                                 body = ("/remember " if save else "/recall ") + note[2]
                         if body.split(maxsplit=1)[0] == "/remind":
-                            reply = reminder(db, m["from"], body.strip())
+                            if active(s,"reminders") or body.strip().startswith("/remind cancel "):
+                                reply = reminder(db, m["from"], body.strip())
+                            else:
+                                reply = "reminders are off here"
                         elif body.strip() in ("/stats on", "/stats off"):
                             enabled = body.strip() == "/stats on"
                             db.execute("UPDATE wa_options SET stats=? WHERE id=1",(int(enabled),))
@@ -185,15 +192,19 @@ def ingest(s, page, voice=False):
                                 reply = "I’ve saved your feedback."
                         elif body.strip().split()[0] in ("/remember", "/recall") and os.getenv("EMIN_ASSISTANT")=="1":
                             action, _, content = body.strip().partition(" ")
-                            if not content.strip() or len(content.encode())>240 or "\n" in content:
+                            if not active(s,"memory"):
+                                reply = "saved notes are off here"
+                            elif not content.strip() or len(content.encode())>240 or "\n" in content:
                                 reply = "Please give me one short line."
                             else:
                                 s.submit(action[1:],content,"chat","wa:"+m["id"],tx=db)
                                 continue
                         elif (os.getenv("EMIN_ASSISTANT")=="1" and
                               (draft := re.fullmatch(r"(?:draft a blog post:|blogentwurf:|/draft)\s+(.+)",body.strip(),re.I|re.S))):
-                            s.submit("blog",draft[1],"local","wa:"+m["id"],tx=db)
-                            continue
+                            if active(s,"drafts"):
+                                s.submit("blog",draft[1],"local","wa:"+m["id"],tx=db)
+                                continue
+                            reply = "drafts are off here"
                         elif phrase in (
                                 "/full","show me the full text","give me the whole text","show me the full draft",
                                 "zeig mir den ganzen text","zeig mir den ganzen entwurf"):
@@ -225,7 +236,7 @@ def ingest(s, page, voice=False):
                                 continue
                             reply = "That’s everything I have."
                         elif body.strip() == "/inbox":
-                            reply = inbox_summary(db)
+                            reply = inbox_summary(db) if active(s,"inbox") else "your inbox is off here"
                         else:
                             result = command(s, body, "wa:" + m["id"], tx=db)
                             if isinstance(result, dict) and result.get("state") == "received":
@@ -367,6 +378,8 @@ def queue_reports(s):
             for i, reply in enumerate(replies):
                 db.execute("INSERT INTO outgoing(event,text,state,chat_job) VALUES(?,?,'queued',?)",
                            (None if i else e["id"], reply[:4096],e["job"] if e["job_kind"]=="chat" else None))
+        if not active(s,"reminders"):
+            return
         # Consume one repeat per outbox row, never per send attempt.
         for r in db.execute("""SELECT r.* FROM wa_reminders r JOIN wa ON wa.owner=r.owner
                 WHERE r.remaining>0 AND r.due<=? AND NOT EXISTS
@@ -385,8 +398,8 @@ def deliver(s, send):
         db.execute("""UPDATE outgoing SET state='cancelled' WHERE state='queued' AND chat_job<=(
             SELECT CAST(text AS INTEGER) FROM events WHERE kind='new-chat' ORDER BY id DESC LIMIT 1)""")
         row = db.execute("""SELECT o.*, r.schedule FROM outgoing o LEFT JOIN wa_reminders r ON r.pending=o.id
-            WHERE o.state='queued' AND (r.id IS NULL OR (r.owner=? AND r.due IS NOT NULL))
-            ORDER BY o.id LIMIT 1""", (owner,)).fetchone()
+            WHERE o.state='queued' AND (r.id IS NULL OR (r.owner=? AND r.due IS NOT NULL AND ?))
+            ORDER BY o.id LIMIT 1""", (owner,active(s,"reminders"))).fetchone()
         if not row:
             return
         db.execute("UPDATE outgoing SET state='unknown' WHERE id=?", (row["id"],))
@@ -415,7 +428,7 @@ def bridge(s):
     lock = (s.home / "whatsapp.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     init(s)
-    voice = json.loads((s.home/"config.json").read_text()).get("voice") is True
+    voice = active(s,"voice") and json.loads((s.home/"config.json").read_text()).get("voice") is True
     if voice:
         from .voice import worker
         threading.Thread(target=worker,args=(s,key,request),daemon=True).start()

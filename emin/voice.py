@@ -36,15 +36,6 @@ def preview(home, row):
 
 def quick_reply(store, job, question, records):
     """Use known bridge limits and recent topics without asking a model to guess."""
-    if re.fullmatch(r"can you (?:see|access|read) (?:all )?my (?:open tasks|memory|saved notes)"
-                    r"(?: (?:or|and|that|from|in) [^?!.]{1,110})?",question):
-        store.log(job,"voice-topic","access to your tasks and notes")
-        return "i can see our recent chat, for tasks or saved notes i need a text message"
-    if re.fullmatch(r"kannst du meine (?:offenen aufgaben|gespeicherten notizen|erinnerungen)"
-                    r"(?: (?:lesen|sehen|abrufen|anzeigen))?",question):
-        store.log(job,"voice-topic-de","zugriff auf deine aufgaben und notizen")
-        return "hier nur unseren letzten chat, für aufgaben oder notizen schreib mir bitte kurz"
-
     german = question in ("worum ging es","worüber haben wir gesprochen")
     if not german and not re.fullmatch(
             r"(?:ok(?:ay)?,? )?(?:(?:can|could) you )?(?:give me a list of )?"
@@ -139,6 +130,9 @@ def transcribe(home, raw):
 
 
 def process(s, key, metadata, row):
+    from .features import enabled
+    if not enabled(s, "voice"):
+        return
     # A recognized sentence is chat text, never a slash command or tool request.
     try:
         transcript = transcribe(s.home, download(key, json.loads(row["media"]), metadata))
@@ -159,7 +153,8 @@ def process(s, key, metadata, row):
 
 
 def worker(s, key, metadata):
-    while True:
+    from .features import enabled
+    while enabled(s, "voice"):
         try:
             rows = s.rows("SELECT * FROM wa_voice WHERE owner=(SELECT owner FROM wa) ORDER BY rowid LIMIT 1")
             if rows:

@@ -6,12 +6,14 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from emin.store import Store, event
+from emin.features import enabled
 from . import intent
 
 
 class Board:
     def __init__(self, store, model):
         self.store, self.model = store, model
+        self.labels = {}
         with store.db(True) as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS inbox_cursor(id INTEGER PRIMARY KEY, last INTEGER);
@@ -22,7 +24,16 @@ class Board:
                   UNIQUE(source,part));
                 CREATE TABLE IF NOT EXISTS feedback(text TEXT PRIMARY KEY, kind TEXT, project TEXT, priority TEXT);
             """)
-        self.learn()
+        if enabled(self.store,"inbox"):
+            self.learn()
+
+    def decide(self, job):
+        if not enabled(self.store, "decisions"):
+            return "chat", "en"
+        if not hasattr(self.model, "decisions"):
+            from .decisions import Decisions
+            self.model.decisions = Decisions(self.model.embed)
+        return self.model.decisions.predict_with_language(job["goal"])
 
     def learn(self):
         rows = self.store.rows("SELECT * FROM feedback ORDER BY rowid DESC LIMIT 256")
@@ -37,6 +48,11 @@ class Board:
         return rows
 
     def collect(self):
+        if not enabled(self.store, "inbox"):
+            if self.store.rows("SELECT 1 FROM jobs WHERE id>(SELECT last FROM inbox_cursor) LIMIT 1"):
+                with self.store.db(True) as db:
+                    db.execute("UPDATE inbox_cursor SET last=(SELECT max(id) FROM jobs)")
+            return
         jobs = self.store.rows("""SELECT id,goal FROM jobs WHERE id>(SELECT last FROM inbox_cursor WHERE id=1)
                                 AND kind='chat' AND project IN ('inbox','voice') AND origin LIKE 'wa:%' ORDER BY id LIMIT 1""")
         if not jobs:
@@ -54,10 +70,14 @@ class Board:
             db.execute("UPDATE inbox_cursor SET last=max(last,?) WHERE id=1", (job["id"],))
 
     def list(self, archived=False):
+        if not enabled(self.store, "inbox"):
+            return []
         return self.store.rows("""SELECT id,revision,text,kind,project,priority,archived FROM suggestions
             WHERE archived=? ORDER BY id DESC LIMIT 100""", int(archived))
 
     def edit(self, data):
+        if not enabled(self.store, "inbox"):
+            raise ValueError("Inbox disabled")
         op, key, revision = data["op"], data["id"], data["revision"]
         if type(key)!=int or type(revision)!=int:
             raise ValueError()
@@ -79,8 +99,7 @@ class Board:
         self.learn()
 
 
-def serve(board, port):
-    host = f"127.0.0.1:{port}"
+def local_server(board, port):
 
     class Server(HTTPServer):
         def service_actions(self):
@@ -97,13 +116,15 @@ def serve(board, port):
             self.wfile.write(body)
 
         def do_GET(self):
-            if self.headers.get("Host")!=host or self.path not in ("/","/inbox"):
+            if self.path=="/ready" and self.headers.get("Host")==host:
+                return self.send_data(b'{"service":"emin-inbox"}')
+            if not enabled(board.store,"inbox") or self.headers.get("Host")!=host or self.path not in ("/","/inbox"):
                 return self.send_error(404)
             page = Path(__file__).with_name("inbox.html").read_text()
             self.send_data(page.replace('lang="en"', 'lang="en" data-owner').encode(),"text/html")
 
         def do_POST(self):
-            if (self.path!="/inbox" or self.headers.get("Host")!=host or
+            if (self.path not in ("/inbox","/decision") or self.headers.get("Host")!=host or
                     self.headers.get("Origin")!="http://"+host or self.headers.get_content_type()!="application/json"):
                 return self.send_error(403)
             try:
@@ -111,7 +132,17 @@ def serve(board, port):
                 if not 0 < size <= 72032:
                     raise ValueError()
                 data = json.loads(self.rfile.read(size))
-                if data.get("op")=="list":
+                if self.path=="/decision":
+                    if type(data["job"]) is not int:
+                        raise ValueError()
+                    rows = board.store.rows("""SELECT goal FROM jobs WHERE id=? AND state='running'
+                        AND kind='chat' AND project IN ('inbox','voice') AND origin LIKE 'wa:%'""", data["job"])
+                    if not rows:
+                        return self.send_error(404)
+                    result = board.decide(rows[0])
+                elif not enabled(board.store, "inbox"):
+                    return self.send_error(404)
+                elif data.get("op")=="list":
                     result = board.list(data.get("archived") is True)
                 elif "op" in data:
                     board.edit(data)
@@ -122,7 +153,13 @@ def serve(board, port):
                 return self.send_error(400)
             self.send_data(json.dumps(result).encode())
 
-    with Server(("127.0.0.1",port),Handler) as server:
+    server = Server(("127.0.0.1",port),Handler)
+    host = f"127.0.0.1:{server.server_port}"
+    return server
+
+
+def serve(board, port):
+    with local_server(board, port) as server:
         server.serve_forever(poll_interval=.12)
 
 
@@ -143,4 +180,6 @@ if __name__=="__main__":
     else:
         if not (args.home/"state.db").is_file():
             parser.error("Select the existing agent home")
-        serve(Board(Store(args.home),model),args.port)
+        board = Board(Store(args.home),model)
+        board.decide({"goal":""})  # Warm the small classifier before the first request.
+        serve(board,args.port)

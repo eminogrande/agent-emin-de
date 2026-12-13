@@ -1,0 +1,32 @@
+{
+  "en": {
+    "features": {"memory":"save notes", "inbox":"show tasks", "reminders":"set reminders", "drafts":"draft posts", "discovery":"recognize tool links"},
+    "answers": {
+      "tools": ["which tools i can use", "by text i can {tools}. external tools are off"],
+      "install": ["whether i can add a tool", "i can check a link against my list, but i can’t install tools here"],
+      "web": ["searching the web", "web search is off, by text i can {tools}"],
+      "memory": ["what i can look up for you", "i can look up a saved note if you send me a text message"],
+      "vision": ["whether i can see the photo", "i can only read the caption"]
+    },
+    "notes_tasks":"send a text message to check saved notes or open tasks",
+    "tasks_only":"saved notes are off, but i can show open tasks by text",
+    "notes_off":"saved notes are off here",
+    "links_off":"i can’t install or check tools here",
+    "empty":"these tools are off here"
+  },
+  "de": {
+    "features": {"memory":"Notizen speichern", "inbox":"Aufgaben zeigen", "reminders":"Erinnerungen einrichten", "drafts":"Beiträge entwerfen", "discovery":"Tool-Links erkennen"},
+    "answers": {
+      "tools": ["was ich hier machen kann", "per Text kann ich {tools}. externe Tools sind aus"],
+      "install": ["ein neues Tool hinzufügen", "installieren kann ich es hier nicht, schick mir den link zum Prüfen"],
+      "web": ["die Websuche", "die Websuche ist aus, per Text kann ich {tools}"],
+      "memory": ["was ich für dich nachsehen kann", "schreib mir kurz per Text, welche Notiz du suchst"],
+      "vision": ["ob ich das Foto sehen kann", "ich kann nur den Text zum Bild lesen"]
+    },
+    "notes_tasks":"schreib mir kurz per Text, welche Notiz oder Aufgabe du suchst",
+    "tasks_only":"Notizen sind aus, offene Aufgaben kann ich per Text zeigen",
+    "notes_off":"gespeicherte Notizen sind hier ausgeschaltet",
+    "links_off":"ich kann hier keine Tools installieren oder prüfen",
+    "empty":"die Tools sind hier ausgeschaltet"
+  }
+}

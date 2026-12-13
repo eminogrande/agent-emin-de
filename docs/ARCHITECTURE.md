@@ -1,5 +1,13 @@
 # Architecture, Auto Router, Hooks & Unix Socket
 
+## Offline components
+
+[Local and hosted diagrams, switches and launch commands](LOCAL-TOOLS.md) · [Source map](ASSISTANT-MAP.md) · [Results](WORKBOOK.md#local-capabilities)
+
+The owner bridge asks the existing loopback E5 service for the topic of an active WhatsApp chat job by ID. The six-label classifier can only select public feature descriptions. A failed request or low score falls through to ordinary chat. The separate Inbox classifier continues proposing labels. Teach affects the Inbox alone.
+
+The trusted CLI and MCP stdio processes share one adapter. They can run without chat inference. Only enabled groups are exposed. No network listener is created by the adapter. Owner-scoped hosted tools and Auto stay on the existing x402 path. The optional Treg catalog returns price estimates with no executable offers.
+
 ## Rehearsal boundary
 
 [Decision flow, hard-coded rules and trainable parts](DECISIONS.md) · [Source index by component](ASSISTANT-MAP.md#which-part-does-what)

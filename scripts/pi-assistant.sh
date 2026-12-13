@@ -33,18 +33,17 @@ for service in "${services[@]}"; do
     { echo "Wrong checkout for $service"; exit 1; }
   systemctl --user is-active --quiet "$service"
 done
-command -v ffmpeg >/dev/null
 "$py" - <<'PY'
 from pathlib import Path
 from emin import agents, diagnostics
-import sqlite3
+import sqlite3, shutil
 home = Path.home()/".emin"
 cfg = agents.configuration(home)
 if cfg['cea_model']!='local' or cfg.get('delegate') or cfg.get('local_fallback') or cfg.get('paymentrequired'):
     raise SystemExit("Keep the local-only Pi profile for this trial.")
 if cfg['local']['model'] not in diagnostics.models(cfg['local']['url']):
     raise SystemExit("The local model ID does not match the running server.")
-if not cfg.get('voice') or not cfg.get('voice_url') or not diagnostics.models(cfg["voice_url"]):
+if cfg.get('features',{}).get('voice',True) and cfg.get('voice') and (not shutil.which('ffmpeg') or not cfg.get('voice_url') or not diagnostics.models(cfg['voice_url'])):
     raise SystemExit("Check the local audio server and voice settings.")
 db=sqlite3.connect((home/"state.db").as_uri()+"?mode=ro",uri=True)
 if db.execute("SELECT 1 FROM jobs WHERE state='running' LIMIT 1").fetchone():
@@ -71,7 +70,7 @@ systemctl --user enable emin-inbox.service
 systemctl --user restart emin-inbox.service
 ready=false
 for _ in {1..60}; do
-  if systemctl --user is-active --quiet emin-inbox.service && curl -fsS --max-time 2 http://127.0.0.1:18788/inbox 2>/dev/null | grep '<html lang="en" data-owner' >/dev/null; then
+  if systemctl --user is-active --quiet emin-inbox.service && curl -fsS --max-time 2 http://127.0.0.1:18788/ready 2>/dev/null | grep 'emin-inbox' >/dev/null; then
     ready=true; break
   fi
   sleep 1
@@ -79,7 +78,7 @@ done
 $ready || { echo "Inbox unavailable. Check port 18788 and journalctl --user -u emin-inbox."; exit 1; }
 for service in "${services[@]}"; do
   mkdir -p "$units/$service.d"
-  printf '[Service]\nEnvironment=EMIN_ASSISTANT=1\n' >"$units/$service.d/90-emin-assistant.conf"
+  printf '[Service]\nEnvironment=EMIN_ASSISTANT=1\nEnvironment=EMIN_DECISION_PORT=18788\n' >"$units/$service.d/90-emin-assistant.conf"
 done
 systemctl --user daemon-reload
 systemctl --user restart "${services[@]}"

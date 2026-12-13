@@ -10,7 +10,7 @@ import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import diagnostics, metrics, mote, pay
+from . import diagnostics, features, metrics, mote, pay
 from .store import Stale, ident
 from .catalog import Catalog, owner_guard
 from .upstream import _schema
@@ -76,11 +76,12 @@ class Agents:
     def __init__(self, store):
         self.s = store
         self.cfg = configuration(store.home)
+        self.decide = features.decision
         self.soul = (store.home / "SOUL.md").read_text()
         self.assistant = os.getenv("EMIN_ASSISTANT")=="1"
         if self.assistant and self.cfg["cea_model"] != "local":
             raise ValueError("The Pi assistant trial requires local conversation")
-        self.mem = self.cfg.get("memory","local")
+        self.mem = self.cfg.get("memory","local") if features.enabled(store, "memory") else "off"
         if self.mem not in ("local","hosted","off") or (self.mem=="hosted" and not self.cfg.get("hub")):
             raise ValueError("Choose local, off or hosted memory with a hub URL")
         self.workers = [ident(n) for n in self.cfg["workers"]]
@@ -287,7 +288,7 @@ class Agents:
         raise ValueError("Turn limit reached")
 
     def memo(self, job, scope, action, value=""):
-        if self.mem=="off":
+        if self.mem=="off" or not features.enabled(self.s,"memory"):
             return ""
         if self.mem=="local":
             return memory(self.s,scope,action,*([re.escape(value) if action=="recall" else value] if value else []))
@@ -311,8 +312,8 @@ class Agents:
 
     def chat(self, job):
         if job["project"] in ("remember","recall"):
-            if not self.assistant:
-                raise ValueError("Manual notes are disabled")
+            if not self.assistant or not features.enabled(self.s, "memory"):
+                return "saved notes are off here"
             action = job["project"]
             self.s.log(job,"attempt",action)
             try:
@@ -400,8 +401,17 @@ class Agents:
                     return "I got your caption, but I can’t see the photo. Can you describe it?"
                 if self.assistant:
                     from . import links
-                    if answer := links.reply(self.s,job,self.cfg,records):
-                        return answer
+                    topic, lang = self.decide(job) if features.enabled(self.s,"decisions") else ("chat","en")
+                    if features.enabled(self.s, "discovery"):
+                        if answer := links.reply(self.s,job,self.cfg,records,topic,lang):
+                            return answer
+                    if topic != "chat":
+                        return features.describe(self.s, job, topic, lang)
+                    # Capability context is names only. The generator cannot issue calls.
+                    names = features.active_names(self.s, "en")
+                    if names:
+                        prompt = (soul.strip() + "\nText controls can " + names
+                                  + ". Chat cannot run them, see images or go online. Never ask for secrets or claim actions.")
                     sent = self.s.rows("""SELECT e.text FROM events e JOIN outgoing o ON o.event=e.id
                         JOIN wa_brief b ON b.event=e.id JOIN wa w ON b.owner=w.owner
                         WHERE o.state='sent' AND b.expires=(SELECT max(b2.expires) FROM wa_brief b2
@@ -426,21 +436,13 @@ class Agents:
                     if follow in ("was wurde nicht gestartet","was hat nicht angefangen"):
                         return "ich meinte „"+topic+"“"
                     history.append({"role":"assistant","content":"That was only proposed for review."})
-                # Answer standalone capability checks from the bridge, including transcripts.
                 question = " ".join(message.casefold().split()).rstrip("?.!")
-                if re.fullmatch(r"(?:can you (?:see|read|view|understand|process(?: and understand)?|analy[sz]e)"
-                                r" (?:the |this |my |a )?(?:images?|photos?|pictures?)(?: i (?:just )?sen[dt] you)?"
-                                r"|what (?:do|can) you see (?:in|on) (?:the|this|that) (?:photo|picture|image))",question):
-                    return "I can only read the caption"
-                if re.fullmatch(r"kannst du (?:das |mein |meine |die )?(?:bild(?:er)?|fotos?) "
-                                r"(?:hier )?(?:sehen|anschauen|erkennen|lesen|analysieren)",question):
-                    return "Ich kann nur den Text zum Bild lesen"
                 if self.assistant:
                     if job["project"]=="voice":
                         from .voice import quick_reply, style as voice_style
                         if direct := quick_reply(self.s,job,question,records):
                             return direct
-                        prompt += "\nNo internet, web search or installs. Only offline voice and tool link recognition."
+                        prompt += "\nNo web search or installs. Never guess tool access."
                         if not self.s.rows("SELECT 1 FROM ticks WHERE name='wa-preview' AND last=0"):
                             job = dict(job,voice_preview=True)
                             prompt += "\n"+voice_style(self.s.home)[0]
@@ -555,8 +557,9 @@ class Agents:
             if self.mem=="off":
                 del actions["recall"]
             catalog = Catalog(self.cfg, worker=True)
-            if catalog.local or self.cfg.get("circle"):
-                actions["find"] = (tool("find","Find up to 3 paid tools by keyword, e.g. gmail",query=S),catalog.discover)
+            if features.enabled(self.s,"discovery") and (catalog.local or self.cfg.get("circle") or self.cfg.get("treg") is True):
+                hint = " Find listings only with treg <public keywords>." if self.cfg.get("treg") is True else ""
+                actions["find"] = (tool("find","Find up to 3 paid tools by keyword, e.g. gmail."+hint,query=S),catalog.discover)
                 actions["use"] = (tool("use","Call a found id with JSON args. Costs shared wallet funds.",offer=S,args=O),
                     lambda offer,args: catalog.use(self.s,job,agent,offer,args))
             actions["read"] = (tool("read", "Read a job artifact", name=S), lambda name: file(name))
@@ -572,6 +575,8 @@ class Agents:
             return answer
 
     def local(self, job):
+        if job["project"]=="blog" and not features.enabled(self.s,"drafts"):
+            return "drafts are off here"
         cfg = self.cfg["local"]
         spec = {"url":diagnostics.endpoint(cfg["url"]), "loopback":True}
         model = cfg["model"]

@@ -118,3 +118,27 @@ On the PR 23 test harness with main through bbebe9f, each synthetic transcript s
 In a separate in-memory check, the encoder produced 384 values. Neither the 28 development nor the 16 unseen full prompts had an exact case-folded seed match. Scores were 28/28 and 14/16. After fitting one correction for “Draft the marina newsletter.” as a task, “Write the marina newsletter.” also changed from hold to task without an exact match. The source embedding stayed identical. “Entwirf den Newsletter für den Hafen.” remained misclassified as a change. This demonstrates limited transfer from one example. No owner labels changed.
 
 Next, separate the list of enabled capabilities from personal content. Test accurate descriptions across new languages and phrasing without reading a user's records.
+
+## Local capabilities
+
+13 December 2026, after [Pi 013](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md). Field feedback showed two inconsistent voice answers about using tools and a named service. We want a brief paraphrase and a checkable answer. A service name, account connection and successful action are three separate facts.
+
+**Decision** · Reuse multilingual E5 locally. Train a small ridge classifier on 172 examples and expose enabled capabilities from the profile. Keep [owner inputs](LOCAL-TOOLS.md) separate from the learned decision. Continue to exclude the speculative private lookup from production because the previous challenge read a task after the owner asked to leave the list alone. Notes and the Inbox keep working through explicit requests.
+
+| Check | Development result | What it means |
+| --- | --- | --- |
+| [Calibration](../scripts/decision-check.json) | 39/40 after tuning score and lead on this set | One installation question fell through to chat. All 15 ordinary chat cases stayed in chat. |
+| [Fresh examples](../scripts/decision-holdout.json) | 19/20 after freezing the classifier | The service menu paraphrase went to chat. No other label or language misses. Collect a fresh set before tuning again. |
+| [Matched questions](../scripts/capability-pairs.json) | 4/4, previously 2/4 | Both phrasings for installation and memory gave consistent two-bubble answers. |
+| [Connection turns](../scripts/connection-cases.json) | 8/9 | The assistant recognized the IBAN service as disconnected. It answered Paris and skipped a second question about memory. |
+| [Directory](../scripts/assistant_check.py) | 32/32 | Link plus follow-up for 16 entries. No external operation. |
+| [General assistant](../scripts/assistant-cases.json) | 28/35 | All six natural recall cases still failed. It invented an article summary when the article was missing. Explicit memory reads, reviewed Inbox and the timed reminder worked. |
+| [Continuous conversation](../scripts/voice_check.py) | 14 deliveries, no actions or charges | Saturday correction held. The assistant also continued an unwanted draft and answered a German question in English. |
+| [Owner tools](../tests/test_offline.py) | Eight operation contracts | Real OptMem across CLI and MCP. Real audio conversion with a simulated speech response. A real loopback E5 check with Inbox and reminders disabled described only active tools. |
+| [Hosted gates](../scripts/check-hub-gates.py) | 10/10 unsigned HTTP and MCP requests | Five operations quoted 0.001 USDC each over both transports. No payment, private read or completed execution. |
+
+One x86 run per final conversation set with the Pi model file, AtomicChat LFM3-1.7B Uncensored AD Q4_K_M, llama.cpp b13171, thinking disabled, context 4096, disposable homes and a simulated WhatsApp sender. Voice cases begin at the transcript. These checks overlap. Do not add the scores together. The E5 classifier adds 21,504 bytes of coefficients. An isolated 40-question pass took about 5.5 ms median per classification including embedding on the development host. Pi timing remains open. Earlier prompt variations scored 26 or 27 on the same 35 turns. Verify on the device before drawing conclusions.
+
+Two public Treg searches returned six priced listings. The hub listed 11 operations over HTTP and MCP. Wallet registration responded. The browser and vault returned unsigned quotes. Paid Auto quoted 0.001 USDC. [Free Auto](https://github.com/eminogrande/router/issues/54) returned HTTP 503.
+
+**Next** · Recheck [local activation](LOCAL-TOOLS.md#pi-handover) on the Pi and improve [grounded retrieval](https://github.com/eminogrande/agent-emin-de/issues/24) using synthetic data. Keep the owner in control of reads and payments.

@@ -46,6 +46,7 @@ class Intent:
     def __init__(self, folder):
         os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
         import onnxruntime as ort
+        ort.disable_telemetry_events()
         import numpy as np
         from tokenizers import Tokenizer
         weights(folder)

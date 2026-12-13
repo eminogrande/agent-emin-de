@@ -121,6 +121,7 @@ def replay(name, turns, url, model, classifier, lookup=None):
             db.execute("UPDATE wa SET owner='user:demo'")
         board=Board(s,classifier)
         agent=LabAgent(s)
+        agent.decide=board.decide
         start=time.time()
         with agent.pool:
             for i,case in enumerate(turns,1):
@@ -161,7 +162,8 @@ def replay(name, turns, url, model, classifier, lookup=None):
                 misses=score(case,out,via,labels)
                 if s.rows("SELECT 1 FROM jobs WHERE state!='done'"):
                     misses.append("unfinished")
-                yield dict(case=f"{name}/{i}",source=kind,message=message,via=via,labels=labels,
+                route = s.rows("SELECT text FROM events WHERE job=? AND kind='capability'",job["id"]) if job else []
+                yield dict(capability=route[0]["text"] if route else None,case=f"{name}/{i}",source=kind,message=message,via=via,labels=labels,
                            reply=out,misses=misses)
 
 

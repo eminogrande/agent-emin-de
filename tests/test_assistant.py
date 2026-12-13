@@ -268,6 +268,9 @@ class PiAssistant(unittest.TestCase):
             decoder.assert_called_once()
 
     def test_tool_questions_are_read_only_and_mixed_jobs_stay_in_chat(self):
+        # Test delivery independently of the real E5 replay.
+        labels = iter([('install', 'en'), ('web', 'en'), ('install', 'de'), ('chat', 'en')])
+        self.a.decide = lambda job: next(labels)
         self.message("start a new chat")
         self.drain()
         with patch.object(self.a,"model",return_value={"content":"Which first?"}) as model:
@@ -442,6 +445,9 @@ class PiAssistant(unittest.TestCase):
         self.assertFalse(self.s.rows("SELECT * FROM charges"))
 
     def test_voice_access_uses_bridge_facts_and_keeps_mixed_questions(self):
+        # Test delivery independently of the real E5 replay.
+        labels = iter([('memory', 'en'), ('memory', 'de'), ('chat', 'en')])
+        self.a.decide = lambda job: next(labels)
         self.message("start a new chat")
         self.drain()
         with patch.object(self.a,"model",return_value={"content":"Paris."}) as model:
@@ -936,11 +942,14 @@ class PiAssistant(unittest.TestCase):
         self.assertFalse(self.s.rows("SELECT * FROM jobs WHERE kind!='chat'"))
 
     def test_caption_limit_in_voice_and_text_without_guessing(self):
+        # Test delivery independently of the real E5 replay.
+        labels = iter([('vision', 'en'), ('vision', 'de'), ('vision', 'de'), ('chat', 'en')])
+        self.a.decide = lambda job: next(labels)
         with patch.object(self.a, "model", side_effect=AssertionError):
             self.s.submit("voice","Can you process and understand images I send you?",
                           "chat",origin="wa:voice")
             self.a.run(self.s.claim("chat"))
-            self.assertEqual(self.drain(),["i can only read the caption"])
+            self.assertEqual(self.drain(),["you mean whether i can see the photo?","i can only read the caption"])
             for i, text in enumerate(("Kannst du Bilder sehen?", "Kannst du mein Foto hier anschauen?")):
                 self.message(text, str(i))
                 self.a.run(self.s.claim("chat"))

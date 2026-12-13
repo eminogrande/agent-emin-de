@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .agents import memory
+from .features import enabled
 from .store import event
 
 SLOTS = ("morning", "evening", "return")
@@ -14,6 +15,8 @@ SLOTS = ("morning", "evening", "return")
 
 def preset(store):
     """Plain text only. A broken local edit must never take down chat."""
+    if not enabled(store, "reflection"):
+        return
     try:
         text = (store.home/"skills/reflection/SKILL.md").read_text()
         fields = dict(re.findall(r"^- (\w+) = (.{1,200})$", text, re.M))
@@ -116,6 +119,8 @@ def reviewed(db, before=None):
 
 
 def plan(store, day):
+    if not enabled(store,"memory"):
+        return
     # Never wake personal memory or send unrelated diary notes to the phone.
     pattern = rf"^#\d+ \S+ plan {day} "
     try:
@@ -128,13 +133,15 @@ def plan(store, day):
 
 def reflection(store, job):
     """Read-only return context. Never enqueue a message or make a second model call."""
+    if not enabled(store,"reflection"):
+        return
     with store.db() as db:
         row = db.execute("""SELECT d.zone,d.muted,r.arrived FROM wa_return r
             JOIN wa_daily d USING(owner) JOIN wa USING(owner) WHERE r.origin=?""",
             (job["origin"],)).fetchone()
         if not row or "return" in row["muted"].split():
             return
-        task = reviewed(db,job["id"])
+        task = reviewed(db,job["id"]) if enabled(store,"inbox") else None
         work = db.execute("""SELECT project,state FROM jobs WHERE kind='work'
             AND origin LIKE 'wa:%' AND id<? ORDER BY id DESC LIMIT 1""",(job["id"],)).fetchone()
     cfg = preset(store)
@@ -159,14 +166,14 @@ def question(task, cfg):
     return cfg["task"].replace("{text}",text)
 
 
-def morning(db, now, day, task, note, cfg):
+def morning(db, now, day, task, note, cfg, reminders=True):
     lines = [cfg["greeting"]]
     if note:
         lines.append(cfg["plan"].replace("{text}",note.rstrip(".")))
     if task and short(task["text"]).casefold() != (note or "").casefold():
         lines.append(question(task,cfg))
     todo = db.execute("""SELECT text FROM wa_reminders WHERE owner=(SELECT owner FROM wa)
-        AND remaining>0 AND due>=? AND due<? ORDER BY due LIMIT 1""",(now,day)).fetchone()
+        AND remaining>0 AND due>=? AND due<? ORDER BY due LIMIT 1""",(now,day)).fetchone() if reminders else None
     work = db.execute("""SELECT state,count(*) FROM jobs WHERE kind='work' AND origin LIKE 'wa:%'
         AND (state IN ('paused','queued','running') OR (state='done' AND id IN
         (SELECT job FROM events WHERE kind='done' AND at>=?))) GROUP BY state
@@ -210,7 +217,8 @@ def tick(store):
             return
         if slot=="morning":
             end = local(now,row["zone"]).replace(hour=0,minute=0,second=0,microsecond=0)+timedelta(days=1)
-            lines = morning(db,now,end.timestamp(),reviewed(db),note,cfg)
+            task = reviewed(db) if enabled(store,"inbox") else None
+            lines = morning(db,now,end.timestamp(),task,note,cfg,enabled(store,"reminders"))
         else:
             lines = [cfg["reflect"],cfg["tomorrow"]]
         db.execute(f"UPDATE wa_daily SET {slot}=? WHERE owner=?",(day,row["owner"]))

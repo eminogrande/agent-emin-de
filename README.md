@@ -2,7 +2,7 @@
 
 ## Assistant at a glance
 
-[What decides the answer?](docs/DECISIONS.md) · [All components and source files](docs/ASSISTANT-MAP.md#which-part-does-what) · [Edit scenarios](scripts/assistant-cases.json) · [Read the replies](docs/ASSISTANT-RESULTS.md) · [Run a test](docs/ASSISTANT-TESTS.md) · [One MCP server per capability](https://github.com/eminogrande/agent-emin-de/issues/22)
+[Offline modules and switches](docs/LOCAL-TOOLS.md) · [What decides the answer?](docs/DECISIONS.md) · [All components and source files](docs/ASSISTANT-MAP.md#which-part-does-what) · [Edit scenarios](scripts/assistant-cases.json) · [Read the replies](docs/ASSISTANT-RESULTS.md) · [Run a test](docs/ASSISTANT-TESTS.md) · [One MCP server per capability](https://github.com/eminogrande/agent-emin-de/issues/22)
 
 ```mermaid
 flowchart TD
@@ -10,11 +10,16 @@ flowchart TD
     Audio --> Bridge["🍓 Pi bridge"]
     WA -->|Text| Bridge
     Bridge --> Boss["🧑‍💼 CEA"]
-    Boss --> Chat["💬 LFM3 1.7B chat"]
-    Bridge -->|Copy| E["🧭 E5 intent"]
+    Boss -->|Chat or uncertain| Chat["💬 LFM3 1.7B chat"]
+    Bridge --> E["🧭 Shared E5"]
+    E --> D["🧮 Capability classifier"]
+    D -->|Describe only| Boss
     E --> Board["📥 Inbox"]
     Bridge -->|Typed request| Notes["🧠 OptMem"]
     Bridge -->|Typed request| Timer["⏰ Reminders"]
+    Client["🔌 Local CLI or MCP"] --> Notes
+    Client --> Board
+    Client --> Timer
     Board -->|Reviewed| Reflect["🪞 Reflection"]
     Notes -->|Saved plan| Reflect
     Reflect -->|On return| Boss
@@ -27,9 +32,13 @@ flowchart TD
     Boss -.-> Auto
 ```
 
-Solid lines show the local design, including optional reflection. Dotted paths still need deployment, configuration or live proof on Pi 012. The Inbox and saved notes survive a fresh chat. Ordinary chat can miss both. The [lookup experiment](docs/ASSISTANT-TESTS.md) runs in temporary test accounts only.
+Solid lines show the branch design. Dotted paths still need configuration or live proof. [Pi 013](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) runs #20 plus the comma fix. Its installed build predates the new decision classifier and CLI/MCP adapter.
 
-[Pi 012, wallet and remote services](docs/ASSISTANT-MAP.md#pi-012-and-the-next-connection) · The deployed local profile has no paired wallet or callable model tools.
+[Eight operations](emin/offline.py) run on demand in five groups. [E5](scripts/intent.py) embeds text for the Inbox and a [second local classifier](scripts/decisions.py) trained with [editable questions](scripts/decision-seed.json). Capability answers use [enabled features](emin/features.py) without reading personal records. [New rehearsal results](docs/WORKBOOK.md#local-capabilities) include the remaining recall failures.
+
+The Inbox and saved notes survive a fresh chat. Ordinary chat can miss both. The [lookup experiment](docs/ASSISTANT-TESTS.md) runs in temporary test accounts only.
+
+[Pi 013, wallet and remote services](docs/ASSISTANT-MAP.md#pi-013-and-the-next-connection) · The deployed local profile has no paired wallet or callable model tools.
 
 **Try a voice note.** Ask one question, then try a request with two jobs and a restriction. Check the brief paraphrase and the answer separately. Ordinary text gets up to three bubbles. Voice can add a short preview. The original stays in the local journal. Asking what the assistant heard now goes through ordinary chat. The Inbox still receives the whole request for review. No automatic dispatch.
 
@@ -86,7 +95,7 @@ Offline Python and legacy checks run in [GitHub Actions](.github/workflows/agent
 
 Run `python3 -m emin doctor` from the checkout if chat is stuck. It checks the service lock, queue, signing dependency and local model list. A stopped service leaves requests queued. See [startup troubleshooting](docs/EMIN.md#startup-troubleshooting).
 
-The Pi 012 assistant uses local chat. In the separate hosted profile Auto handles normal messages. Send `/local question` to run a single text request on a slow loopback model without blocking the CEA. The Mac can run a separate foreground test. See the [release checklist](docs/EMIN.md#release-checklist) and run `python3 scripts/check-services.py` to check the hosted routes without a wallet.
+The Pi 013 assistant uses local chat. In the separate hosted profile Auto handles normal messages. Send `/local question` to run a single text request on a slow loopback model without blocking the CEA. The Mac can run a separate foreground test. See the [release checklist](docs/EMIN.md#release-checklist) and run `python3 scripts/check-services.py` to check the hosted routes without a wallet.
 
 Opt in to local conversation with `"cea_model": "local"` in the JSON config. Ordinary WhatsApp and terminal chat then use `local.url` and `local.model`, WHATSAPP.md on the phone, SOUL in the terminal and recent chat, with no Auto or starter fallback, no tools or payments, and work paused. Local terminal conversation allows 512 reply tokens. Local WhatsApp uses WHATSAPP.md and a 96-token ceiling. A partial answer ends with an ellipsis. Send `/more` to read additional stored bubbles when offered. Restart the runner after editing. Local voice transcripts bypass command parsing. Revert by restoring the previous config and restarting.
 

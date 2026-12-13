@@ -10,24 +10,28 @@ Select any component name below for its source in the agent. For remote services
 
 [Edit a conversation](../scripts/assistant-cases.json) · [See actual answers](ASSISTANT-RESULTS.md) · [Test guide](ASSISTANT-TESTS.md) · [Independent MCP servers, issue 22](https://github.com/eminogrande/agent-emin-de/issues/22)
 
+[Run a local group, switches and deployment](LOCAL-TOOLS.md) · [New evidence](WORKBOOK.md#local-capabilities)
+
 ### Local pieces
 
-| Piece | Job | Boundary on Pi 012 |
+| Piece | Job | Boundary on Pi 013 |
 | --- | --- | --- |
-| [📨 WhatsApp](../emin/whatsapp.py#L413) | Owner messages and replies | Needs a connection for delivery. Photos supply captions only. |
-| [🍓 Pi bridge](../emin/whatsapp.py#L85) | Routes text and transcribed speech into local queues | Typed owner controls can bypass generation. |
-| [🎙️ Voice](../emin/voice.py#L94) | LiquidAI LFM3 Audio 2B Q4_K_M with its matching projector | Local speech to text. The new lab starts with the transcript. |
-| [🧑‍💼 CEA](../emin/agents.py#L312) | Coordinates conversations and follow-ups | Local mode, no autonomous tool calls. |
-| [💬 Chat](../emin/agents.py#L136) | AtomicChat LFM3-1.7B Uncensored AD Q4_K_M, thinking off | Generates short answers. It cannot inspect a database by itself. |
+| [📨 WhatsApp](../emin/whatsapp.py#L426) | Owner messages and replies | Needs a connection for delivery. Photos supply captions only. |
+| [🍓 Pi bridge](../emin/whatsapp.py#L88) | Routes text and transcribed speech into local queues | Typed owner controls can bypass generation. |
+| [🎙️ Voice](../emin/voice.py#L105) | LiquidAI LFM3 Audio 2B Q4_K_M with its matching projector | Local speech to text. The new lab starts with the transcript. |
+| [🧑‍💼 CEA](../emin/agents.py#L313) | Coordinates conversations and follow-ups | Local mode, no autonomous tool calls. |
+| [💬 Chat](../emin/agents.py#L137) | AtomicChat LFM3-1.7B Uncensored AD Q4_K_M, thinking off | Generates short answers. It cannot inspect a database by itself. |
 | [📓 Journal](../emin/store.py#L27) | Stores jobs, answers and recent context | A new chat hides past conversation from normal replies. |
 | [✍️ Style](../emin/WHATSAPP.md) | WHATSAPP.md and VOICE.md | Editable wording. The bridge limits bubbles. |
 | [🧭 E5](../scripts/intent.py#L45) | Xenova/multilingual-e5-small, quantized ONNX, turns similar text into nearby vectors | A small classifier labels each part. Teach updates the classifier using up to 256 corrections. Splitting and initial priority still use rules. |
-| [📥 Inbox](../scripts/assistant.py#L12) | Stores suggestions and reviewed tasks in SQLite | “Show my inbox” reads the list. A suggestion never starts work. |
+| [🧮 Decisions](../scripts/decisions.py) | Scores capability questions and language using the same E5 | New on this branch. [Editable facts](../emin/capabilities.json) reflect [switches](../emin/features.py). |
+| [🔌 Local adapter](../emin/offline.py) | Eight operations across five groups, CLI or MCP stdio | New on this branch. Runs on demand for trusted clients. |
+| [📥 Inbox](../scripts/assistant.py#L13) | Stores suggestions and reviewed tasks in SQLite | “Show my inbox” reads the list. A suggestion never starts work. |
 | [🧠 OptMem](../src/memo#L654) | Stores explicit personal notes using [memo](../src/memo) | “Remember this: …” and “Recall: …” by text survive a reset. Ordinary chat has no general lookup. |
-| [⏰ Reminders](../emin/whatsapp.py#L65) | Schedules owner messages locally | Typed requests, independent of the chat model. |
-| [📅 Scheduled tasks](../emin/checkins.py#L184) | Runs recurring work | Local check-ins use the owner’s clock when enabled. Hosted task operations are separate. |
+| [⏰ Reminders](../emin/whatsapp.py#L66) | Schedules owner messages locally | Typed requests, independent of the chat model. |
+| [📅 Scheduled tasks](../emin/checkins.py#L201) | Runs recurring work | Local check-ins use the owner’s clock when enabled. Hosted task operations are separate. |
 | [🪞 Reflection](../emin/skills/reflection/SKILL.md) | Reads a reviewed task or saved plan in a limited context | The return prompt requires a new message after the gap. Silence alone sends nothing. |
-| [📝 Drafts](../emin/agents.py#L574) | Writes from supplied text locally | A typed request produces a private draft. Publishing is separate. |
+| [📝 Drafts](../emin/agents.py#L577) | Writes from supplied text locally | A typed request produces a private draft. Publishing is separate. |
 
 ### Connections and services
 
@@ -38,37 +42,38 @@ The [last Pi report](https://github.com/eminogrande/pi5-server/blob/main/STATUS.
 | [🧰 Discovery](../emin/links.py#L22) | Identify a service and describe it | Link and follow-up tested for every directory entry. No install. |
 | [👛 Wallet](../emin/pair.py#L44) | Pair an owner account and fund calls | Listed. Registration page loaded. No Pi pairing. |
 | [🔏 Signer](../emin/pay.py#L87) | Review and sign outside the model | Recognized link. No signing test. |
-| [🔀 Auto](../emin/agents.py#L119) | Select remote inference | Free returned 503. Paid quoted 0.001 USDC. No completion. |
+| [🔀 Auto](../emin/agents.py#L120) | Select remote inference | Free returned 503. Paid quoted 0.001 USDC. No completion. |
 | [🎛️ Router](../emin/services.json#L6) | Model and job operations on router.paymentrequired.com | Listed separately from Auto. |
-| [🧩 Tools hub](../emin/catalog.py#L24) | Expose shared HTTP and MCP operations | 11 operations including hosted tasks, memory and GitHub review. |
-| [🗃️ Hosted memory](../emin/agents.py#L289) | Notes keyed by paying wallet | Recall quoted 0.001 USDC. Separate from local OptMem. |
-| [🗂️ Managers](../emin/agents.py#L504) | Split a project and track results | Delegation off. |
-| [🛠️ Workers](../emin/agents.py#L530) | Execute scoped jobs, optionally in Orbs | No Pi dispatch in this run. |
-| [🐙 GitHub](../emin/catalog.py#L29) | Review a public file | Hub lists github.review. [First real blog test](https://github.com/eminogrande/agent-emin-de/issues/21) pending. |
-| [🌐 Browser](../emin/catalog.py#L16) | Reuse a browser session | Open quoted 0.01 USDC. |
-| [🔐 Vault](../emin/catalog.py#L18) | Store private records | Listed. List quoted 0.001 USDC. |
-| [✉️ Mail](../emin/catalog.py#L21) | Create mailboxes and handle mail | Listed. |
+| [🧩 Tools hub](../emin/catalog.py#L26) | Expose shared HTTP and MCP operations | 11 operations including hosted tasks, memory and GitHub review. |
+| [🗃️ Hosted memory](../emin/agents.py#L290) | Notes keyed by paying wallet | Recall quoted 0.001 USDC. Separate from local OptMem. |
+| [🗂️ Managers](../emin/agents.py#L506) | Split a project and track results | Delegation off. |
+| [🛠️ Workers](../emin/agents.py#L532) | Execute scoped jobs, optionally in Orbs | No Pi dispatch in this run. |
+| [📧 Gmail](../emin/catalog.py#L33) | Connect an authorized mailbox | Missing from the live menu. Wallet mail is separate. |
+| [🐙 GitHub](../emin/catalog.py#L31) | Review a public file | Hub lists github.review. [First real blog test](https://github.com/eminogrande/agent-emin-de/issues/21) pending. |
+| [🌐 Browser](../emin/catalog.py#L18) | Reuse a browser session | Open quoted 0.01 USDC. |
+| [🔐 Vault](../emin/catalog.py#L20) | Store private records | Listed. List quoted 0.001 USDC. |
+| [✉️ Mail](../emin/catalog.py#L23) | Create mailboxes and handle mail | Listed. |
 | [📬 Wallet mail](../emin/services.json#L9) | Read email sent to a wallet at inbox.paymentrequired.com | Listed. Separate from the Pi task Inbox. |
-| [📞 Calls](../emin/catalog.py#L17) | Quote and place calls | Listed. |
+| [📞 Calls](../emin/catalog.py#L19) | Quote and place calls | Listed. |
 | [☎️ Phone](../emin/services.json#L13) | Conduct phone interviews | Link only. |
 | [🏦 IBAN](../emin/services.json#L2) | Connect a euro account and request transfers | Listed. [Account connection](https://github.com/eminogrande/agent-emin-de/issues/19) pending. |
 | [💳 Banking](../emin/services.json#L4) | Manage a bank account or cards | Listed. |
 | [💸 Remit](../emin/services.json#L7) | Send money to Tanzania | Listed. |
 | [₿ Buy Bitcoin](../emin/services.json#L11) | Create checkout links | Listed. |
-| [🔎 treg](../emin/services.json#L15) | Find third-party tools | Link only. |
-| [🟠 Circle](../emin/catalog.py#L58) | Find paid services | Link recognized. Worker discovery off. |
+| [🔎 Treg](../emin/catalog.py#L77) | Find third-party tools | Pi 013 recognizes links. This branch adds opt-in worker search for public prices. |
+| [🟠 Circle](../emin/catalog.py#L60) | Find paid services | Link recognized. Worker discovery off. |
 
 ## Connection review on 13 December 2026
 
 | Path | Last evidence | Next proof |
 | --- | --- | --- |
-| WhatsApp and local chat | [Pi 012](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-012.md) deployed #18. PR 20 has since merged. The new link and voice behavior still needs Pi verification. | Check a mixed request, a correction and a tool link. |
+| WhatsApp and local chat | [Pi 013](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) runs #20 plus the comma fix. #23 was checked separately. This branch still needs a Pi run. | Check a mixed request, a correction and a tool link. |
 | Daily reflection | [#17](https://github.com/eminogrande/agent-emin-de/pull/17) uses a [local preset](../emin/skills/reflection/SKILL.md). | Rehearse before deployment. Confirm silence alone sends nothing, then greet the assistant. |
 | Auto | [Router release](https://github.com/eminogrande/router/releases/tag/402-v0.3.4) published. [Two unsigned checks](https://github.com/eminogrande/router/issues/54#issuecomment-7674172737) saw free chat 503 and paid chat 402. Deployed revision unknown. | [Verify activation and actual completions](https://github.com/eminogrande/router/issues/54). |
 | Independent wallet | [Standalone client](https://github.com/nuri-com/paymentrequired-tools/pull/9) uses a separate passkey and pairs the Pi. The registration page responded. The [Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json) is unpaired per [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md). | Verify live contract wallet acceptance before switching. Never copy the old key. |
 | Tools | [Tools release](https://github.com/nuri-com/paymentrequired-tools/releases/tag/v2026.12.13) reports a real paid review of one public file. HTTP and MCP each exposed 11 operations. The separate IBAN server listed five. | [Check availability before charging](https://github.com/nuri-com/paymentrequired-tools/issues/8). Browser and vault require separate live tests. |
 
-## Pi 012 and the next connection
+## Pi 013 and the next connection
 
 Solid lines show the reported local setup. Dotted lines show missing connections or disabled paths. Remote counts came from a separate development host.
 
@@ -78,7 +83,7 @@ flowchart TD
     Intake --> Chat["💬 LFM3 chat"]
     Intake --> Board["📥 E5 Inbox proposals"]
     WA -->|Typed controls| Notes["🧠 Local notes and reminders"]
-    Intake -.->|PR 20| Match["🧰 Local tool directory"]
+    Intake -->|PR 20| Match["🧰 Local tool directory"]
     Match -.->|No execution| Hub["🧩 Hub and external catalogs"]
     Chat -.->|Disabled| PM["🗂️ Manager and workers"]
     PM -.-> Hub
@@ -88,7 +93,7 @@ flowchart TD
     Wallet -.->|Paid tools| Hub
 ```
 
-The live profile has an empty tool map and a hub URL. [Pairing](../emin/pair.py) and [x402](../emin/pay.py) ship with the agent. Pairing alone cannot turn on delegation. Circle discovery exists in the worker catalog and is off. A directory entry for treg identifies its site only. No active treg adapter. The owner-only boundary for browser, mail and vault still applies.
+The live profile has an empty tool map and a hub URL. [Pairing](../emin/pair.py) and [x402](../emin/pay.py) ship with the agent. Pairing alone cannot turn on delegation. Circle discovery exists in the worker catalog and is off. A directory entry for treg identifies its site only. The new worker adapter is opt-in and has no purchase function. The owner-only boundary for browser, mail and vault still applies.
 
 ## The Pi and the owner
 
@@ -103,6 +108,8 @@ flowchart TD
     WA -->|Explicit blog draft after update| Draft["📝 Local writing queue"]
     Jobs --> CEA["🧑‍💼 Chief executive agent"]
     Jobs --> E5["🧭 E5 and intent classifier"]
+    E5 -->|New on branch| Decisions["🧮 Capability classifier"]
+    Decisions -->|Description only| CEA
     E5 -->|Proposals| Board["📥 Inbox on the Mac via local tunnel"]
     Board -->|Teach| E5
     Board -->|Reviewed task| Preset["🪞 Reflection preset"]
@@ -128,7 +135,7 @@ flowchart TD
 
 - Text and voice share the conversation. Only typed owner commands can create reminders or durable notes. The transcript of a voice note cannot silently execute a command.
 - Local chat uses WHATSAPP.md and up to four recent excerpts of 320 characters each. The default generation limit is 96 tokens. The bridge removes common formatting and long dashes from ordinary prose, preserves links and sends up to three chat bubbles plus the optional voice gist. Say `more` for the next page. Say `Show me the full text` for the stored answer. Neither extends a model cutoff.
-- The Inbox records suggestions independently. A preference can get a natural reply without an automatic memory write. The complete request goes to chat immediately. An incorrect label cannot suppress the answer. No task starts just because E5 classified it.
+- The Inbox records suggestions independently. A preference can get a natural reply without an automatic memory write. The Inbox label cannot suppress an answer. The separate capability classifier can select a direct response, so test mixed questions too. No task starts just because E5 classified it.
 - `/new` starts a fresh conversation. The journal, saved notes, reminders and Inbox persist. Earlier replies and drafts stop appearing through the chat shortcuts. `/feedback` records a private correction. Teach changes the local classifier. Neither retrains LFM3.
 - Explicit drafts use the existing local queue and the same model slot. Chat can still wait for the model during generation. The local journal holds both source and result. No blog text goes to Auto, GitHub or OptMem automatically.
 

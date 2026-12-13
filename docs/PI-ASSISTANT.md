@@ -2,6 +2,8 @@
 
 Use one ongoing owner chat. Keep the Pi on local LFM3 and its existing voice model. The first useful tools are local notes, a real reminder and a reviewable Inbox. Suggestions cannot execute. Keep Auto, delegation, autonomous tools and wallet payments disabled during this comparison.
 
+[Pi 013](https://github.com/eminogrande/pi5-server/blob/main/reports/pi-013.md) predates the second E5 classifier. Follow the [Pi handover](LOCAL-TOOLS.md#pi-handover) for this branch. The decision process can run even with Inbox off. The local tools work independently of LFM.
+
 ## Where behavior lives
 
 [Decision flow, hard-coded rules and trainable parts](DECISIONS.md) · [Source index by component](ASSISTANT-MAP.md#which-part-does-what)
@@ -10,6 +12,7 @@ Use one ongoing owner chat. Keep the Pi on local LFM3 and its existing voice mod
 | --- | --- | --- |
 | Chat style | LFM3 decides the wording and whether to ask a question. A prompt can miss a detail. | Copy [WHATSAPP.md](../emin/WHATSAPP.md) or [VOICE.md](../emin/VOICE.md) into `~/.emin/` under the same name. Edits apply next turn. In VOICE.md, edit the en and de lines with a {topic} placeholder to change the question. Those two lines stay out of the prompt. Local WhatsApp uses these instead of the terminal SOUL. |
 | Bridge | One local generation, 96 output tokens. Up to three answer bubbles plus an optional voice preview. Commands, preview switch, paging, reset, formatting and action checks are code. Some photo, recap, tool availability and note-access questions still have direct replies. The link matcher uses a small English and German vocabulary. | [Agent](../emin/agents.py), [WhatsApp](../emin/whatsapp.py), [voice](../emin/voice.py). Type `hide voice previews` or `show voice previews` to change visibility. |
+| Capability questions | A second classifier shares E5 and picks a description. No read or action. | [Examples](../scripts/decision-seed.json), [answers](../emin/capabilities.json), [switches](LOCAL-TOOLS.md) |
 | Inbox | E5 and a classifier propose labels in parallel. The splitter, project and priority hints still use rules. Teach changes classification. A suggestion or chat reply cannot start a worker. | [Board](../scripts/assistant.py) and [splitter](../scripts/inbox.py) |
 | Skills | Scheduled check-ins and optional context when you return after a gap. | [Reflection preset](../emin/skills/reflection/SKILL.md) and [schedule](DAILY.md) |
 | Tools | Local transcription, typed notes and reminders work separately. Short link checks compare local records. Recognition alone grants no access. | [Directory](../emin/services.json), [matcher](../emin/links.py) and `~/.emin/config.json`. The local model receives no callable tools. |
