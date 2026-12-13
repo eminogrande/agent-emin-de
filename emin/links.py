@@ -20,7 +20,7 @@ def endpoint(value):
 
 
 def reply(store, job, cfg, records):
-    words = job["goal"].strip().rstrip("?!.,").split()
+    words = [w.rstrip(",") for w in job["goal"].strip().rstrip("?!.,").split()]
     if not words or len(words)>40:
         return
     links = [w for w in words if w.lower().startswith(("https://","http://")) or LINK.fullmatch(w)]
