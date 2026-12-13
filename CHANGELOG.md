@@ -4,6 +4,10 @@
 
 - Block model requests for Vault records and browser sessions before purchase, including directory aliases and configured tool endpoints. Keep direct owner access separate. Test that no request, charge or credential reaches a model through these paths.
 
+## 2026-12-13 · Local chat reply length
+
+- Allow up to 512 output tokens in local-only conversation. Show a clearly marked partial text reply at the limit instead of discarding it. No retries or changes to hosted, worker, tool or voice paths.
+
 ## 2026-12-13 · Daily workflow trials
 
 - Compare 11 English and German requests with and without memory in a separate loopback trial. Report first-call input tokens, latency and unexpected actions.

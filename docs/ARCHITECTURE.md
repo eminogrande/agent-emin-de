@@ -4,7 +4,7 @@ Voice uses the local Whisper CLI by default. A configured voice_url sends only n
 
 The Pi keeps the owner inbox, revisions and spending key. A hosted scheduler can run during Pi downtime. Its task events are polled on demand. The CEA and workers use one payer address. Safe v2 pairing encrypts one domain-separated device key to an ephemeral Pi key. The device signs a proof for a specific authorization and verifies the remote signature before completing the 2-of-4 SafeMessage. Legacy 32-byte test files still operate as single-key accounts. No other credential domain is used for pairing.
 
-When `cea_model` is `local`, the same chat loop uses SOUL and recent messages but offers no actions. Only the validated loopback URL and model ID are used. Work pauses and local errors never route to Auto.
+When `cea_model` is `local`, the same chat loop uses SOUL and recent messages but offers no actions. Only the validated loopback URL and model ID are used. Work pauses and local errors never route to Auto. Only tool-free local chat accepts nonempty text cut off at the 512-token reply limit, marked `[truncated]`. Hosted responses and local tool calls still require complete results.
 
 The owner command `/new` records a chat boundary in the existing event journal, in the inbound transaction for WhatsApp. Subsequent chat prompts exclude older job IDs, including replies that finish late. The chat log remains available and previous jobs can still finish. Active work, notes and reminders have independent lifetimes.
 

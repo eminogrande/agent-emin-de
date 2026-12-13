@@ -138,8 +138,10 @@ class Agents:
             cfg = {"url":cfg["url"], "model":"free"}
         elif provider=="auto":
             cfg = {**cfg,"check_balance":True}
+        local_chat = provider == "local" and agent == "cea" and not schemas
+        limit = 240 if agent == "cea" else 256 if provider=="free" else 1536
         data = {"model": cfg["model"], "messages": messages, "stream": False,
-                "max_tokens": 240 if agent == "cea" else 256 if provider=="free" else 1536, **cfg.get("request", {})}
+                "max_tokens": 512 if local_chat else limit, **cfg.get("request", {})}
         if schemas:
             data["tools"] = schemas
         try:
@@ -154,10 +156,17 @@ class Agents:
             raise StarterOffline(f"Free Auto unavailable ({reason}). Try /local for a text answer or run python3 -m emin doctor.") from exc
         choices = r.get("choices") if isinstance(r, dict) else None
         choice = choices[0] if isinstance(choices, list) and choices else None
-        if (not isinstance(choice, dict) or not isinstance(choice.get("message"), dict)
-                or choice.get("finish_reason") not in ("stop", "tool_calls")):
+        message = choice.get("message") if isinstance(choice, dict) else None
+        if not isinstance(message, dict):
             raise ValueError("Incomplete model response")
-        return choice["message"]
+        if local_chat and choice.get("finish_reason") == "length":
+            text = message.get("content")
+            if (isinstance(text, str) and text.strip() and not message.get("tool_calls")
+                    and not message.get("function_call")):
+                return {"content": text.rstrip() + " [truncated]"}
+        if choice.get("finish_reason") not in ("stop", "tool_calls"):
+            raise ValueError("Incomplete model response")
+        return message
 
     def loop(self, job, agent, prompt, task, actions, turns, history=()):
         messages = [{"role": "system", "content": prompt}, *history, {"role": "user", "content": task}]

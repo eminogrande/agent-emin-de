@@ -19,7 +19,7 @@ Run `python3 -m emin doctor` from the checkout if chat is stuck. It checks the s
 
 Use the Pi for the always-on service. Hosted Auto handles normal messages. Send `/local question` to run a single text request on a slow loopback model without blocking the CEA. The Mac can run a separate foreground test. See the [release checklist](docs/EMIN.md#release-checklist) and run `python3 scripts/check-services.py` to check the hosted routes without a wallet.
 
-Opt in to local conversation with `"cea_model": "local"` in the JSON config. Ordinary WhatsApp and terminal chat then use `local.url` and `local.model`, existing SOUL and recent chat, with no Auto or starter fallback, no tools or payments, and work paused. Defaults stay unchanged. Restart the runner after editing. `voice_url` stays a separate local, review-only audio path. Revert by restoring the previous config and restarting.
+Opt in to local conversation with `"cea_model": "local"` in the JSON config. Ordinary WhatsApp and terminal chat then use `local.url` and `local.model`, existing SOUL and recent chat, with no Auto or starter fallback, no tools or payments, and work paused. Local conversation allows 512 reply tokens and marks partial text with `[truncated]` rather than retrying. Defaults stay unchanged. Restart the runner after editing. `voice_url` stays a separate local, review-only audio path. Revert by restoring the previous config and restarting.
 
 [Setup, commands, WhatsApp and payments](docs/EMIN.md) · [Runtime design](docs/ARCHITECTURE.md)
 
