@@ -40,6 +40,101 @@ class PiAssistant(unittest.TestCase):
             self.assertLess(len(messages),10)
         return [m["text"]["body"] for m in messages]
 
+    def test_short_chat_preserves_the_full_request_and_proposals(self):
+        board=assistant.Board(self.s,FakeModel())
+        question="How should we start?"
+        message=question+" Review the wallet. Do not merge it. Maybe try Tarkh later."
+        self.message(message)
+        board.collect()
+        answer="One. Two. Three. Four. Five. "+"Extra detail. "*16
+        result={"choices":[{"message":{"content":answer},"finish_reason":"stop"}]}
+        with patch("emin.pay.post",return_value=(result,{})) as post:
+            job=self.s.claim("chat")
+            self.a.run(job)
+            self.assertEqual(post.call_count,1)
+            data=post.call_args.args[4]
+            self.assertEqual(data["max_tokens"],96)
+            self.assertEqual(data["messages"][-1]["content"],question)
+        out=self.drain()
+        self.assertEqual(len(out),4)
+        self.assertIn("review",out[0])
+        self.assertIn("/more",out[-1])
+        self.assertEqual(job["goal"],message)
+        self.assertEqual(len(board.list()),3)
+        self.assertIn(answer.strip(),self.s.rows("SELECT text FROM events WHERE kind='done'")[0]["text"])
+        self.message("/more","read")
+        self.assertIn("Three.",self.drain())
+        self.assertIsNone(self.s.claim("chat"))
+        self.message("/new","reset")
+        self.drain()
+        self.message("/more","cleared")
+        self.assertEqual(self.drain(),["That’s everything I have."])
+        self.assertFalse(self.s.rows("SELECT * FROM jobs WHERE kind='work'"))
+
+    def test_limits_voice_length_and_model_receipts(self):
+        self.a.assistant=False
+        self.message("/new","owner")
+        self.drain()
+        for i,reason in enumerate(["stop","length"]):
+            self.s.submit("voice","Test","chat",origin="wa:audio"+str(i))
+            reply={"choices":[{"message":{"content":"word "*150},"finish_reason":reason}]}
+            with patch("emin.pay.post",return_value=(reply,{})) as post:
+                self.a.run(self.s.claim("chat"))
+                self.assertEqual(post.call_count,1)
+                self.assertEqual(post.call_args.args[4]["max_tokens"],96)
+            out=self.drain()
+            self.assertEqual(len(out),4)
+            self.assertTrue(all(len(b)<=120 for b in out))
+            self.assertIn("/more",out[-1])
+            row=self.s.rows("SELECT text FROM events WHERE kind='usage' ORDER BY id DESC LIMIT 1")[0]
+            self.assertEqual(json.loads(row["text"])["finish_reason"],reason)
+        with self.s.db() as db:
+            self.assertEqual(metrics.review(db)["finish_reasons"]["length"],1)
+
+    def test_normal_and_partial_terminal_replies(self):
+        for length,reason in [(320,"stop"),(512,"length")]:
+            self.s.submit("inbox","Test","chat")
+            response=dict(choices=[dict(message={"content":"a "*length},finish_reason=reason)],
+                          usage={"completion_tokens":length})
+            with patch("emin.pay.post",return_value=(response,{})) as post:
+                job=self.s.claim("chat")
+                self.a.run(job)
+                self.assertEqual(post.call_count,1)
+                self.assertEqual(post.call_args.args[4]["max_tokens"],512)
+            done=self.s.rows("SELECT text FROM events WHERE job=? AND kind='done'",job["id"])
+            self.assertEqual(len(done),1)
+            self.assertEqual(done[0]["text"].endswith("[truncated]"),reason=="length")
+
+    def test_hosted_reply_paged_without_a_second_inference(self):
+        self.a.assistant=False
+        self.a.cfg["cea_model"]="free"
+        self.message("Hello")
+        result=dict(choices=[dict(message={"content":"One. Two. Three. Four. Five."},finish_reason="stop")])
+        with patch("emin.pay.post",return_value=(result,{})) as post:
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),["One.","Two.","Three.","Send /more for the rest."])
+            self.message("/more","next")
+            self.assertEqual(self.drain(),["Four.","Five."])
+            self.assertIsNone(self.s.claim("chat"))
+            self.assertEqual(post.call_count,1)
+            self.assertEqual(post.call_args.args[4]["max_tokens"],240)
+
+    def test_worker_report_uses_original_words_and_preserves_links(self):
+        self.message("/new","owner")
+        self.drain()
+        self.s.submit("build","Check build",origin="wa:project")
+        job=self.s.claim("work")
+        link="https://example.org/review/"+("x"*128)
+        result="Tests passed but deployment is blocked. Insert the card.\n\nMore details.\nNo changes.\n"+link
+        self.s.finish(job,result)
+        out=self.drain()
+        self.assertEqual(out[0],"Tests passed but deployment is blocked.")
+        self.assertEqual(len(out),4)
+        self.message("/more","details")
+        self.assertEqual(self.drain(),["No changes.",link])
+        self.assertEqual(self.s.rows("SELECT text FROM events WHERE kind='done'")[0]["text"],result)
+        self.assertIsNone(self.s.claim("chat"))
+
     def test_stats_switch_and_history(self):
         self.message("/stats on","toggle")
         self.drain()
@@ -78,14 +173,28 @@ class PiAssistant(unittest.TestCase):
             self.a.run(job)
             self.assertEqual(post.call_count, 1)
             body = post.call_args.args[4]
-            self.assertEqual(body["max_tokens"], 512)
+            self.assertEqual(body["max_tokens"], 96)
             self.assertNotIn("tools", body)
         done = self.s.rows("SELECT id,text FROM events WHERE job=? AND kind='done'", job["id"])
         self.assertEqual(len(done), 1)
         whatsapp.queue_reports(self.s)
         queued = self.s.rows("SELECT text,state FROM outgoing WHERE event=?", done[0]["id"])
         self.assertEqual([r["state"] for r in queued], ["queued"])
-        self.assertEqual(self.drain(), [queued[0]["text"]])
+        # Replay historical 320/512 token responses as well as the shorter live limit.
+        parts = self.drain()
+        self.assertEqual(parts[0],queued[0]["text"])
+        complete = []
+        while parts:
+            self.assertLessEqual(len(parts),4)
+            self.assertTrue(all(len(part)<=120 for part in parts))
+            if "/more" not in parts[-1]:
+                complete.extend(parts)
+                break
+            complete.extend(parts[:-1])
+            self.assertLess(len(complete),50)
+            self.message("/more",f"{finish_reason}-{output}-{len(complete)}")
+            parts = self.drain()
+        self.assertIsNone(self.s.claim("chat"))
         usage = [json.loads(r["text"]) for r in self.s.rows(
             "SELECT text FROM events WHERE job=? AND kind='usage'", job["id"])]
         self.assertEqual(len(usage), 1)
@@ -97,7 +206,7 @@ class PiAssistant(unittest.TestCase):
         self.assertGreaterEqual(row["ms"], 0)
         self.assertNotIn("blue", json.dumps(row))
         self.assertEqual(done[0]["text"], answer + (" [truncated]" if finish_reason=="length" else ""))
-        self.assertEqual(queued[0]["text"], answer + ("…" if finish_reason=="length" else ""))
+        self.assertEqual(" ".join(complete), answer + ("…" if finish_reason=="length" else ""))
 
     def test_local_chat_marks_only_length_limited_replies(self):
         self.local_turn("stop", 320)
@@ -224,7 +333,7 @@ class PiAssistant(unittest.TestCase):
             board.collect()
             with patch.object(self.a,"model",return_value={"content":claim}):
                 self.a.run(self.s.claim("chat"))
-            self.assertIn("haven’t taken",self.drain()[0])
+            self.assertIn("haven’t taken"," ".join(self.drain()))
         self.assertFalse(self.s.rows("SELECT * FROM charges"))
         self.assertEqual(len(self.s.rows("SELECT * FROM events WHERE kind='unverified'")),len(claims))
 

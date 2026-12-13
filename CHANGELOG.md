@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 · Short WhatsApp turns
+
+- Apply the WhatsApp style to local voice and text independently of the optional classifier. Limit local WhatsApp generation to 96 tokens and keep terminal chat at 512. Record finish reasons and count cutoffs.
+- Page stored chat and work results in up to four bubbles. Send `/more` for additional text without inference. Keep the complete incoming request and Inbox proposals.
+- Document the assistant goals, Pi handover and six-message disposable outbox check.
+- Integrate the Pi developer’s finish-reason counters and payment wording checks from 10cc5a6. Replay legacy replies through every stored page.
+
 ## 2026-12-13 · Local reply checks
 
 - Record known local `finish_reason` values and aggregate them without prompts or replies. Keep older unmetered turns readable.
