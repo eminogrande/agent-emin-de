@@ -374,9 +374,18 @@ class Agents:
                 soul = (style if style.exists() else ROOT / "WHATSAPP.md").read_text()
             prompt = soul.strip() + "\nChat only. No tools or payments. Never ask for secrets."
             if whatsapp:
-                prompt += "\nNo live data or actions. Don’t claim you saved, scheduled or sent anything."
+                prompt += "\nText only. You cannot see images or live data. Never claim you saved, scheduled or sent anything."
                 if job["project"] == "caption":
                     return "I got your caption, but I can’t see the photo. Can you describe it?"
+                # Answer standalone capability checks from the bridge, including transcripts.
+                question = " ".join(message.casefold().split()).rstrip("?.!")
+                if re.fullmatch(r"(?:can you (?:see|read|view|understand|process(?: and understand)?|analy[sz]e)"
+                                r" (?:the |this |my |a )?(?:images?|photos?|pictures?)(?: i (?:just )?sen[dt] you)?"
+                                r"|what (?:do|can) you see (?:in|on) (?:the|this|that) (?:photo|picture|image))",question):
+                    return "I can only read the caption"
+                if re.fullmatch(r"kannst du (?:das |mein |meine |die )?(?:bild(?:er)?|fotos?) "
+                                r"(?:sehen|erkennen|lesen|analysieren)",question):
+                    return "Ich kann nur den Text zum Bild lesen"
             # Some local templates put reasoning in content even with thinking disabled.
             answer = self.loop(job, "cea", prompt, message, {}, 1, history)
             if whatsapp:

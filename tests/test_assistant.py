@@ -368,6 +368,35 @@ class PiAssistant(unittest.TestCase):
         self.assertEqual(len(board.list()),3)
         self.assertFalse(self.s.rows("SELECT * FROM jobs WHERE kind!='chat'"))
 
+    def test_caption_limit_in_voice_and_text_without_guessing(self):
+        with patch.object(self.a, "model", side_effect=AssertionError):
+            self.s.submit("voice","Can you process and understand images I send you?",
+                          "chat",origin="wa:voice")
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),["I can only read the caption"])
+            self.message("Kannst du Bilder sehen?")
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),["Ich kann nur den Text zum Bild lesen"])
+        # Don't consume a second request just because a turn mentions photos.
+        text="Can you see pictures? Help me write a caption."
+        self.message(text,"long")
+        with patch.object(self.a,"model",return_value={"content":"What’s in the photo?"}) as model:
+            self.a.run(self.s.claim("chat"))
+            self.assertEqual(model.call_args.args[2][-1]["content"],text)
+
+    def test_phone_labels_and_asides_are_plain_but_journal_is_exact(self):
+        for i,(raw,shown) in enumerate([
+            ("**Answer:** Yes — I can help.\n\n(What kind? Text or sketches?)",
+             ["Yes, I can help.","What kind?","Text or sketches?"]),
+            ("Antwort: Der Termin ist um 10:30 (Berlin).",["Der Termin ist um 10:30 (Berlin)."]),
+            ("Answer: I can help with snacks (like fruit).",["I can help with snacks, like fruit."]),
+            ("The answer: 4",["The answer: 4"])]):
+            self.message("Hello",str(i))
+            with patch.object(self.a,"model",return_value={"content":raw}):
+                self.a.run(self.s.claim("chat"))
+            self.assertEqual(self.drain(),shown)
+            self.assertEqual(self.s.rows("SELECT text FROM events WHERE kind='done' ORDER BY id DESC")[0]["text"],raw)
+
     def test_photo_caption_is_local_chat_only_and_idempotent(self):
         self.message("Start a new chat")
         self.drain()

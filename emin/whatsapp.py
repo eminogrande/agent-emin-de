@@ -250,6 +250,10 @@ def plain_text(text):
     text = re.sub(r"(?m)^[ \t]*(?:#{1,6}[ \t]+|> +|\x60\x60\x60\w* *$)", "", text)
     text = re.sub(r"(?m)^[ \t]*(?:[*•+–—]|\d+[.)]) +", "- ", text)
     text = re.sub(r"(?<!\w)(\*\*|__|~~|\x60|\*|_|~)(?=\S)([^\n]+?)(?<!\s)\1(?!\w)",r"\2",text)
+    text = re.sub(r"(?i)^\s*(?:answer|antwort|kurzantwort|short answer|kurz)\s*:\s*(?=\S)", "", text)
+    text = re.sub(r"(?i) \(((?:like|such as|for example|zum beispiel) [^()\n]+)\)(?=[.!?]?$)", r", \1", text)
+    # Unwrap complete asides before splitting sentences. Keep dates, amounts and code intact.
+    text = re.sub(r"(?m)^\(([^()\n]+[.!?])\)[ \t]*$", r"\1", text)
     text = re.sub(r"(?<=\d)[–—](?=\d)", "-", text)
     return re.sub(r"[ \t]*[–—][ \t]*", ", ", text)
 
