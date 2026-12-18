@@ -1,0 +1,13 @@
+flowchart TD
+    A[Your message] --> B[Local decision model]
+    B --> C[LFM3 conversation]
+    B --> D[Inbox]
+    B --> E[Memory]
+    B --> F[Uncertain or complex request]
+    F --> G[Auto planning model]
+    G --> D
+    D --> H[Auto Router]
+    H --> I[Managers and workers]
+    D --> J[Your corrections]
+    J --> K[Learning examples]
+    K --> B

@@ -1,0 +1,26 @@
+flowchart TD
+    U["👤 You"] --> C["🧑‍💼 Local CEA"]
+
+    subgraph Local["Offline brain"]
+        C --> L["💬 LFM3"]
+        C --> E["🧭 E5"]
+        E --> D["🏷️ Learned decisions"]
+        D --> C
+    end
+
+    C --> T["🧰 Modular tools"]
+
+    subgraph Offline["Local or hosted"]
+        T --> M["🧠 Memory"]
+        T --> I["📥 Inbox"]
+        T --> S["📅 Scheduler"]
+        T --> V["🎙️ Voice"]
+    end
+
+    subgraph Online["Online services"]
+        T --> W["👛 Wallet"]
+        W --> R["🔀 Auto"]
+        W --> X["🌐 External tools"]
+        R --> P["🗂️ Managers"]
+        P --> O["🛠️ Workers"]
+    end

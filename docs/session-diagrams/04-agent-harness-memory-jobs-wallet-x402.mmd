@@ -1,0 +1,19 @@
+flowchart TD
+    A["Agent harness"] --> L["Local Nanbeige"]
+    A --> D["Durable jobs and events"]
+    A --> M["OptMem"]
+    A --> W["Agent wallet"]
+
+    W --> X["x402 payment layer"]
+
+    X --> R["Auto Router"]
+    X --> B["Browser"]
+    X --> V["Vault"]
+    X --> T["Additional tools"]
+
+    R --> F["Specialist models"]
+    M --> S["Session archive"]
+
+    style A fill:#5938bd,color:#fff
+    style X fill:#087c63,color:#fff
+    style W fill:#087c63,color:#fff

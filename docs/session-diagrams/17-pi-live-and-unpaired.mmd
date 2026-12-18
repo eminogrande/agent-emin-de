@@ -1,0 +1,12 @@
+flowchart TD
+    You["You on WhatsApp"] --> CEA["Local LFM3"]
+    CEA --> Voice["Voice ✅"]
+    CEA --> Inbox["Inbox and E5 ✅"]
+    CEA --> Memory["Explicit memory ✅"]
+    CEA -.-> Discovery["Tool discovery 🟡"]
+    CEA -.-> Workers["Managers and workers ⏸"]
+    Wallet["Wallet · unpaired"] -.-> Auto["Auto Router"]
+    Wallet -.-> Discovery
+    Discovery -.-> Tools["11 hosted operations"]
+    Discovery -.-> External["Circle and treg"]
+    Workers -.-> GitHub["GitHub and Orbs"]

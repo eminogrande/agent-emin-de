@@ -1,0 +1,13 @@
+flowchart TD
+    U[You · WhatsApp] --> A[Minimal Python Agent]
+    A --> R[Auto Router]
+    A --> W[PaymentRequired Wallet]
+    R --> F[Free starter model]
+    R --> P[Paid intelligence]
+    W --> K[Passkey PRF]
+    W --> S[Base Safe multisig]
+    W --> B[Bitcoin MuSig2]
+    W -->|x402 payments| R
+    P --> T[Optional tools]
+    W -->|x402 payments| T
+    A -.-> L[Optional offline model]

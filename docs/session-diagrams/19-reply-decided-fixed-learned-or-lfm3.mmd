@@ -1,0 +1,13 @@
+flowchart TD
+    A["📨 WhatsApp"] --> B["🎙️ Voice transcription"]
+    A --> C["🍓 Python harness"]
+    B --> C
+    C --> D{"Hard-coded match?"}
+    D -->|Yes| E["📋 Predefined answer"]
+    D -->|No| F["💬 LFM3 1.7B"]
+    C --> G["🧭 E5 embeddings"]
+    G --> H["🏷️ Learned classifier"]
+    H --> I["📥 Inbox"]
+    I -->|Your corrections| H
+    E --> J["📤 Reply"]
+    F --> J

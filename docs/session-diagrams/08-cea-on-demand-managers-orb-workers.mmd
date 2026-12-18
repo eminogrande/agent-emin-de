@@ -1,0 +1,32 @@
+flowchart TD
+    U["You"] --> CH["WhatsApp · CLI · ChatGPT"]
+    CH <--> CEA["Chief Executive Agent<br>Always available on your Pi"]
+
+    CEA --> R["Auto Router<br>Primary intelligence"]
+    CEA --> L["Local LLM<br>Offline fallback"]
+
+    CEA --> PMA["Project Manager<br>Created on demand"]
+    CEA --> EWA["Independent Worker"]
+    PMA --> W1["Worker"]
+    PMA --> W2["Worker · Isolated Orb"]
+
+    CEA --> W["Shared Wallet"]
+    PMA --> W
+    W1 --> W
+    W2 --> W
+    EWA --> W
+
+    W --> D["Tool Discovery"]
+    D --> PR["PaymentRequired"]
+    D --> CI["Circle Marketplace"]
+    D --> MP["MPP Directory"]
+    D --> X["Other providers"]
+
+    W --> T["Paid Tools"]
+    T --> M["Memory · Vault"]
+    T --> B["Browser · Email · Phone"]
+    T --> J["Tasks · Calendar · Scheduling"]
+
+    style W fill:#f5c542,color:#111
+    style CEA fill:#222,color:#fff
+    style D fill:#bde5ff,color:#111

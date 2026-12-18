@@ -1,0 +1,11 @@
+flowchart TD
+    A[Telegram / API / Scheduled jobs] --> B[Hermes Agent]
+    B <--> C[Persistent memory]
+    B --> D[Nanbeige 4.3 3B]
+    D --> E[Local MCP tools]
+    D --> F[Model router]
+    D --> G[Task scheduler]
+    F --> H[Coding agent]
+    F --> I[Research agent]
+    F --> J[Reasoning agent]
+    E --> K[Nuri / GitHub / Services]

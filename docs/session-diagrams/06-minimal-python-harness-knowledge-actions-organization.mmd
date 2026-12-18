@@ -1,0 +1,33 @@
+flowchart TD
+    U["You"] <--> C["CEA · Minimal Python harness"]
+
+    C <--> L["Local model"]
+    C <--> W["Wallet"]
+    C <--> T["Tool discovery"]
+
+    W --> R["auto.paymentrequired.com"]
+    R --> AI["Powerful inference"]
+
+    T --> K["Knowledge"]
+    T --> A["Actions"]
+    T --> O["Organization"]
+    T --> D["Durable work"]
+
+    K --> M["Memory"]
+    K --> S["Skills"]
+
+    A --> B["Browser"]
+    A --> V["Vault"]
+    A --> E["Email and phone"]
+
+    O --> P["Project managers"]
+    P --> EW["Workers"]
+
+    D --> CA["Calendar"]
+    D --> J["Recurring jobs"]
+    D --> TD["To-do lists"]
+
+    style C fill:#5938bd,color:#fff
+    style W fill:#087c63,color:#fff
+    style R fill:#087c63,color:#fff
+    style T fill:#5938bd,color:#fff

@@ -1,0 +1,44 @@
+flowchart TD
+    YOU["You · WhatsApp"]
+    VOICE["LFM3 Audio"]
+    CEA["Chief Executive Agent"]
+    LOCAL["LFM3 1.7B · Raspberry Pi"]
+    STYLE["Personality and conversation style"]
+    E5["E5 · Intent classification"]
+    INBOX["Inbox and priorities"]
+    MEMORY["OptMem · Personal memory"]
+    TASKS["Reminders and recurring tasks"]
+    AUTO["Auto Router"]
+    PMA["Project managers"]
+    EWA["Workers"]
+    WALLET["Shared wallet"]
+    TOOLS["Tool discovery"]
+    GH["GitHub"]
+    MAIL["Email and calls"]
+    WEB["Browser and vault"]
+
+    YOU --> CEA
+    YOU --> VOICE --> CEA
+    STYLE --> CEA
+    CEA <--> LOCAL
+    CEA --> E5 --> INBOX
+    CEA <--> MEMORY
+    CEA --> TASKS
+    CEA -.-> PMA
+    PMA -.-> EWA
+    EWA -.-> PMA
+    PMA -.-> CEA
+    CEA -.-> AUTO
+    PMA -.-> AUTO
+    EWA -.-> AUTO
+    WALLET -.-> AUTO
+    WALLET -.-> TOOLS
+    EWA -.-> TOOLS
+    TOOLS -.-> GH
+    TOOLS -.-> MAIL
+    TOOLS -.-> WEB
+
+    style CEA fill:#166534,color:#fff
+    style LOCAL fill:#166534,color:#fff
+    style AUTO fill:#1e40af,color:#fff
+    style WALLET fill:#92400e,color:#fff

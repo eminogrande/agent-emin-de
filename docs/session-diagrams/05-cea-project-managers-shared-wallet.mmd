@@ -1,0 +1,15 @@
+flowchart TD
+    U["You · WhatsApp / CLI"] <--> C["CEA · Nanbeige"]
+    C <--> M["OptMem"]
+    C <--> P["Project managers"]
+    P --> W1["Researcher"]
+    P --> W2["Developer"]
+    P --> W3["Reviewer"]
+    C --> X["Shared CEA wallet"]
+    P --> X
+    W1 --> X
+    W2 --> X
+    W3 --> X
+    X --> R["x402 · Models and tools"]
+    style C fill:#5938bd,color:#fff
+    style X fill:#087c63,color:#fff

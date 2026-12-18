@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 · Session diagram archive
+
+- Added `docs/session-diagrams/` with 21 design drawings from the 12 to 13 December session and their Mermaid sources, ordered by session time. Each image was matched to exactly one Mermaid block; two further blocks are kept as source only.
+- Listed the archive under "Historical receipts" in `README.md`. Documentation only; no runtime, configuration or prompt change.
+
 ## 2026-12-13 · Require a direct wallet request
 
 - Match the whole request before starting pairing, including address and history reads. Reported speech, questions about wallets and lost-wallet stories no longer open an approval.

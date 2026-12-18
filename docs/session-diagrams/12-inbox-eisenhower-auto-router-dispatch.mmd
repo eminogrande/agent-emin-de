@@ -1,0 +1,18 @@
+flowchart TD
+    U["You · WhatsApp"] <--> C["CEA · Local LFM3"]
+    C <--> I["Inbox"]
+    I --> M["Memory"]
+    I --> B["Ideas and backlog"]
+    I --> T["Prioritized tasks"]
+    T --> L["Simple local execution"]
+    T --> A["Auto Router"]
+    A --> P1["PMA · Wallet"]
+    A --> P2["PMA · Agent"]
+    A --> P3["PMA · Tools"]
+    P1 --> W["Workers"]
+    P2 --> W
+    P3 --> W
+    W --> R["Verified results"]
+    L --> R
+    R --> C
+    R --> M

@@ -1,0 +1,12 @@
+flowchart TD
+    A["You request visa application"] --> B["CEA delegates"]
+    B --> C["PMA discovers required tools"]
+    C --> D["Worker uses browser, vault and email"]
+    D --> E["Application submitted"]
+    E --> F["Durable daily status check"]
+    F --> G{"Approved?"}
+    G -->|No| H["Sleep until tomorrow"]
+    H --> F
+    G -->|Yes| I["Notify CEA"]
+    I --> J["Call or message you"]
+    J --> K["Complete task and save lessons"]

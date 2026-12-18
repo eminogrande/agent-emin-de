@@ -1,0 +1,11 @@
+flowchart TD
+    A[WhatsApp] --> B[Pi · Python]
+    B --> C{Request}
+    C -->|Status, wallet, steering| D[Direct execution]
+    C -->|Conversation| E[Free Auto Router]
+    C -->|Funded wallet| F[Paid Auto Router]
+    C -->|Offline or explicit| G[Tiny local model]
+    E --> H[CEA]
+    F --> H
+    H --> I[PMA]
+    I --> J[Workers and tools]

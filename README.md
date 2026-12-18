@@ -267,4 +267,5 @@ These links are provenance, not current scores or production claims:
 - [`docs/HARNESS_BENCHMARK.md`](docs/HARNESS_BENCHMARK.md), [`docs/HARNESS_BENCHMARK_ep3.md`](docs/HARNESS_BENCHMARK_ep3.md), [`docs/HARNESS_BENCHMARK_ep4-kimi-ref.md`](docs/HARNESS_BENCHMARK_ep4-kimi-ref.md), [`docs/HARNESS_BENCHMARK_ep4-qwen38-27b.md`](docs/HARNESS_BENCHMARK_ep4-qwen38-27b.md) — historical harness receipts.
 - [`docs/REINFORCE_BENCHMARK.md`](docs/REINFORCE_BENCHMARK.md), [`docs/LOCAL_ADAPTER_BENCHMARK_ep4.md`](docs/LOCAL_ADAPTER_BENCHMARK_ep4.md), [`docs/TERMINAL_BENCHMARK_emin-swarm.md`](docs/TERMINAL_BENCHMARK_emin-swarm.md) — historical replay and terminal-benchmark receipts.
 - [`bench/harbor-emin/README.md`](bench/harbor-emin/README.md) — isolated Harbor adapter.
+- [`docs/session-diagrams/README.md`](docs/session-diagrams/README.md) — 21 design drawings from 12 to 13 December 2026 with their Mermaid sources, in the order they were drawn. History only, not current behaviour.
 - Raw receipts remain in `docs/*-receipt.json`.

@@ -1,0 +1,11 @@
+flowchart TD
+    A["Enter agent name"] --> B["PaymentRequired passkey"]
+    A -.->|"Optional"| C["Use Nuri passkey instead"]
+    B --> D["Independent wallet"]
+    C --> E["Separate Nuri wallet"]
+    D --> F["Verified paying address"]
+    E -.-> F
+    F --> G["Auto Router"]
+    F --> H["Tools"]
+    H --> I["Memory and tasks"]
+    H --> J["GitHub and Orbs"]

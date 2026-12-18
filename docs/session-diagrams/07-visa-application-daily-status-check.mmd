@@ -1,0 +1,18 @@
+flowchart TD
+    A["Apply for visa"] --> B["Collect documents"]
+    B --> C["Access browser and email"]
+    C --> D["Prepare application"]
+    D --> E["Complete required applicant steps"]
+    E --> F["Store application reference"]
+    F --> G["Schedule daily check"]
+
+    G --> H{"Status changed?"}
+    H -->|Pending| I["Sleep until tomorrow"]
+    I --> G
+    H -->|Action required| J["Notify Emin"]
+    H -->|Approved| K["Call or WhatsApp Emin"]
+    K --> L["Complete task and update memory"]
+    J --> G
+
+    style G fill:#5938bd,color:#fff
+    style K fill:#087c63,color:#fff
