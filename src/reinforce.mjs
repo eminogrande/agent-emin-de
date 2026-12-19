@@ -699,7 +699,7 @@ export function renderBenchmarkMarkdown({ episode, runs, judges }) {
     "",
     `- **Episode ID:** \`${episode.id}\` (pre-task commit \`${episode.baseCommit}\`)`,
     `- **Isolation:** Ephemeral Docker containers (\`agent-emin-de:latest\`, \`SWARM_SELF_REPO=/nonexistent\`, zero live side effects)`,
-    `- **Prompt Discipline:** V3 4-line \`CAVEMAN + ADHD MODE\` (\`486\` bytes / \`~116\` tokens), \`enableSkills: false\` (\`0\` skill-leak tokens)`,
+    `- **Prompt Discipline:** V12 slim skeleton as \`V3_CAVEMAN_ADHD\` (\`612\` bytes / \`~153\` tokens), \`enableSkills: false\` (\`0\` skill-leak tokens)`,
     `- **Judge Protocol:** \`${JUDGE_PROTOCOL}\` — blinded labels, 3 personas (\`correctness\`, \`readability\`, \`maintainability\`), frontier coding panel: ${judges.map((j) => `\`${j}\``).join(" + ")}`,
     "",
     "## Head-to-Head Results (Sorted by Composite Rank)",

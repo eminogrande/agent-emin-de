@@ -505,7 +505,7 @@ export async function runSingleHarnessCandidate({
     await execFileAsync("git", ["checkout", "--quiet", episode.baseCommit], { cwd: wsDir });
     await symlink(resolve(repoDir, "node_modules"), join(wsDir, "node_modules"));
 
-    // Place identical 486-byte V3 Caveman + ADHD discipline in AGENTS.md? No — keep repo untouched at 8838f14
+    // Place identical 612-byte V12 slim skeleton (V3_CAVEMAN_ADHD) in AGENTS.md? No — keep repo untouched at 8838f14
     // and pass V3_CAVEMAN_ADHD uniformly in the prompt/addendum so git diff is 100% clean!
     const fullPrompt = `${V3_CAVEMAN_ADHD}\n\n${episode.prompt}`;
     const env = {
@@ -579,7 +579,7 @@ export async function runSingleHarnessCandidate({
           "--mode",
           "json",
           "-p",
-          episode.prompt, // APPEND_SYSTEM.md injects exact 486B V3_CAVEMAN_ADHD!
+          episode.prompt, // APPEND_SYSTEM.md injects exact 612B V3_CAVEMAN_ADHD!
         ],
         { cwd: wsDir, env: piEnv, timeoutMs },
       );
@@ -813,7 +813,7 @@ export function renderHarnessBenchmarkMarkdown({ episode, runs, title = null, co
     title || `# Cross-Harness Coding Benchmark — Same Model (\`Kimi K3.1 Pro\`), 4 Different Harnesses`,
     "",
     `- **Episode ID:** \`${episode.id}\` (pre-fix commit \`${episode.baseCommit}\`)`,
-    `- **Controlled Variable:** ${controlledDesc || "All 4 harnesses run **`Kimi K3.1 Pro`** (`thinking=high`) with the exact `486`-byte `V3_CAVEMAN_ADHD` prompt discipline, `0` external skills, and standardized K3.1 Pro token pricing (`$2.00 / $0.20 cache / $10.00` per 1M tokens)."}`,
+    `- **Controlled Variable:** ${controlledDesc || "All 4 harnesses run **`Kimi K3.1 Pro`** (`thinking=high`) with the exact `612`-byte `V3_CAVEMAN_ADHD` prompt discipline, `0` external skills, and standardized K3.1 Pro token pricing (`$2.00 / $0.20 cache / $10.00` per 1M tokens)."}`,
     `- **Judge Protocol:** \`${JUDGE_PROTOCOL}\` — blinded labels (\`Candidate-A..D\`), 3 personas (\`correctness\`, \`readability\`, \`maintainability\`), scored by OpenAI Frontier Judge (\`openai/gpt-reserve\`).`,
     "",
     "## Head-to-Head Harness Results (Sorted by Composite Rank)",
@@ -1088,7 +1088,7 @@ export async function runLocalAdapterTournament({
     episode,
     runs,
     title: `# Local Self-Hosted Coding Benchmark — \`${modelLabel}\` BASE vs HF \`pi\` LoRA`,
-    controlledDesc: `Local \`llama-server\` (\`${modelLabel}\`, \`$0\` inference) with and without HF \`harness-hub\` \`pi\` LoRA adapter across \`pi-cli\` and \`agent-emin-de\`, exact \`486\`-byte \`V3_CAVEMAN_ADHD\` prompt, \`0\` external skills.`,
+    controlledDesc: `Local \`llama-server\` (\`${modelLabel}\`, \`$0\` inference) with and without HF \`harness-hub\` \`pi\` LoRA adapter across \`pi-cli\` and \`agent-emin-de\`, exact \`612\`-byte \`V3_CAVEMAN_ADHD\` prompt, \`0\` external skills.`,
   });
 
   if (reportDir) {

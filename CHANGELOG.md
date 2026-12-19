@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 · Correct the prompt floor size in the invariants
+
+- `AGENTS.md` still required `config/APPEND_SYSTEM.md` to be `486` bytes V3 `CAVEMAN + ADHD MODE`. The floor was upgraded to the V12 slim skeleton in `616a3ea` (2026-11-29) and the file has been `613` bytes since; the rule now states the measured size and the exported name `V3_CAVEMAN_ADHD`.
+- The benchmark report strings in `src/harness-bench.mjs` and `src/reinforce.mjs` said the same stale `486` bytes / `~116` tokens. They now state the injected constant: `612` bytes / `~153` tokens (the config file is `613` bytes with its trailing newline). Newly generated benchmark documents no longer repeat a size that was never injected.
+- Historical benchmark documents, older changelog entries and `bench/results-round3-arch.json` are left as written because they describe runs where `486` was true. No runtime, configuration or prompt change.
+
 ## 2026-12-19 · Fix the session-diagram index links
 
 - `docs/session-diagrams/README.md` linked every drawing and source through a `diagrams/` subfolder that does not exist, so all 44 image and source links were broken on GitHub. The files are stored flat next to the index; the links now point at them and all 48 links in the file resolve.
