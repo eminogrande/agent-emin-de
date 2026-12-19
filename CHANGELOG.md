@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19 · Fix the session-diagram index links
+
+- `docs/session-diagrams/README.md` linked every drawing and source through a `diagrams/` subfolder that does not exist, so all 44 image and source links were broken on GitHub. The files are stored flat next to the index; the links now point at them and all 48 links in the file resolve.
+- Split the Mermaid sources into their own `## Mermaid sources` table instead of continuing the drawings table. Documentation only; no runtime, configuration or prompt change.
+
 ## 2026-12-18 · Session diagram archive
 
 - Added `docs/session-diagrams/` with 21 design drawings from the 12 to 13 December session and their Mermaid sources, ordered by session time. Each image was matched to exactly one Mermaid block; two further blocks are kept as source only.
