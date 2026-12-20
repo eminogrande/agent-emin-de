@@ -15,3 +15,4 @@ Follow these mandatory rules on every turn that modifies code, configuration, in
    - Never commit secrets, bearer tokens, or `.env` files.
    - Open-weights models only, accessed exclusively through `https://router.paymentrequired.com/v1`. Upstream providers and credentials stay private to the router; no direct LLMGateway, AllModels, DeepSeek, or local-model providers are registered in the coding tool.
    - Orchestrators always use `paymentrequired/k3.1-pro` with max reasoning and 1M context. Worker choices must come from the live router catalog.
+   - Every new fixed rule needs a row in the `Where to change a behavior` table in `docs/DECISIONS.md` and a `CHANGELOG.md` entry. No hard-coded language rules without both.

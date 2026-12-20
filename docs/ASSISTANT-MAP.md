@@ -60,7 +60,7 @@ The [last Pi report](https://github.com/eminogrande/pi5-server/blob/main/STATUS.
 | Piece | Job | Probe or missing step |
 | --- | --- | --- |
 | [🧰 Discovery](../emin/links.py#L22) | Identify a service and describe it | Link and follow-up tested for every directory entry. No install. |
-| [👛 Wallet](../emin/pair.py#L44) | Pair an owner account and fund calls | Listed. Registration page loaded. No Pi pairing. |
+| [👛 Wallet](../emin/pair.py#L44) | Pair an owner account and fund calls | Listed. Registration page loaded. No Pi pairing. The [session key design](ARCHITECTURE.md#wallet-key-derivation-and-co-signing-session-design) is not implemented. |
 | [🔏 Signer](../emin/pay.py#L87) | Review and sign outside the model | Recognized link. No signing test. |
 | [🔀 Auto](../emin/agents.py#L120) | Select remote inference | Sponsorship is paused. Paid quoted 0.001 USDC. No completion. |
 | [🎛️ Router](../emin/services.json#L6) | Model and job operations on router.paymentrequired.com | Listed separately from Auto. |
@@ -91,7 +91,7 @@ The [last Pi report](https://github.com/eminogrande/pi5-server/blob/main/STATUS.
 | Daily reflection | [#17](https://github.com/eminogrande/agent-emin-de/pull/17) uses a [local preset](../emin/skills/reflection/SKILL.md). | Rehearse before deployment. Confirm silence alone sends nothing, then greet the assistant. |
 | Auto | [Operator report](https://github.com/eminogrande/router/issues/54#issuecomment-7674513680) confirms [402-v0.3.5](https://github.com/eminogrande/router/releases/tag/402-v0.3.5) is deployed. Sponsored chat is intentionally paused. Free chat returned 503 and paid chat quoted 0.001 USDC. | Verify an actual completion before switching the Pi. |
 | Account connectors | [Tools PR 11](https://github.com/nuri-com/paymentrequired-tools/pull/11) adds optional read-only settings. The live catalog still exposes only public GitHub review among these providers. | Try one authorized mailbox and repository in isolation. Verify an unrelated wallet needs its own grant. |
-| Independent wallet | [Standalone client](https://github.com/nuri-com/paymentrequired-tools/pull/9) uses a separate passkey and pairs the Pi. The registration page responded. The [Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json) is unpaired per [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md). | Verify live contract wallet acceptance before switching. Never copy the old key. |
+| Independent wallet | [Standalone client](https://github.com/nuri-com/paymentrequired-tools/pull/9) uses a separate passkey and pairs the Pi. The registration page responded. The [Pi profile](https://github.com/eminogrande/pi5-server/blob/main/configs/live/config.json) is unpaired per [Pi status](https://github.com/eminogrande/pi5-server/blob/main/STATUS.md). | Verify live contract wallet acceptance before switching. Never copy the old key. The [session key design](ARCHITECTURE.md#wallet-key-derivation-and-co-signing-session-design) adds PRF seeding and MuSig2; not implemented. |
 | Tools | [Tools release](https://github.com/nuri-com/paymentrequired-tools/releases/tag/v2026.12.13) reports a real paid review of one public file. HTTP and MCP each exposed 11 operations. The separate IBAN server listed five. | [Check availability before charging](https://github.com/nuri-com/paymentrequired-tools/issues/8). Browser and vault require separate live tests. |
 
 ## Pi 014 and the next connection

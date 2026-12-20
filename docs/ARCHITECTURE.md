@@ -12,6 +12,16 @@ A grant request ID and then its bearer occupy one private file in the owner home
 
 This preview supports pairing, address display and reads. Auto and Treg price checks never sign or charge. The separate command-line wallet and older experimental pairing protocols do not supply credentials for this route.
 
+## Wallet key derivation and co-signing (session design)
+
+*Status: a design agreed in the December 2026 session. It is not implemented. What the code does today is the pairing path in [One shared CEA wallet](EMIN.md#one-shared-cea-wallet).*
+
+The session design seeds wallet keys from the WebAuthn PRF extension instead of shipping a key to the device. The passkey is created with RP ID `paymentrequired.com`, allowed origin `https://wallet.paymentrequired.com` and user verification required. The PRF output becomes the seed for the private keys and stays in the client: the backend receives no raw private key and logs nothing sensitive. Replaying a pairing response and substituting another credential must both fail. Recovery is verified on a second device before any funding. A login proof never authorizes an unrelated transaction.
+
+On that seed the design keeps passkey PRF, the 2-of-4 Base Safe, Bitcoin 2-of-2 MuSig2, delayed recovery and autonomous spending, and drops the dependency on an external wallet provider. No cryptography runs inside model context. The small local model is only a kickstarter; the wallet pays the router for everything else.
+
+Current behavior is narrower. Pairing still sends a whole derived EVM key to the Pi ([`unlock()`](../emin/pair.py#L27-L50) returns `key.hex()`), the PRF output itself never reaches the Pi, and the multisig design is not integrated. Bitcoin MuSig2 was an offline test only. Lightning and Arkade are missing from the independent wallet.
+
 ## Public MCP links in owner chat
 
 The assistant checks for a dedicated wallet, Auto Router or Treg intent first. A full typed request or a standalone wallet link is required to start pairing. A mention, quoted request, definition or negation is not consent. An acknowledgement can poll an existing request but cannot start one. The last completed wallet turn can supply the subject of “connect it” or “done”. Unrelated turns and a chat reset end this context.
@@ -69,6 +79,8 @@ The [daily preset](DAILY.md) separates time from conversation. The poller queues
 Typed owner draft requests reuse the local queue. The loopback model gets only the source and editing instruction with a 384-token limit. No action tools or remote fallback. Stop is required for completion. A private notice replaces automatic delivery of the body. The latest completed, delivered draft in this conversation is readable on request. A later failed or pending draft blocks replay of its predecessor through the draft shortcut. The existing local model slot is shared, so long drafts may still delay chat.
 
 [Local link checks](../emin/links.py) run inside the local assistant before generation. A standalone domain, recognized name in a tool question or short link request checks the bundled [directory](../emin/services.json) and configured URLs. The default directory is a snapshot of the [public catalog](https://paymentrequired.com/tools.json) plus the hub and links to treg and Circle. The offline discovery adapter exposes only this static snapshot, never private configuration. A small vocabulary selects directory reads and the local profile explains which operations are possible. Match only exact hosts and supported paths. Unknown matches give no evidence of service availability. No URL fetch, credentials, install, account connection or payment. A tool-link event records the matching key or an empty value. Only the immediately preceding completed chat in this session can provide a follow-up match. The catalog answers what a service does. A name alone cannot install it, claim an account or authorize a call. Hosted worker discovery is independent.
+
+In the session design the wallet is the root of tool and skill discovery. Discovery starts inside the wallet tool itself — balance, receive, discover, pay, history — and without a wallet the agent has no tools beyond a local model or an inference key. The agent then discovers and buys tools on its own, from its own catalog and from outside it (a marketplace such as Circle, or Stripe MPP). Everything is paid and extremely cheap. Discovery stays implemented independently; the wallet is the route that reaches it.
 
 The owner bridge matches standalone [read requests](../emin/whatsapp.py) after sender and duplicate checks. Local speech uses the same function after transcription. A note question queues the existing OptMem recall job. A list question reads the owner’s pending reminders or up to eight open tasks. The Inbox uses the local adapter’s reviewed criterion and labels remaining proposals. A missing board has its own response. These replies stay outside the generator history. Questions about capability use the feature description instead. A direct recap can join the recent voice topics when all completed replies in the four-event window have one. It is scoped to this conversation and does not search a full day. Otherwise the model handles the request.
 
@@ -244,12 +256,12 @@ Remote VPS hosts use the same direct card model through their SSH alias. There i
 
 ## 6. VPS-First Self-Improvement + Append-Only GitHub Backup
 
-*Deployment history. The paths, service names, and deploy-key setup below were not re-verified in the current session. The repository currently contains no `.github` directory and no tracked workflow, so merging `main` does not deploy.*
+*Deployment history. The paths, service names, and deploy-key setup below were not re-verified in the current session. The repository tracks `.github/workflows/agent-checks.yml`, which runs the offline Python and npm suites on push and pull request; no workflow deploys, so merging `main` does not update the VPS.*
 
 `/opt/agent-emin-de` must remain writable by the `swarm` service account for `git pull`, dependency installation, and deploy checks. The daemon has no browser assets; `src/markdown.mjs` is gone. `jsdom` remains listed only for the historical UI benchmark adapters in `src/harness-bench.mjs`, not for `swarmd`.
 
 - Live repo on VPS: `/opt/agent-emin-de` (pushing via single-repo deploy key to `eminogrande/agent-emin-de`).
-- **No push-event deployment:** no tracked GitHub Actions/workflows or repository webhooks were found. Pushing or merging GitHub `main` does not itself update the VPS.
+- **No push-event deployment:** the tracked `Agent checks` workflow runs tests only; no repository webhook or workflow deploys. Pushing or merging GitHub `main` does not itself update the VPS.
 - **GitHub `main` → VPS:** run `sudo /usr/local/bin/swarm-ctl pull` on the VPS. This is separate from Lead's self-update flow.
 - **VPS General Lead self-update:** General Lead already owns `agent.emin.de` at `/opt/agent-emin-de`. The deterministic `lead-auto-backup-gate` (`onYield` hook in `src/hooks.mjs` / `src/daemon.mjs`) runs `sudo /usr/local/bin/swarm-ctl apply` whenever `lead` leaves modified files there, which:
   1. Runs `node --check` on `src/*.mjs` plus OptMem and MCP client tests (feeding errors back to the agent if anything fails).

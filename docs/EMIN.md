@@ -88,6 +88,8 @@ Open the registration link, confirm the passkey and verify the same address on a
 
 New pairing gives the Pi one derived device key for a Base 2-of-4 Safe. Together the device and the wallet service can spend the entire funded balance. Use the passkey page to pause new co-signatures. A pause does not invalidate signatures already issued or rotate the device key. Only fund after activation, address comparison and review. An existing 32-byte file still controls its original single-key wallet and cannot be upgraded in place. Use a separate agent wallet and fund only its budget. All roles share it. No automatic top-ups.
 
+The [session design for key derivation and co-signing](ARCHITECTURE.md#wallet-key-derivation-and-co-signing-session-design) replaces the shipped key with a passkey PRF seed and adds Bitcoin 2-of-2 MuSig2. It is not implemented; the paragraph above is what the code does today.
+
 The paid Auto route uses exact Base USDC x402 v2. For each quote, the agent sends a read-only balance request for the public address to base-rpc.publicnode.com. It signs only when the balance covers that quote. Concurrent payments can still compete for funds. Insufficient funds, a failed check or a held reservation route inference to free chat. Tool charges are separate.
 
 Reservations precede signing. The funds on the shared address are the spending boundary. The balance check does not verify settlement finality. The ledger records server receipts. Inspect `python3 -m emin charges`. In case of uncertainty, verify with the provider and on-chain history first. Use `python3 -m emin settle <reservation-id> <verified-tx-hash>` or `void` only after establishing that it did not settle. Never approve a second payment merely because the first response was lost.

@@ -81,6 +81,20 @@ For local WhatsApp style, an existing `~/.emin/WHATSAPP.md` or `~/.emin/VOICE.md
 - **Fixed** · [The bridge](../emin/agents.py) checks the active configuration. [Link matching](../emin/links.py) accepts known endpoints and catalog labels. No approximate domain matches. [The question splitter](../scripts/inbox.py) can separate two short questions when whole-message classification abstains. For a confident leading capability followed by ordinary chat, only the second part needs generation. A prediction cannot start a worker, read personal notes or spend funds.
 - **Editable** · Change [examples](../scripts/decision-seed.json), [public descriptions](../emin/services.json) or [short replies](../emin/capabilities.json) independently. Keep [test conversations](../scripts/tool-conversation.json) separate from training. The installer still needs an owner-controlled connection flow. [IBAN follow-up](https://github.com/eminogrande/agent-emin-de/issues/19)
 
+## Budget instead of a permission prompt (session design)
+
+*Status: a design agreed in the December 2026 session. It is not implemented, and it conflicts with a rule that is implemented.*
+
+The session design replaces per-action permission prompts with a budget. The owner sets an amount and the agent spends it as it sees fit; a project manager receives $5 and hires three workers inside that amount. Nothing asks again for each call.
+
+Enforcement would rest on the existing budget code: the cap lives in [`budgets`](../emin/store.py#L43), exhaustion raises at [store.py:127](../emin/store.py#L127), the cap is written at [store.py:184](../emin/store.py#L184) and read at [store.py:194](../emin/store.py#L194), an over-budget call is refused at [store.py:198](../emin/store.py#L198), and payment reserves before signing at [pay.py:172](../emin/pay.py#L172).
+
+The conflict is recorded, not resolved. This contradicts the 2026-12-13 change in commit `75ac8ae`, which requires a direct wallet request before pairing, and open [issue 36](https://github.com/eminogrande/agent-emin-de/issues/36). Until the owner decides, the code rule stays: a direct owner request is still required to start pairing.
+
+## No hard-coded rules
+
+Hard-coded language rules become unmanageable, so every new fixed rule needs two things: a row in [Where to change a behavior](#where-to-change-a-behavior) and a changelog entry. The owner asked for a very short restatement of what was understood plus at most three next steps, and for a clickable map of every fixed rule.
+
 ## How learning works
 
 1. **E5 embeds.** The frozen multilingual model converts each fragment into 384 numbers representing its meaning. It cannot schedule anything, authorize access or remember an owner's notes.

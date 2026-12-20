@@ -133,7 +133,7 @@ The old daemon remains available independently during the transition. No existin
 
 ## Original Node proof of concept
 
-**Current truth.** `agent-emin-de` is a CLI-only swarm daemon built on `@earendil-works/pi-durable@1.5.2`. One process owns durable sessions, named orchestrators, workers, watchers, skills, and OptMem; operators reach it over a `0600` Unix socket, directly or after smartcard SSH. There is no browser UI. The primary domain is `agent.emin.de`; `code.emin.de` remains a legacy alias. Local `npm test` currently reports **107 passed, 1 skipped**; the skip is credential-dependent (`ROUTER_PAYMENTREQUIRED_API_KEY`). No live VPS verification is claimed here. Planned work is labeled; no external MCP service is configured, and GitHub auto-deploy is only proposed.
+**Current truth.** `agent-emin-de` is a CLI-only swarm daemon built on `@earendil-works/pi-durable@1.5.2`. One process owns durable sessions, named orchestrators, workers, watchers, skills, and OptMem; operators reach it over a `0600` Unix socket, directly or after smartcard SSH. There is no browser UI. The primary domain is `agent.emin.de`; `code.emin.de` remains a legacy alias. Local `npm test` currently reports **108 tests, 107 passed, 1 skipped**; the skip is credential-dependent (`ROUTER_PAYMENTREQUIRED_API_KEY`). No live VPS verification is claimed here. Planned work is labeled; no external MCP service is configured, and GitHub auto-deploy is only proposed.
 
 ## Target architecture
 
@@ -182,7 +182,7 @@ node src/cli.mjs status                    # JSON status from the socket
 node src/cli.mjs ask "/status"             # deterministic, no model call
 node src/cli.mjs ask "summarize workers"
 node src/cli.mjs steer <workerId> "tighten the test"
-npm test                                   # 117 passed, 1 skipped locally
+npm test                                   # 108 tests, 107 passed, 1 skipped locally
 ```
 
 The smoke path needs Docker and a physical Nuri card:

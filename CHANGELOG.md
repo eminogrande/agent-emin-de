@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-20 · Record the December session design gaps
+
+- `docs/ARCHITECTURE.md` gains `Wallet key derivation and co-signing (session design)`: passkey PRF output as the seed for private keys (RP ID `paymentrequired.com`, origin `https://wallet.paymentrequired.com`, user verification required), no raw private key to the backend, replay and credential-substitution protection, recovery verified on a second device before funding, a login proof never authorizing an unrelated transaction, plus Bitcoin 2-of-2 MuSig2 and no cryptography inside model context. It states plainly that this is a design, not behavior: pairing still sends a whole derived EVM key to the Pi, the multisig design is not integrated, MuSig2 was an offline test, and Lightning and Arkade are missing from the independent wallet.
+- `docs/ARCHITECTURE.md` `Runtime` gains one paragraph making the wallet the root of tool and skill discovery (balance, receive, discover, pay, history; no wallet means no tools beyond a local model or an inference key; sources outside the own catalog; everything paid and extremely cheap).
+- `docs/DECISIONS.md` gains `Budget instead of a permission prompt (session design)` with the enforcement anchors in `emin/store.py` and `emin/pay.py`, and records the unresolved conflict with commit `75ac8ae` and issue 36. The code rule stays: a direct owner request is still required to start pairing.
+- `docs/DECISIONS.md` gains `No hard-coded rules`: a new fixed rule needs a row in `Where to change a behavior` and a changelog entry. `AGENTS.md` item 4 carries the same invariant.
+- `docs/INBOX.md` names the Eisenhower matrix as the Inbox method and adds difficulty as a second dimension (1–2 local, 3–4 cheap Auto, 5–7 strong Auto, 8–10 project manager with workers) as proposed thresholds to calibrate. The Inbox still does not score difficulty; Auto owns that.
+- `docs/EMIN.md` and `docs/ASSISTANT-MAP.md` cross-link the new section from the wallet paragraphs and rows.
+- `docs/ARCHITECTURE.md` section 6 no longer claims the repository has no `.github` directory. `.github/workflows/agent-checks.yml` exists and runs the offline Python and npm suites on push and pull request; no workflow deploys, so merging `main` still does not update the VPS.
+- `README.md` test counts corrected to the measured 108 tests, 107 passed, 1 skipped (the CLI block said 117). Documentation only; no runtime, configuration or prompt change.
+
 ## 2026-12-19 · Correct the prompt floor size in the invariants
 
 - `AGENTS.md` still required `config/APPEND_SYSTEM.md` to be `486` bytes V3 `CAVEMAN + ADHD MODE`. The floor was upgraded to the V12 slim skeleton in `616a3ea` (2026-11-29) and the file has been `613` bytes since; the rule now states the measured size and the exported name `V3_CAVEMAN_ADHD`.
