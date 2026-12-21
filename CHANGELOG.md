@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 · Add a status-quo diagram to the README
+
+- `README.md` gains a Mermaid flowchart under the status-quo table: owner, CLI, MCP adapter, the socket, the lead session, deterministic commands, orchestrators, workers, dispatch rules, scheduled jobs, the supervisor, OptMem, the message bus, pinned skills, the unconfigured MCP bridge and the router service. Solid lines run today; the three planned parts appear as dashed labels.
+- Documentation only; no runtime, configuration or prompt change.
+
 ## 2026-12-21 · Reduce the README to the status quo
 
 - `README.md` is rewritten as a status-quo page for the server agent: what it is, a table of what runs and what is not built with the test or issue that shows it, the target diagram, the seven delivery steps, the owner working rules with the link to issue 36, then the unchanged sections on runtime components, security, CLI, tests, MCP configuration and the source map. It went from 30.8 KB to 12.3 KB.

@@ -26,6 +26,40 @@ The personal agent of `eminogrande`: one server agent that plans work, dispatche
 
 Local `npm test`: 108 tests, 107 passed, 1 skipped (needs `ROUTER_PAYMENTREQUIRED_API_KEY`). Python suite in `tests/`: 237 tests, 10 skipped. Both run in [GitHub Actions](.github/workflows/agent-checks.yml); no workflow deploys. No live server check was made for this page.
 
+```mermaid
+flowchart TD
+    U["Owner over SSH or MCP client"] -->|runs| C["swarm CLI and REPL"]
+    U -->|runs| A["MCP adapter"]
+    C --> S["0600 Unix socket"]
+    A --> S
+    S -->|runs| D["Daemon: lead session"]
+    D -->|runs| CMD["Deterministic commands, no model call"]
+    D -->|runs| O["Named orchestrators per repository"]
+    D -->|runs| W["Parallel workers"]
+    O --> W
+    W -->|runs| WS["Workspace files"]
+    D -->|runs| T["Prompt and watcher dispatch by fixed rules"]
+    D -->|runs| J["Scheduled jobs and watchers"]
+    D -->|runs| SUP["Supervisor: bounded auto-resume"]
+    D -.->|writes| M[("OptMem facts")]
+    O -.->|writes| M
+    W -->|findings| B["Message bus"]
+    D -->|runs| SK["Pinned skills"]
+    O --> SK
+    W --> SK
+    D -->|runs| X["Deferred MCP tools, none configured"]
+    D -->|one model name| R["Router service picks the model"]
+    O --> R
+    W --> R
+    D -.->|unified recall, not built| M
+    D -.->|handoffs and weekly reset, not built| O
+    SK -.->|usefulness audit, not built| SK
+    classDef store fill: #f6f8fa
+    class M,WS store
+```
+
+Solid lines run today. The planned parts are named as dashed labels and in the [delivery plan](#delivery-plan). Workers and scheduled jobs cannot write OptMem; that is the one enforced rule (`src/hooks.mjs`).
+
 ## Target
 
 ![Target architecture](docs/target-tree.svg) · source [`docs/target-tree.mmd`](docs/target-tree.mmd)
