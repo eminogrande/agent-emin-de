@@ -30,7 +30,7 @@ Local `npm test`: 108 tests, 107 passed, 1 skipped (needs `ROUTER_PAYMENTREQUIRE
 flowchart TD
     U["Owner over SSH or MCP client"] -->|runs| C["swarm CLI and REPL"]
     U -->|runs| A["MCP adapter"]
-    C --> S["0600 Unix socket"]
+    C --> S["Private Unix socket"]
     A --> S
     S -->|runs| D["Daemon: lead session"]
     D -->|runs| CMD["Deterministic commands, no model call"]
@@ -53,12 +53,11 @@ flowchart TD
     W --> R
     D -.->|unified recall, not built| M
     D -.->|handoffs and weekly reset, not built| O
-    SK -.->|usefulness audit, not built| SK
     classDef store fill: #f6f8fa
     class M,WS store
 ```
 
-Solid lines run today. The planned parts are named as dashed labels and in the [delivery plan](#delivery-plan). Workers and scheduled jobs cannot write OptMem; that is the one enforced rule (`src/hooks.mjs`).
+Solid lines run today. The planned parts are named as dashed labels and in the [delivery plan](#delivery-plan). Skills are never scored for usefulness ([issue 46](https://github.com/eminogrande/agent-emin-de/issues/46)). Workers and scheduled jobs cannot write OptMem; that is the one enforced rule (`src/hooks.mjs`).
 
 ## Target
 
