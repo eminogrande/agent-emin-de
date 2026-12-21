@@ -4,6 +4,7 @@
 
 - `README.md` gains a Mermaid flowchart under the status-quo table: owner, CLI, MCP adapter, the socket, the lead session, deterministic commands, orchestrators, workers, dispatch rules, scheduled jobs, the supervisor, OptMem, the message bus, pinned skills, the unconfigured MCP bridge and the router service. Solid lines run today; the three planned parts appear as dashed labels.
 - Documentation only; no runtime, configuration or prompt change.
+- Fix after GitHub showed “unable to render rich display”: dropped the skill self-loop and the label starting with digits, which GitHub's Mermaid version rejects. The chart parses with Mermaid 11 locally; the GitHub render is the remaining check.
 
 ## 2026-12-21 · Reduce the README to the status quo
 
