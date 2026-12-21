@@ -61,9 +61,32 @@ Solid lines run today. The planned parts are named as dashed labels and in the [
 
 ## Target
 
-![Target architecture](docs/target-tree.svg) · source [`docs/target-tree.mmd`](docs/target-tree.mmd)
+The agreed flow, 2026-12-21. WhatsApp is left out on purpose; the owner chats with the chief directly for now.
 
-One lead with one durable orchestrator per repository. The lead and the orchestrators own shared memory; scheduled jobs and support, marketing and log work fan out to parallel workers. Already present: durable orchestrators, parallel workers, SQLite session history, OptMem, on-demand skills, deferred MCP tools. Planned: unified recall, handoff-based reset, weekly lead reset, a fresh session per scheduled run.
+```mermaid
+flowchart TD
+    O["Owner"] <-->|chat| C["Chief Executive Agent"]
+    C -->|discuss and write| I["GitHub issue"]
+    I -->|owner approves| R["Repository manager, one per repository"]
+    R -->|"dispatch: issue in"| B
+    subgraph M["Any machine, chosen by load"]
+        K[("One clone of the repository")] -->|own branch and folder| B["Orb: works until done"]
+    end
+    B -->|opens| P["Pull request with checks"]
+    P --> R
+    R -->|checks pass, merged| C
+    R -->|"checks fail, new orb"| B
+    C -->|report| O
+    classDef store fill: #f6f8fa
+    class K store
+```
+
+- **Chief Executive Agent.** The one the owner talks to. Discusses, writes issues, reports back.
+- **Repository manager.** One per repository, never ends. Wakes on issues and pull requests, dispatches orbs, reviews, merges or dispatches again.
+- **Orb.** One issue, one branch, one folder, no budget. It works until done and always reports back. It ends when the pull request is open. It needs only git and the router, so it runs on any machine.
+- **Not built yet:** the issue tool, the orb, the repository manager. Today the daemon has a lead, named orchestrators and workers; see the [status quo](#status-quo).
+
+The earlier one-picture target and its source remain as history: [target-tree.svg](docs/target-tree.svg) · [target-tree.mmd](docs/target-tree.mmd).
 
 ## Delivery plan
 

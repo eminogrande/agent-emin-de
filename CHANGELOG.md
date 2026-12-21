@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 · Draw the agreed target flow
+
+- `README.md` `Target` now shows the agreed flow: the owner chats with the Chief Executive Agent, they write a GitHub issue, the owner approves it, a repository manager (one per repository) dispatches an orb, the orb works in its own branch and folder on any machine until the pull request is open, the repository manager merges or dispatches another orb, and the chief reports back. The three roles and their lifetimes are listed under the chart, with a plain statement that the issue tool, the orb and the repository manager are not built.
+- WhatsApp is left out of this picture on purpose. The earlier target picture and its Mermaid source stay linked as history. The chart parses with Mermaid 11 locally; the GitHub render is unverified.
+- Documentation only; no runtime, configuration or prompt change.
+
 ## 2026-12-21 · Add a status-quo diagram to the README
 
 - `README.md` gains a Mermaid flowchart under the status-quo table: owner, CLI, MCP adapter, the socket, the lead session, deterministic commands, orchestrators, workers, dispatch rules, scheduled jobs, the supervisor, OptMem, the message bus, pinned skills, the unconfigured MCP bridge and the router service. Solid lines run today; the three planned parts appear as dashed labels.
