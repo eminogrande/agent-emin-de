@@ -32,7 +32,7 @@ flowchart TD
 
 ## Owner chat with online tools enabled
 
-The owner trial requires `owner_tools` and hosted discovery. After activation, asking for a wallet balance opens a passkey approval when needed. Sending a public MCP URL discovers compatible reads. The owner’s short answer to a public lookup question goes to the displayed host. The [trial guide](../README.md#owner-requests-on-the-pi) covers supported inputs and examples.
+The owner trial requires `owner_tools` and hosted discovery. After activation, asking for a wallet balance opens a passkey approval when needed. Sending a public MCP URL discovers compatible reads. The owner’s short answer to a public lookup question goes to the displayed host. The [trial guide](PI-TRIAL.md#owner-requests-on-the-pi) covers supported inputs and examples.
 
 ## Pick what runs
 

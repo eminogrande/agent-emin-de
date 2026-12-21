@@ -158,7 +158,7 @@ The target is one master brain with durable project orchestrators, parallel work
 
 Diagram source: [`target-tree.mmd`](target-tree.mmd). The committed SVG renders without Mermaid support.
 
-The master and project orchestrators are the only shared-memory writers. Workers and scheduled jobs remain read-only. External MCP tools are deferred and master-only by default; no service is configured yet. The next implementation is unified recall, followed by repository handoffs and weekly master reset. Three jobs move first: daily blog, mention watch, and provider-credit checks. See the [delivery plan](../README.md#seven-step-delivery-plan) for the full sequence.
+The master and project orchestrators are the only shared-memory writers. Workers and scheduled jobs remain read-only. External MCP tools are deferred and master-only by default; no service is configured yet. The next implementation is unified recall, followed by repository handoffs and weekly master reset. Three jobs move first: daily blog, mention watch, and provider-credit checks. See the [delivery plan](../README.md#delivery-plan) for the full sequence.
 
 The proposed deployment path is a self-hosted GitHub runner on the VPS: pushes to `main` run tests and deploy without weakening card-only SSH or opening an inbound webhook. This is not installed or approved yet.
 

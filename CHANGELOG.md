@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-21 · Reduce the README to the status quo
+
+- `README.md` is rewritten as a status-quo page for the server agent: what it is, a table of what runs and what is not built with the test or issue that shows it, the target diagram, the seven delivery steps, the owner working rules with the link to issue 36, then the unchanged sections on runtime components, security, CLI, tests, MCP configuration and the source map. It went from 30.8 KB to 12.3 KB.
+- The Pi assistant trial text moved to the new `docs/PI-TRIAL.md` with links rewritten relative to `docs/`. Two words changed there: the goal "Routing" is "Dispatch" and "Automatic routing of proposed tasks" reads "Automatic dispatch". Everything else is as written on 2026-12-13; the sentences issue 36 is about are still there and labelled in the header.
+- Vocabulary fixed in the README: the router service picks models; the agent dispatches jobs. `src/triage.mjs` is described as dispatching, not routing.
+- Inbound anchors repaired: `docs/ARCHITECTURE.md` points at `#delivery-plan`, `docs/LOCAL-TOOLS.md` at `docs/PI-TRIAL.md#owner-requests-on-the-pi`. All relative links in both files resolve.
+- No runtime, configuration or prompt change. `npm test`: 108 tests, 107 passed, 1 skipped. `python3 -m unittest discover -s tests`: 237 tests, 10 skipped.
+
 ## 2026-12-20 · Record the December session design gaps
 
 - `docs/ARCHITECTURE.md` gains `Wallet key derivation and co-signing (session design)`: passkey PRF output as the seed for private keys (RP ID `paymentrequired.com`, origin `https://wallet.paymentrequired.com`, user verification required), no raw private key to the backend, replay and credential-substitution protection, recovery verified on a second device before funding, a login proof never authorizing an unrelated transaction, plus Bitcoin 2-of-2 MuSig2 and no cryptography inside model context. It states plainly that this is a design, not behavior: pairing still sends a whole derived EVM key to the Pi, the multisig design is not integrated, MuSig2 was an offline test, and Lightning and Arkade are missing from the independent wallet.
