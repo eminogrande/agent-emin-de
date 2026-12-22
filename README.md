@@ -30,15 +30,17 @@ Local `npm test`: 108 tests, 107 passed, 1 skipped (needs `ROUTER_PAYMENTREQUIRE
 
 ```mermaid
 flowchart TD
-    Y["You"] -->|"SSH to a local port"| C2
-    subgraph L["ThinkPad, Debian 13"]
-        subgraph V["Virtual machine: Cua Desktop image, throwaway overlay"]
-            C1["Agent checkout, main branch"] --> C2["Daemon: lead, orchestrators, workers"]
-            C2 --> C3["Private socket"]
-            C2 --> C4["Workspace"]
-        end
-        Q["QEMU without root, software emulation"] --- V
+    Y["You"] -->|"SSH to a local port"| C2["Daemon: lead, orchestrators, workers"]
+    subgraph VM["Virtual machine: Cua Desktop image, throwaway overlay"]
+        C1["Agent checkout, main branch"]
+        C3["Private socket"]
+        C4["Workspace"]
+        C2
     end
+    C1 --> C2
+    C2 --> C3
+    C2 --> C4
+    Q["QEMU without root, software emulation"] --> C1
     C2 -->|"paid model calls"| R["Router service, picks the model"]
     C2 -.->|"blocked: no GitHub login yet"| G["GitHub: code, issues, test repository"]
     P["Pi 5: WhatsApp assistant, older commit"] -.-> G

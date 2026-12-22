@@ -4,6 +4,7 @@
 
 - `README.md` gains a chart under the status quo: the owner, the ThinkPad with the Cua Desktop virtual machine and the daemon inside it, QEMU without root, the paid router, GitHub with the blocked login, the Pi with its older commit and the private backup in pi5-server. It records what was verified in the machine on 2026-12-21 and what is still blocked.
 - Documentation only; no runtime, configuration or prompt change.
+- Fix after GitHub showed "unable to render": the chart no longer links to a subgraph id and no longer nests subgraphs. It now renders with mermaid 10.9.8, the generation GitHub uses, in a real browser (Chromium), which is a stronger check than parsing.
 
 ## 2026-12-21 · Draw the agreed target flow
 
