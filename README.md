@@ -26,6 +26,29 @@ The personal agent of `eminogrande`: one server agent that plans work, dispatche
 
 Local `npm test`: 108 tests, 107 passed, 1 skipped (needs `ROUTER_PAYMENTREQUIRED_API_KEY`). Python suite in `tests/`: 237 tests, 10 skipped. Both run in [GitHub Actions](.github/workflows/agent-checks.yml); no workflow deploys. No live server check was made for this page.
 
+### Where it runs today
+
+```mermaid
+flowchart TD
+    Y["You"] -->|"SSH to a local port"| C2
+    subgraph L["ThinkPad, Debian 13"]
+        subgraph V["Virtual machine: Cua Desktop image, throwaway overlay"]
+            C1["Agent checkout, main branch"] --> C2["Daemon: lead, orchestrators, workers"]
+            C2 --> C3["Private socket"]
+            C2 --> C4["Workspace"]
+        end
+        Q["QEMU without root, software emulation"] --- V
+    end
+    C2 -->|"paid model calls"| R["Router service, picks the model"]
+    C2 -.->|"blocked: no GitHub login yet"| G["GitHub: code, issues, test repository"]
+    P["Pi 5: WhatsApp assistant, older commit"] -.-> G
+    P --> R
+    B["pi5-server: private backup of the Pi"] -.-> G
+```
+
+Verified on 2026-12-21 in the virtual machine ([issue 47](https://github.com/eminogrande/agent-emin-de/issues/47), [issue 48](https://github.com/eminogrande/agent-emin-de/issues/48)): the daemon runs there from the main branch, answers one real question through the router, and stops honestly when it cannot reach GitHub. Two tests need a faster machine; the Pi still runs an older commit; nothing deploys automatically.
+
+
 ```mermaid
 flowchart TD
     U["Owner over SSH or MCP client"] -->|runs| C["swarm CLI and REPL"]

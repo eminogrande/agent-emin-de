@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 · Show where the agent runs today
+
+- `README.md` gains a chart under the status quo: the owner, the ThinkPad with the Cua Desktop virtual machine and the daemon inside it, QEMU without root, the paid router, GitHub with the blocked login, the Pi with its older commit and the private backup in pi5-server. It records what was verified in the machine on 2026-12-21 and what is still blocked.
+- Documentation only; no runtime, configuration or prompt change.
+
 ## 2026-12-21 · Draw the agreed target flow
 
 - `README.md` `Target` now shows the agreed flow: the owner chats with the Chief Executive Agent, they write a GitHub issue, the owner approves it, a repository manager (one per repository) dispatches an orb, the orb works in its own branch and folder on any machine until the pull request is open, the repository manager merges or dispatches another orb, and the chief reports back. The three roles and their lifetimes are listed under the chart, with a plain statement that the issue tool, the orb and the repository manager are not built.
