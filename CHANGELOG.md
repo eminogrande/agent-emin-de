@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-21 · Reduce the README to the MVP and the current state
+
+- `README.md` (15.7 KB to 5.3 KB) now holds only: the MVP in one sentence with the three roles, the chart of where things run, a table of what works with the test or issue that proves it, a table of what is missing for the MVP, where it runs today, the target flow chart, the next step, and links to everything else.
+- The delivery plan with steps 3 to 7 (unified recall, session lifecycle, skill hygiene, job migration, deployment) was removed from the README. Those steps were either missing or unverified and made the page look like a second status list. The README now states the same gaps in one table and links to the open issues.
+- The runtime components, security boundaries, CLI, local testing, MCP configuration and source map sections moved unchanged to the new `docs/OPERATIONS.md`.
+- `docs/ARCHITECTURE.md` no longer links to the removed delivery plan; it links to the missing-steps table.
+- Both README charts render with mermaid 10.9.8 in Chromium. Documentation only; no runtime, configuration or prompt change.
+
 ## 2026-12-21 · Show where the agent runs today
 
 - `README.md` gains a chart under the status quo: the owner, the ThinkPad with the Cua Desktop virtual machine and the daemon inside it, QEMU without root, the paid router, GitHub with the blocked login, the Pi with its older commit and the private backup in pi5-server. It records what was verified in the machine on 2026-12-21 and what is still blocked.
