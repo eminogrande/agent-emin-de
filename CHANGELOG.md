@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 · Remove the Pi and its backup from the README
+
+- The README chart and the "Where it runs today" list no longer show the Pi 5 or the private backup in pi5-server. They were not part of the MVP and made the picture look like one project when it is two.
+- The MVP table no longer carries "all tools on the Pi first". The Pi assistant is listed once, under old work, as `docs/PI-TRIAL.md`.
+- Both charts still render with mermaid 10.9.8 in Chromium. Documentation only; no runtime, configuration or prompt change.
+
 ## 2026-12-21 · Reduce the README to the MVP and the current state
 
 - `README.md` (15.7 KB to 5.3 KB) now holds only: the MVP in one sentence with the three roles, the chart of where things run, a table of what works with the test or issue that proves it, a table of what is missing for the MVP, where it runs today, the target flow chart, the next step, and links to everything else.

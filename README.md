@@ -25,9 +25,6 @@ flowchart TD
     Q["QEMU without root, software emulation"] --> C1
     C2 -->|"paid model calls"| R["Router service, picks the model"]
     C2 -.->|"blocked: no GitHub login yet"| G["GitHub: code, issues, test repository"]
-    P["Pi 5: WhatsApp assistant, older commit"] -.-> G
-    P --> R
-    B["pi5-server: private backup of the Pi"] -.-> G
 ```
 
 ## What works today
@@ -53,7 +50,6 @@ flowchart TD
 | A finished session opens a pull request | Missing | none yet |
 | A repository manager reviews and merges or sends another orb | Missing | none yet |
 | A terminal view of the lead, managers and orbs | Missing | none yet |
-| All tools on the Pi first, then spread to other machines | Missing | none yet |
 | Deploy on merge | Not installed; the server is updated by hand | none yet |
 
 Known defects found on 2026-12-21: the daemon refuses to start as a normal user without three path variables ([issue 49](https://github.com/eminogrande/agent-emin-de/issues/49)); one test has a five-second limit that fails on slow machines ([issue 50](https://github.com/eminogrande/agent-emin-de/issues/50)).
@@ -61,7 +57,6 @@ Known defects found on 2026-12-21: the daemon refuses to start as a normal user 
 ## Where it runs today
 
 - **ThinkPad, in a throwaway virtual machine** (Cua Desktop image, QEMU without root). The agent is checked out at main, the daemon runs, and I reach it over SSH. This is the test machine.
-- **Pi 5.** Runs the Python WhatsApp assistant from an older commit, eight commits behind, docs only. Services there are partly failed. Not part of the MVP.
 - **Server `agent.emin.de`.** The Node daemon in production use. Not checked in this session.
 
 ## The target flow
@@ -92,6 +87,6 @@ One issue at a time. The first missing step of the MVP is GitHub access for the 
 
 - [`docs/OPERATIONS.md`](docs/OPERATIONS.md) — run, security, CLI, MCP and source map.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — design; sections 6–7 are unverified history.
-- [`docs/PI-TRIAL.md`](docs/PI-TRIAL.md) — the Pi assistant trial (old).
+- [`docs/PI-TRIAL.md`](docs/PI-TRIAL.md) — the Python WhatsApp assistant for the Pi. Old work in this repository, not part of the MVP, not in any chart.
 - [`CHANGELOG.md`](CHANGELOG.md) — every change, newest first.
 - [`docs/session-diagrams/`](docs/session-diagrams/README.md) and `docs/*BENCHMARK*` — old receipts, not current behavior.
